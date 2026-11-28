@@ -264,21 +264,8 @@ export default function AdminPlayersPage() {
       });
 
       if (res.ok) {
-        setPlayers((prev) =>
-          prev.map((p) => {
-            if (p.id === playerId) {
-              const prevSeasons = p.seasons || [];
-              return {
-                ...p,
-                seasons: [
-                  ...prevSeasons,
-                  { id: currentSeasonObj.id, name: currentSeasonObj.name, year: currentSeasonObj.year },
-                ],
-              };
-            }
-            return p;
-          })
-        );
+        await fetchPlayers();
+        setShowPullModal(false);
       } else {
         const d = await res.json();
         alert(d.error || 'Gagal menarik pemain ke musim ini');
@@ -357,23 +344,7 @@ export default function AdminPlayersPage() {
       });
 
       if (res.ok) {
-        setPlayers((prev) =>
-          prev.map((p) => {
-            if (selectedPlayerIdsForPull.includes(p.id)) {
-              const prevSeasons = p.seasons || [];
-              if (!prevSeasons.some((s) => s.name === selectedSeason)) {
-                return {
-                  ...p,
-                  seasons: [
-                    ...prevSeasons,
-                    { id: currentSeasonObj.id, name: currentSeasonObj.name, year: currentSeasonObj.year },
-                  ],
-                };
-              }
-            }
-            return p;
-          })
-        );
+        await fetchPlayers();
         setShowPullModal(false);
         setSelectedPlayerIdsForPull([]);
       } else {
@@ -621,7 +592,7 @@ export default function AdminPlayersPage() {
         formData.photoUrl === defaultPlayerPhoto ||
         formData.photoUrl === '/playertemplate.webp';
 
-      const isLoan = editingPlayer ? Boolean(editingPlayer.isGuest) : activeTab === 'guests';
+      const isLoan = Boolean(formData.isGuest);
 
       const res = await fetch(url, {
         method,
@@ -1371,7 +1342,18 @@ export default function AdminPlayersPage() {
                   />
                 </div>
                 <div>
-                  <label className="font-bold text-slate-700 uppercase block mb-1">Status Pemain</label>
+                  <label className="font-bold text-slate-700 uppercase block mb-1">Status Keanggotaan Skuad</label>
+                  <select
+                    value={formData.isGuest ? 'LOAN' : 'SQUAD'}
+                    onChange={(e) => setFormData({ ...formData, isGuest: e.target.value === 'LOAN' })}
+                    className="w-full p-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 focus:border-blue-500 outline-none font-bold"
+                  >
+                    <option value="SQUAD">Pemain Tetap (Skuad Utama Resmi)</option>
+                    <option value="LOAN">Pemain Pinjaman (Loan / Tamu)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="font-bold text-slate-700 uppercase block mb-1">Status Kebugaran</label>
                   <select
                     value={formData.status}
                     onChange={(e) => setFormData({ ...formData, status: e.target.value })}

@@ -110,11 +110,11 @@ export default function TacticalPitch({
   // Helper untuk mendeteksi apakah pemain berstatus pinjaman (LOAN / Guest)
   const isPlayerLoan = (player: any) => {
     if (!player) return false;
-    if (player.isGuest) return true;
+    // Jika pemain sudah resmi menjadi pemain tetap (isGuest: false), jangan anggap sebagai loan
+    if (player.isGuest === false) return false;
+    if (player.isGuest === true) return true;
     if (player.playerType === 'LOAN' || player.playerType === 'GUEST') return true;
     if (typeof player.status === 'string' && player.status.toUpperCase() === 'LOAN') return true;
-    const att = (attendances || []).find((a: any) => a.playerId === player.id || a.player?.id === player.id);
-    if (att && (att.playerType === 'LOAN' || att.playerType === 'GUEST')) return true;
     return false;
   };
 
@@ -609,11 +609,7 @@ export default function TacticalPitch({
                 className="flex items-center gap-3.5 p-1 rounded-xl hover:bg-slate-200/50 transition-colors"
               >
                 {/* Photo avatar pemain cadangan (di atas) */}
-                <div className={`w-11 h-11 sm:w-12 sm:h-12 rounded-full overflow-hidden shrink-0 bg-white flex items-center justify-center ${
-                  isPlayerLoan(sub.benchPlayer)
-                    ? 'border-2 border-amber-400 ring-2 ring-amber-300/50 shadow-sm shadow-amber-400/20'
-                    : 'border border-slate-300'
-                }`}>
+                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full overflow-hidden border border-slate-300 shrink-0 bg-white flex items-center justify-center">
                   <img
                     src={(sub.benchPlayer?.photoUrl && sub.benchPlayer.photoUrl !== '/playertemplate.webp') ? sub.benchPlayer.photoUrl : defaultPlayerTemplate}
                     alt={sub.benchPlayer?.name || 'Pemain Cadangan'}

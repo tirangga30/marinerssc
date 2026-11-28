@@ -17,6 +17,20 @@ export async function GET(req: Request) {
       { name: 'Tidak Diketahui' },
     ];
 
+    // Auto-heal: Pastikan pemain yang sudah ditarik / terdaftar di skuad musim resmi tidak tertinggal berstatus isGuest: true
+    try {
+      await prisma.player.updateMany({
+        where: {
+          isGuest: true,
+          seasons: { some: {} },
+        },
+        data: {
+          isGuest: false,
+          guestMatchId: null,
+        },
+      });
+    } catch {}
+
     let whereClause: any = {
       isGuest: false,
       NOT: unknownExclusion,

@@ -697,16 +697,13 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
                     const isLoan = Boolean(
                       item.player.isGuest ||
                       (item.player as any).playerType === 'LOAN' ||
-                      (item.player as any).playerType === 'GUEST' ||
-                      localAttendances.some((a) => (a.playerId === item.player.id || a.player?.id === item.player.id) && (a.playerType === 'LOAN' || a.playerType === 'GUEST'))
+                      (item.player as any).playerType === 'GUEST'
                     );
                     const isGuest = isLoan;
                     const Content = (
                       <>
                         {/* Photo Avatar */}
-                        <div className={`w-8 h-8 rounded-full overflow-hidden shrink-0 bg-slate-100 ${
-                          isLoan ? 'border-2 border-amber-400 ring-2 ring-amber-300/40 shadow-xs' : 'border border-slate-200'
-                        }`}>
+                        <div className="w-8 h-8 rounded-full overflow-hidden border border-slate-200 shrink-0 bg-slate-100">
                           <img
                             src={(item.player.photoUrl && item.player.photoUrl !== '/playertemplate.webp') ? item.player.photoUrl : defaultPlayerTemplate}
                             alt={item.player.name}
@@ -819,16 +816,13 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
                     const isLoan = Boolean(
                       item.player.isGuest ||
                       (item.player as any).playerType === 'LOAN' ||
-                      (item.player as any).playerType === 'GUEST' ||
-                      localAttendances.some((a) => (a.playerId === item.player.id || a.player?.id === item.player.id) && (a.playerType === 'LOAN' || a.playerType === 'GUEST'))
+                      (item.player as any).playerType === 'GUEST'
                     );
                     const isGuest = isLoan;
                     const Content = (
                       <>
                         {/* Photo Avatar */}
-                        <div className={`w-8 h-8 rounded-full overflow-hidden shrink-0 bg-slate-100 ${
-                          isLoan ? 'border-2 border-amber-400 ring-2 ring-amber-300/40 shadow-xs' : 'border border-slate-200'
-                        }`}>
+                        <div className="w-8 h-8 rounded-full overflow-hidden border border-slate-200 shrink-0 bg-slate-100">
                           <img
                             src={(item.player.photoUrl && item.player.photoUrl !== '/playertemplate.webp') ? item.player.photoUrl : defaultPlayerTemplate}
                             alt={item.player.name}
@@ -959,9 +953,7 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
                   const Content = (
                     <>
                       {/* Photo Avatar */}
-                      <div className={`w-8 h-8 rounded-full overflow-hidden shrink-0 bg-slate-100 ${
-                        isLoan ? 'border-2 border-amber-400 ring-2 ring-amber-300/40 shadow-xs' : 'border border-slate-200'
-                      }`}>
+                      <div className="w-8 h-8 rounded-full overflow-hidden border border-slate-200 shrink-0 bg-slate-100">
                         <img
                           src={(p.photoUrl && p.photoUrl !== '/playertemplate.webp') ? p.photoUrl : defaultPlayerTemplate}
                           alt={p.name}
