@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db';
 import { getAdminSession } from '@/lib/auth';
 import { parseWibDate } from '@/lib/date';
 import { cleanupUnusedUploads } from '@/lib/cleanup';
+import { revalidateArticleCaches } from '@/lib/articleCache';
 
 export async function GET() {
   try {
@@ -57,6 +58,8 @@ export async function POST(req: Request) {
     });
 
     await cleanupUnusedUploads();
+
+    revalidateArticleCaches([article.slug]);
 
     return NextResponse.json(article);
   } catch (error: any) {

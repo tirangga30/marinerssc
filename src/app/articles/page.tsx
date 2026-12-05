@@ -22,6 +22,15 @@ const getCachedArticlesData = unstable_cache(
         prisma.article.findMany({
           where: { isHidden: false },
           orderBy: { publishedAt: 'desc' },
+          select: {
+            id: true,
+            title: true,
+            slug: true,
+            category: true,
+            thumbnail: true,
+            content: true,
+            publishedAt: true,
+          },
         }),
       ]);
       return { seasons: seasons || [], articles: articles || [] };
@@ -31,7 +40,7 @@ const getCachedArticlesData = unstable_cache(
     }
   },
   ['mariners-articles-page-cache'],
-  { revalidate: 3600, tags: ['articles', 'seasons'] }
+  { revalidate: 60, tags: ['articles', 'seasons'] }
 );
 
 export default async function ArticlesPage({

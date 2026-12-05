@@ -4,6 +4,7 @@ import { getAdminSession } from '@/lib/auth';
 import { parseWibDate } from '@/lib/date';
 import { cleanupUnusedUploads } from '@/lib/cleanup';
 import { renameArticleFolder } from '@/lib/fileNaming';
+import { revalidateArticleCaches } from '@/lib/articleCache';
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -20,14 +21,19 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       return NextResponse.json({ error: 'Artikel tidak ditemukan' }, { status: 404 });
     }
 
-    let slug = data.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-    if (!slug) slug = `article-${Date.now()}`;
+    // Keep existing permalink slug stable when editing title so open tabs & shared WhatsApp links never break
+    const oldSlug = existingArticle.slug || '';
+    let newSlug = oldSlug;
+    if (!newSlug) {
+      newSlug = data.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+      if (!newSlug) newSlug = `article-${Date.now()}`;
 
-    const existingWithSlug = await prisma.article.findFirst({
-      where: { slug, NOT: { id } },
-    });
-    if (existingWithSlug) {
-      slug = `${slug}-${Date.now()}`;
+      const existingWithSlug = await prisma.article.findFirst({
+        where: { slug: newSlug, NOT: { id } },
+      });
+      if (existingWithSlug) {
+        newSlug = `${newSlug}-${Date.now()}`;
+      }
     }
 
     let validPhotos: string[] = [];
@@ -40,16 +46,15 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     let thumbnailValue = validPhotos.length > 0 ? validPhotos.join('|||') : '/LOGIN.webp';
 
     // Auto-rename article subfolder if slug changed
-    const oldSlug = existingArticle.slug || '';
-    const newSlug = slug;
     if (oldSlug && newSlug && oldSlug !== newSlug) {
-      const { newThumbnail } = renameArticleFolder(
+      const { newThumbnail, newImages } = renameArticleFolder(
         oldSlug,
         newSlug,
         thumbnailValue,
         validPhotos
       );
       thumbnailValue = newThumbnail;
+      validPhotos = newImages;
     }
 
     const articleData: any = {
@@ -70,6 +75,8 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
 
     // Automatically remove old replaced/unreferenced files from disk
     await cleanupUnusedUploads();
+
+    revalidateArticleCaches([oldSlug, article.slug]);
 
     return NextResponse.json(article);
   } catch (error: any) {
@@ -102,6 +109,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       },
     });
 
+    revalidateArticleCaches([updated.slug]);
+
     return NextResponse.json(updated);
   } catch (error: any) {
     console.error('Error toggling article hidden:', error);
@@ -117,10 +126,16 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
     }
 
     const { id } = await params;
+    const existingArticle = await prisma.article.findUnique({
+      where: { id },
+      select: { slug: true },
+    });
     await prisma.article.delete({ where: { id } });
 
     // Automatically remove deleted article's files from disk
     await cleanupUnusedUploads();
+
+    revalidateArticleCaches([existingArticle?.slug]);
 
     return NextResponse.json({ success: true });
   } catch (error) {

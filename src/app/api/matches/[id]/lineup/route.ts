@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getAdminSession } from '@/lib/auth';
 import { recalculateAllPlayerStats } from '@/lib/stats';
-import { revalidatePath } from 'next/cache';
+import { revalidateMatchAndStatsCaches } from '@/lib/articleCache';
 
 function parseNullableInt(val: any): number | null {
   if (val === null || val === undefined || val === '') return null;
@@ -193,7 +193,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       }
     }
 
-    // For active squad players in the lineup, clear any decline reasons
+    // For active squad players in the lineup who previously declined, mark as manual confirm so they stay 0 EXP pts
     if (activePlayerIds.size > 0) {
       await prisma.matchAttendance.updateMany({
         where: {
@@ -203,6 +203,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         },
         data: {
           status: 'CONFIRMED',
+          isManualConfirm: true,
+          isLateDecline: false,
           declineReason: null,
         },
       });
@@ -211,12 +213,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     await recalculateAllPlayerStats();
 
     try {
-      revalidatePath('/');
-      revalidatePath('/players');
-      revalidatePath('/players/[slug]', 'page');
-      revalidatePath('/stats');
-      revalidatePath('/matches');
-      revalidatePath(`/matches/${matchId}`);
+      revalidateMatchAndStatsCaches(matchId);
     } catch (revErr) {
       console.warn('Lineup revalidatePath warning:', revErr);
     }

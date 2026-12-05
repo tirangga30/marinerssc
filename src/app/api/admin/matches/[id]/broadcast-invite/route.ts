@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/db';
 import { getAdminSession } from '@/lib/auth';
 import { formatWibDate, formatWibTime } from '@/lib/date';
 import { resolvePlayerForSeason } from '@/lib/seasonPlayer';
+import { revalidateMatchAndStatsCaches } from '@/lib/articleCache';
 
 function cleanIndonesianPhone(phone: string | null | undefined): string {
   if (!phone) return '';
@@ -512,8 +512,7 @@ export async function POST(
         }
 
         try {
-          revalidatePath(`/matches/${match.id}`);
-          revalidatePath('/matches');
+          revalidateMatchAndStatsCaches(match.id);
         } catch {
           // ignore
         }
@@ -616,6 +615,12 @@ export async function POST(
         });
 
       await Promise.allSettled(sendPromises);
+    }
+
+    try {
+      revalidateMatchAndStatsCaches(match.id);
+    } catch {
+      // ignore
     }
 
     return NextResponse.json({

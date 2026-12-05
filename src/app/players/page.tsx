@@ -141,6 +141,8 @@ export default async function PlayersPage({
       prisma.footballMatch.findMany({
         select: {
           id: true,
+          opponentName: true,
+          stage: true,
           matchDate: true,
           seasonName: true,
           status: true,

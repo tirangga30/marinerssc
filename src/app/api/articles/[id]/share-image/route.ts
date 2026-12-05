@@ -105,14 +105,17 @@ export async function GET(
 
     const requestOrigin = request.nextUrl.origin;
     const photos = getArticlePhotos(article);
-    const firstPhoto = photos[0] || '/LOGIN.webp';
+    const candidates = [photos[0], '/defaultteam.webp', '/marinerssc.webp', '/stadium.webp'].filter(
+      (item, index, arr): item is string =>
+        Boolean(item) && item !== '/LOGIN.webp' && arr.indexOf(item) === index
+    );
 
-    let rawBuffer = await loadImageBuffer(firstPhoto, requestOrigin);
-    let jpegBuffer = rawBuffer ? await convertToShareJpeg(rawBuffer) : null;
-
-    if (!jpegBuffer && firstPhoto !== '/LOGIN.webp') {
-      rawBuffer = await loadImageBuffer('/LOGIN.webp', requestOrigin);
-      jpegBuffer = rawBuffer ? await convertToShareJpeg(rawBuffer) : null;
+    let jpegBuffer: Buffer | null = null;
+    for (const candidate of candidates) {
+      const rawBuffer = await loadImageBuffer(candidate, requestOrigin);
+      if (!rawBuffer) continue;
+      jpegBuffer = await convertToShareJpeg(rawBuffer);
+      if (jpegBuffer) break;
     }
 
     if (!jpegBuffer) {

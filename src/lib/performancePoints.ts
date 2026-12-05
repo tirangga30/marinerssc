@@ -227,11 +227,12 @@ export function calculatePlayerPerformance(
       Boolean(attendance) &&
       (Boolean(attendance.invitedAt) || attStatus === 'INVITED' || attStatus === 'CONFIRMED' || attStatus === 'DECLINED');
 
-    // Special match detection: Matchday 1 vs Cikuya
+    // Special match detection: STRICTLY Matchday 1 vs Cikuya (NOT Matchday 10/11 or Matchday 4 vs Cikuya)
+    const normalizedOpponent = (match.opponentName || '').trim().toLowerCase();
+    const isMatchday1 = /\bmatchday\s*1\b/i.test(match.stage || '');
     const isCikuyaMatch =
-      Boolean(match.opponentName && match.opponentName.toLowerCase().includes('cikuya')) ||
-      (Boolean(match.stage && match.stage.toLowerCase().includes('matchday 1')) &&
-        (matchSeasonYear >= 2026 || (match.opponentName && match.opponentName.toLowerCase().includes('cikuya'))));
+      normalizedOpponent.includes('cikuya') &&
+      (isMatchday1 || matchWibDate === '2026-11-01');
 
     if (inLineup) {
       appearancesCount++;

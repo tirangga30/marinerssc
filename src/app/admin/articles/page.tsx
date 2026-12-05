@@ -177,9 +177,11 @@ export default function AdminArticlesPage() {
 
     setUploadingIndex(targetIndex);
     const body = new FormData();
-    const articleSlug = formData.title
-      ? formData.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
-      : (editingArticle?.slug || `article-${Date.now()}`);
+    const articleSlug =
+      editingArticle?.slug ||
+      (formData.title
+        ? formData.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
+        : `article-${Date.now()}`);
 
     body.append('file', croppedBlob, `foto_${targetIndex + 1}.jpg`);
     body.append('folder', 'articles');

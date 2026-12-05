@@ -3,9 +3,9 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { WIB_TIMEZONE } from '@/lib/date';
 import {
   PlayerPerformanceResult,
-  PerformanceActivity,
 } from '@/lib/performancePoints';
 
 interface PlayerPerformanceExpModalProps {
@@ -27,7 +27,7 @@ export default function PlayerPerformanceExpModal({
   }, []);
 
   const { totalPoints, isIndiscipline, status, badgeColor, activities } = performance;
-  const recentActivities = (activities || []).slice(0, 10);
+  const recentActivities = activities || [];
 
   const displaySeason =
     seasonName === 'SEMUA' || seasonName === 'all'
@@ -47,6 +47,7 @@ export default function PlayerPerformanceExpModal({
         day: 'numeric',
         month: 'short',
         year: 'numeric',
+        timeZone: WIB_TIMEZONE,
       });
     } catch {
       return '';
@@ -203,7 +204,7 @@ export default function PlayerPerformanceExpModal({
                             {act.reason}
                           </p>
                           <p className="text-[10px] text-slate-400 font-medium">
-                            vs {act.opponentName} {dateStr ? `• ${dateStr}` : ''}
+                            vs {act.opponentName}{act.stage ? ` (${act.stage})` : ''} {dateStr ? `• ${dateStr}` : ''}
                           </p>
                         </div>
 
@@ -223,9 +224,9 @@ export default function PlayerPerformanceExpModal({
                       </div>
                     );
                   })}
-                  {activities.length > 10 && (
+                  {recentActivities.length > 0 && (
                     <div className="pt-1 text-center text-[10px] text-slate-400 font-medium">
-                      Menampilkan 10 riwayat poin terbaru
+                      Menampilkan {recentActivities.length} riwayat poin musim ini
                     </div>
                   )}
                 </>

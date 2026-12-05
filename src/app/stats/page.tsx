@@ -51,6 +51,8 @@ const getCachedStatsData = unstable_cache(
             number: true,
             position: true,
             photoUrl: true,
+            status: true,
+            joinDate: true,
             seasonData: true,
             goals: true,
             assists: true,
@@ -89,7 +91,7 @@ const getCachedStatsData = unstable_cache(
     }
   },
   ['mariners-stats-page-cache'],
-  { revalidate: 3600, tags: ['stats', 'matches', 'players', 'seasons'] }
+  { revalidate: 60, tags: ['stats', 'matches', 'players', 'seasons'] }
 );
 
 const formatPosition = (pos: string) => {

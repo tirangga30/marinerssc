@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
-import { revalidatePath } from 'next/cache';
 import { calculatePlayerPerformance } from '@/lib/performancePoints';
+import { revalidateMatchAndStatsCaches } from '@/lib/articleCache';
 
 export async function GET(
   req: Request,
@@ -179,6 +179,7 @@ export async function POST(
         where: { id: existing.id },
         data: {
           status,
+          isManualConfirm: false,
           declineReason: status === 'DECLINED' ? (declineReason || null) : null,
           isLateDecline: status === 'DECLINED' ? isLate : false,
           declinedAt: status === 'DECLINED' ? new Date() : null,
@@ -194,6 +195,7 @@ export async function POST(
           playerType: 'SQUAD',
           playerName: player.name,
           status,
+          isManualConfirm: false,
           declineReason: status === 'DECLINED' ? (declineReason || null) : null,
           isLateDecline: status === 'DECLINED' ? isLate : false,
           declinedAt: status === 'DECLINED' ? new Date() : null,
@@ -236,10 +238,9 @@ export async function POST(
       });
     }
 
-    // Revalidate match details and matches list
+    // Revalidate match details, players, and stats
     try {
-      revalidatePath(`/matches/${matchId}`);
-      revalidatePath('/matches');
+      revalidateMatchAndStatsCaches(matchId);
     } catch (e) {
       // ignore in non-request context
     }

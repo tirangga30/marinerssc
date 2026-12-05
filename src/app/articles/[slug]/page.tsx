@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { cache } from 'react';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import Link from 'next/link';
@@ -12,6 +12,27 @@ import { getArticlePhotos } from '@/lib/articles';
 import ScrollReveal from '@/components/ScrollReveal';
 
 export const dynamic = 'force-dynamic';
+
+const findPublicArticle = cache(async (rawSlug: string) => {
+  let decodedSlug = rawSlug;
+  try {
+    decodedSlug = decodeURIComponent(rawSlug);
+  } catch {
+    decodedSlug = rawSlug;
+  }
+
+  const article = await prisma.article.findFirst({
+    where: {
+      OR: [{ slug: decodedSlug }, { id: decodedSlug }],
+    },
+  });
+
+  if (!article || article.isHidden) {
+    return null;
+  }
+
+  return article;
+});
 
 async function getBaseUrl(): Promise<string> {
   const hdrs = await headers();
@@ -41,11 +62,9 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
 
-  const article = await prisma.article.findUnique({
-    where: { slug },
-  });
+  const article = await findPublicArticle(slug);
 
-  if (!article || article.isHidden) {
+  if (!article) {
     return {
       title: 'Berita Tidak Ditemukan | MARS FC',
     };
@@ -90,11 +109,9 @@ export default async function ArticleDetailPage({
 }) {
   const { slug } = await params;
 
-  const article = await prisma.article.findUnique({
-    where: { slug },
-  });
+  const article = await findPublicArticle(slug);
 
-  if (!article || article.isHidden) {
+  if (!article) {
     notFound();
   }
 
@@ -128,7 +145,7 @@ export default async function ArticleDetailPage({
                 article={{
                   slug: article.slug,
                   title: article.title,
-                  firstPhotoUrl: articleImages[0] || '/LOGIN.webp',
+                  firstPhotoUrl: articleImages[0] || '/defaultteam.webp',
                 }}
               />
             </div>

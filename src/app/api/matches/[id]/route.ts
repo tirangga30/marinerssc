@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getAdminSession } from '@/lib/auth';
-import { revalidatePath } from 'next/cache';
 import { recalculateAllPlayerStats } from '@/lib/stats';
 import { parseWibDate } from '@/lib/date';
 import { cleanupUnusedUploads } from '@/lib/cleanup';
 import { renameMatchLogoFile } from '@/lib/fileNaming';
+import { revalidateMatchAndStatsCaches } from '@/lib/articleCache';
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -124,10 +124,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     // Automatically remove replaced unreferenced files from disk
     await cleanupUnusedUploads();
 
-    revalidatePath('/');
-    revalidatePath('/matches');
-    revalidatePath(`/matches/${id}`);
-    revalidatePath('/stats');
+    revalidateMatchAndStatsCaches(id);
 
     return NextResponse.json(match);
   } catch (error: any) {
@@ -153,9 +150,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     // Automatically remove deleted match's files from disk
     await cleanupUnusedUploads();
 
-    revalidatePath('/');
-    revalidatePath('/matches');
-    revalidatePath('/stats');
+    revalidateMatchAndStatsCaches(id);
 
     return NextResponse.json({ success: true });
   } catch (error: any) {
