@@ -62,7 +62,7 @@ export default function Footer() {
            ═══════════════════════════════════════════════════════════ */}
         {isHome ? (
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <ScrollReveal distance={18} duration={550}>
+            <ScrollReveal distance={24} duration={900}>
               <div className="pt-2 sm:pt-4 pb-8 sm:pb-10 border-b border-white/15">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
 
@@ -155,7 +155,7 @@ export default function Footer() {
             </ScrollReveal>
 
             {/* Bottom Bar di Beranda: Hanya Sosmed & Copyright (tanpa duplikasi Logo & Navigasi) */}
-            <ScrollReveal delay={80} distance={14} duration={500}>
+            <ScrollReveal delay={120} distance={20} duration={850}>
               <div className="py-5 sm:py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
               {/* Social Media Buttons */}
               <div className="flex items-center gap-2.5">
@@ -216,7 +216,7 @@ export default function Footer() {
              (Sleek, Horisontal 2 Sisi, Proporsi Banner Ramping 4:1)
              ═══════════════════════════════════════════════════════════ */
           <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pb-3 sm:pb-5 pt-0.5">
-            <ScrollReveal distance={14} duration={500}>
+            <ScrollReveal distance={18} duration={850}>
               <div className="flex flex-row items-center justify-between gap-2 sm:gap-6">
               
               {/* Sisi Kiri: Logo + Title di atas, 4 Icon Sosmed di bawahnya */}

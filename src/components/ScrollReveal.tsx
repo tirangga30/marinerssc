@@ -23,8 +23,8 @@ export default function ScrollReveal({
   children,
   className = '',
   delay = 0,
-  duration = 600,
-  distance = 24,
+  duration = 950,
+  distance = 32,
   threshold = 0.02,
   as = 'div',
 }: ScrollRevealProps) {
@@ -63,11 +63,11 @@ export default function ScrollReveal({
     };
 
     const isAtPageBottom = () =>
-      window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8;
 
     const checkInView = () => {
       const rect = el.getBoundingClientRect();
-      if (rect.top <= window.innerHeight - 12 || (rect.top <= window.innerHeight && isAtPageBottom())) {
+      if (rect.top <= window.innerHeight - 36 || (rect.top <= window.innerHeight && isAtPageBottom())) {
         triggerReveal();
         return true;
       }
@@ -83,7 +83,7 @@ export default function ScrollReveal({
         for (const entry of entries) {
           if (
             entry.isIntersecting ||
-            entry.boundingClientRect.top <= window.innerHeight - 12 ||
+            entry.boundingClientRect.top <= window.innerHeight - 36 ||
             (entry.boundingClientRect.top <= window.innerHeight && isAtPageBottom())
           ) {
             triggerReveal();
@@ -93,7 +93,7 @@ export default function ScrollReveal({
       },
       {
         threshold,
-        rootMargin: '0px 0px -12px 0px',
+        rootMargin: '0px 0px -36px 0px',
       }
     );
 

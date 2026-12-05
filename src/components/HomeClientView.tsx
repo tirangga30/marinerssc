@@ -824,7 +824,7 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                 </ScrollReveal>
                 <div className="space-y-2">
                   {last3Matches.map((m: any, idx: number) => (
-                    <ScrollReveal key={m.id} delay={idx * 80}>
+                    <ScrollReveal key={m.id} delay={idx * 110}>
                       <Link
                         href={`/matches/${m.id}`}
                         className="relative block group overflow-hidden p-3 sm:p-8 rounded-xl sm:rounded-2xl border border-slate-200/90 hover:border-blue-400/60 shadow-md shadow-slate-200/50 hover:shadow-lg transition-all duration-300 cursor-pointer bg-white"
@@ -1151,7 +1151,7 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
 
             <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-6">
               {currentFeaturedPlayers.map((player: any, idx: number) => (
-                <ScrollReveal key={player.id} delay={(idx % 3) * 70} className="w-full">
+                <ScrollReveal key={player.id} delay={(idx % 3) * 100} className="w-full">
                   <Link
                     href={`/players/${player.slug}`}
                     className="group relative aspect-[4/5] w-full rounded-xl sm:rounded-2xl overflow-hidden border border-slate-200 hover:border-blue-400 shadow-sm hover:shadow-md transition-all flex flex-col justify-end bg-slate-950"
@@ -1303,7 +1303,7 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
 
             <div className="grid grid-cols-3 md:grid-cols-3 gap-2 sm:gap-6">
               {articles.map((article: any, idx: number) => (
-                <ScrollReveal key={article.id} delay={(idx % 3) * 70} className="w-full">
+                <ScrollReveal key={article.id} delay={(idx % 3) * 100} className="w-full">
                   <Link
                     href={`/articles/${article.slug}`}
                     className="group relative aspect-[4/5] w-full rounded-xl sm:rounded-2xl overflow-hidden border border-slate-200 hover:border-blue-400 shadow-sm hover:shadow-md transition-all flex flex-col justify-end bg-slate-900"
@@ -1476,7 +1476,7 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
               </ScrollReveal>
               <div className="space-y-2">
                 {recentFunMatches.map((fm: any, idx: number) => (
-                  <ScrollReveal key={fm.id} delay={idx * 80}>
+                  <ScrollReveal key={fm.id} delay={idx * 110}>
                     <Link
                       href={`/community/matches/${fm.id}`}
                       className="block group glass-panel p-3 sm:p-8 rounded-xl sm:rounded-2xl border border-slate-200 hover:border-amber-400/60 shadow-md shadow-slate-200/50 hover:shadow-lg transition-all duration-300 cursor-pointer bg-white"
@@ -1573,7 +1573,7 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-6">
                 {communityMembers.map((member: any, idx: number) => (
-                  <ScrollReveal key={member.id} delay={(idx % 3) * 70} className="w-full">
+                  <ScrollReveal key={member.id} delay={(idx % 3) * 100} className="w-full">
                     <Link
                       href={`/community/players/${member.id}`}
                       className="group relative aspect-[4/5] w-full rounded-xl sm:rounded-2xl overflow-hidden border border-slate-200 hover:border-amber-400 shadow-md card-glow-hover flex flex-col justify-end bg-slate-100"
