@@ -8,6 +8,7 @@ import { formatWibDate, formatWibTime } from '@/lib/date';
 import { Calendar, Clock, MapPin } from 'lucide-react';
 import { ensureDbColumns } from '@/lib/dbMigrations';
 import SeasonSubNav from '@/components/SeasonSubNav';
+import ScrollReveal from '@/components/ScrollReveal';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 30;
@@ -265,19 +266,23 @@ function MatchListGroupedByCompetition({
         return (
           <React.Fragment key={m.id}>
             {isNewComp && (
-              <div className="flex items-center gap-2 pt-4 pb-2 border-b border-slate-200 mt-4 first:mt-0">
-                <span className="w-2 h-2 rounded-full bg-black shrink-0 inline-block" style={{ backgroundColor: '#000000' }} />
-                <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
-                  <span>{m.competition || 'FRIENDLY'}</span>
-                  {m.seasonName && (
-                    <span className="text-slate-500 font-mono text-[11px] font-bold">
-                      {m.seasonName.replace(/[^0-9]/g, '') || m.seasonName}
-                    </span>
-                  )}
-                </h3>
-              </div>
+              <ScrollReveal>
+                <div className="flex items-center gap-2 pt-4 pb-2 border-b border-slate-200 mt-4 first:mt-0">
+                  <span className="w-2 h-2 rounded-full bg-black shrink-0 inline-block" style={{ backgroundColor: '#000000' }} />
+                  <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
+                    <span>{m.competition || 'FRIENDLY'}</span>
+                    {m.seasonName && (
+                      <span className="text-slate-500 font-mono text-[11px] font-bold">
+                        {m.seasonName.replace(/[^0-9]/g, '') || m.seasonName}
+                      </span>
+                    )}
+                  </h3>
+                </div>
+              </ScrollReveal>
             )}
-            <MatchCard match={m} teamName={teamName} teamLogo={teamLogo} />
+            <ScrollReveal delay={idx < 3 ? idx * 60 : 0}>
+              <MatchCard match={m} teamName={teamName} teamLogo={teamLogo} />
+            </ScrollReveal>
           </React.Fragment>
         );
       })}
@@ -377,13 +382,15 @@ export default async function MatchesPage({
           {/* ── Laga Mendatang ── */}
           {upcomingMatches.length > 0 && (
             <div>
-              <div className="flex items-center gap-2 mb-3">
-                <span className="w-1 h-5 rounded-full bg-blue-600 inline-block" />
-                <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
-                  Laga Mendatang
-                </h2>
-                <span className="text-[10px] font-bold text-slate-500">({upcomingMatches.length})</span>
-              </div>
+              <ScrollReveal>
+                <div className="flex items-center gap-2 mb-3">
+                  <span className="w-1 h-5 rounded-full bg-blue-600 inline-block" />
+                  <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
+                    Laga Mendatang
+                  </h2>
+                  <span className="text-[10px] font-bold text-slate-500">({upcomingMatches.length})</span>
+                </div>
+              </ScrollReveal>
               <MatchListGroupedByCompetition matches={upcomingMatches} teamName={displayTeamName} teamLogo={displayTeamLogo} />
             </div>
           )}
@@ -391,13 +398,15 @@ export default async function MatchesPage({
           {/* ── Riwayat Pertandingan ── */}
           {finishedMatches.length > 0 && (
             <div>
-              <div className="flex items-center gap-2 mb-3">
-                <span className="w-1 h-5 rounded-full bg-emerald-600 inline-block" />
-                <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
-                  Riwayat Pertandingan
-                </h2>
-                <span className="text-[10px] font-bold text-slate-500">({finishedMatches.length})</span>
-              </div>
+              <ScrollReveal>
+                <div className="flex items-center gap-2 mb-3">
+                  <span className="w-1 h-5 rounded-full bg-emerald-600 inline-block" />
+                  <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
+                    Riwayat Pertandingan
+                  </h2>
+                  <span className="text-[10px] font-bold text-slate-500">({finishedMatches.length})</span>
+                </div>
+              </ScrollReveal>
               <MatchListGroupedByCompetition matches={finishedMatches} teamName={displayTeamName} teamLogo={displayTeamLogo} />
             </div>
           )}

@@ -14,6 +14,7 @@ import CommunityRegistrationModal from '@/components/CommunityRegistrationModal'
 import CommunityLoginModal from '@/components/CommunityLoginModal';
 import MemberDurationCountdown from '@/components/MemberDurationCountdown';
 import { useSystemSetting } from '@/context/SystemSettingContext';
+import ScrollReveal from '@/components/ScrollReveal';
 
 interface CommunityPortalProps {
   initialMember: any | null;
@@ -193,7 +194,8 @@ export default function CommunityPortal({
       {/* ─────────────────────────────────────────────────────────────
           1. HEADER BANNER
          ───────────────────────────────────────────────────────────── */}
-      <section className="relative rounded-3xl overflow-hidden glass-panel border border-sky-400/30 p-6 sm:p-8 bg-gradient-to-b from-slate-900/90 via-blue-950/40 to-slate-900/90 shadow-2xl">
+      <ScrollReveal>
+        <section className="relative rounded-3xl overflow-hidden glass-panel border border-sky-400/30 p-6 sm:p-8 bg-gradient-to-b from-slate-900/90 via-blue-950/40 to-slate-900/90 shadow-2xl">
         <div className="flex flex-col lg:flex-row items-center justify-between gap-6 relative z-10">
 
           {/* Left / Info */}
@@ -231,13 +233,15 @@ export default function CommunityPortal({
           )}
 
         </div>
-      </section>
+        </section>
+      </ScrollReveal>
 
       {/* ─────────────────────────────────────────────────────────────
           2. DEDICATED MEMBER PROFILE CARD (STANDALONE & ULTRA COOL)
          ───────────────────────────────────────────────────────────── */}
       {member && (
-        <section className="relative rounded-3xl overflow-hidden glass-panel border border-amber-400/40 p-6 sm:p-8 bg-gradient-to-br from-[#141d30] via-[#090e1c] to-[#181308] shadow-2xl shadow-black/80 space-y-6">
+        <ScrollReveal delay={60}>
+          <section className="relative rounded-3xl overflow-hidden glass-panel border border-amber-400/40 p-6 sm:p-8 bg-gradient-to-br from-[#141d30] via-[#090e1c] to-[#181308] shadow-2xl shadow-black/80 space-y-6">
           
           {/* Top Header / Identification Bar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
@@ -412,7 +416,8 @@ export default function CommunityPortal({
 
           </div>
 
-        </section>
+          </section>
+        </ScrollReveal>
       )}
 
       {/* Global Alert Message */}
@@ -547,7 +552,8 @@ export default function CommunityPortal({
 
           {/* UPCOMING FUN MATCH & RSVP SECTION */}
           {upcomingFunMatch ? (
-            <div className="glass-panel p-4 sm:p-8 rounded-3xl border border-sky-400/40 shadow-2xl space-y-6">
+            <ScrollReveal>
+              <div className="glass-panel p-4 sm:p-8 rounded-3xl border border-sky-400/40 shadow-2xl space-y-6">
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
                 <div>
@@ -740,12 +746,15 @@ export default function CommunityPortal({
               </div>
 
             </div>
+            </ScrollReveal>
           ) : (
-            <div className="glass-panel p-8 rounded-3xl border border-slate-800 text-center space-y-2">
-              <Calendar className="w-8 h-8 text-sky-400 mx-auto" />
-              <h3 className="text-base font-bold text-white uppercase">Belum Ada Jadwal Fun Match Baru</h3>
-              <p className="text-xs text-slate-400">Admin akan segera menjadwalkan fun match berikutnya. Pantau terus halaman ini!</p>
-            </div>
+            <ScrollReveal>
+              <div className="glass-panel p-8 rounded-3xl border border-slate-800 text-center space-y-2">
+                <Calendar className="w-8 h-8 text-sky-400 mx-auto" />
+                <h3 className="text-base font-bold text-white uppercase">Belum Ada Jadwal Fun Match Baru</h3>
+                <p className="text-xs text-slate-400">Admin akan segera menjadwalkan fun match berikutnya. Pantau terus halaman ini!</p>
+              </div>
+            </ScrollReveal>
           )}
 
           {/* RIWAYAT PENOLAKAN UNDANGAN TIM UTAMA (JIKA ADA) */}
@@ -791,7 +800,8 @@ export default function CommunityPortal({
 
           {/* UPCOMING FUN MATCH PREVIEW FOR VISITORS */}
           {upcomingFunMatch && (
-            <div className="glass-panel p-4 sm:p-8 rounded-3xl border border-sky-400/40 shadow-2xl space-y-6">
+            <ScrollReveal delay={60}>
+              <div className="glass-panel p-4 sm:p-8 rounded-3xl border border-sky-400/40 shadow-2xl space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
                 <div>
                   <div className="flex items-center gap-2">
@@ -930,26 +940,30 @@ export default function CommunityPortal({
                   </div>
                 )}
               </div>
-            </div>
+              </div>
+            </ScrollReveal>
           )}
 
-          <div className="text-center space-y-2 max-w-2xl mx-auto">
-            <span className="text-[10px] sm:text-xs font-extrabold uppercase tracking-widest text-sky-400">
-              PILIHAN PAKET KEANGGOTAAN
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-black uppercase text-white">
-              Pilih Paket Membership Komunitas
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-400">
-              Dapatkan akses fun match rutin mingguan, nomor punggung eksklusif, serta peluang promosi ke Skuad Utama {currentTeamName}.
-            </p>
-          </div>
+          <ScrollReveal>
+            <div className="text-center space-y-2 max-w-2xl mx-auto">
+              <span className="text-[10px] sm:text-xs font-extrabold uppercase tracking-widest text-sky-400">
+                PILIHAN PAKET KEANGGOTAAN
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-black uppercase text-white">
+                Pilih Paket Membership Komunitas
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-400">
+                Dapatkan akses fun match rutin mingguan, nomor punggung eksklusif, serta peluang promosi ke Skuad Utama {currentTeamName}.
+              </p>
+            </div>
+          </ScrollReveal>
 
           {/* 3 PRICING CARDS */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
 
             {/* 1. FAN TIER */}
-            <div className="glass-panel p-6 rounded-3xl border border-slate-800 flex flex-col justify-between hover:border-slate-700 transition-all">
+            <ScrollReveal className="h-full" delay={0}>
+              <div className="glass-panel p-6 rounded-3xl border border-slate-800 flex flex-col justify-between hover:border-slate-700 transition-all h-full">
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <span className="px-3 py-1 rounded-full bg-slate-800 text-slate-300 text-[10px] font-black uppercase tracking-wider">
@@ -989,10 +1003,12 @@ export default function CommunityPortal({
               >
                 Pilih Paket FAN
               </button>
-            </div>
+              </div>
+            </ScrollReveal>
 
             {/* 2. PRO TIER (RECOMMENDED) */}
-            <div className="glass-panel p-6 rounded-3xl border-2 border-sky-400/70 bg-gradient-to-b from-blue-950/50 to-slate-900 flex flex-col justify-between shadow-2xl shadow-sky-500/10 relative">
+            <ScrollReveal className="h-full" delay={80}>
+              <div className="glass-panel p-6 rounded-3xl border-2 border-sky-400/70 bg-gradient-to-b from-blue-950/50 to-slate-900 flex flex-col justify-between shadow-2xl shadow-sky-500/10 relative h-full">
               <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-gradient-to-r from-sky-400 to-blue-600 text-slate-950 font-black text-[9px] uppercase tracking-widest shadow-md">
                 PALING POPULER
               </div>
@@ -1039,10 +1055,12 @@ export default function CommunityPortal({
               >
                 Pilih Paket PRO
               </button>
-            </div>
+              </div>
+            </ScrollReveal>
 
             {/* 3. ELITE TIER */}
-            <div className="glass-panel p-6 rounded-3xl border border-amber-400/50 bg-gradient-to-b from-amber-950/20 to-slate-900 flex flex-col justify-between hover:border-amber-400 transition-all">
+            <ScrollReveal className="h-full" delay={160}>
+              <div className="glass-panel p-6 rounded-3xl border border-amber-400/50 bg-gradient-to-b from-amber-950/20 to-slate-900 flex flex-col justify-between hover:border-amber-400 transition-all h-full">
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <span className="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 text-[10px] font-black uppercase tracking-wider">
@@ -1086,7 +1104,8 @@ export default function CommunityPortal({
               >
                 Pilih Paket ELITE
               </button>
-            </div>
+              </div>
+            </ScrollReveal>
 
           </div>
 

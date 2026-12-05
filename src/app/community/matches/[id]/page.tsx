@@ -5,6 +5,7 @@ import { prisma } from '@/lib/db';
 import CommunityMatchTabs from '@/components/CommunityMatchTabs';
 import { formatWibDate, formatWibTime } from '@/lib/date';
 import { Calendar, MapPin, Sparkles, ArrowLeft, Shield } from 'lucide-react';
+import ScrollReveal from '@/components/ScrollReveal';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,7 +49,8 @@ export default async function FunMatchDetailPage({
     <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5">
 
       {/* Main Score Board Header - EXACT MATCHING DESIGN */}
-      <div className="glass-panel p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-amber-400/30 text-center space-y-4 relative overflow-hidden bg-gradient-to-b from-[#18130a] via-[#090b14] to-[#060b14] shadow-2xl">
+      <ScrollReveal>
+        <div className="glass-panel p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-amber-400/30 text-center space-y-4 relative overflow-hidden bg-gradient-to-b from-[#18130a] via-[#090b14] to-[#060b14] shadow-2xl">
         
         {/* Top bar with matchday & time */}
         <div className="flex items-center justify-between border-b border-slate-800 pb-3 text-[10px] sm:text-xs font-bold uppercase">
@@ -134,7 +136,8 @@ export default async function FunMatchDetailPage({
 
         </div>
 
-      </div>
+        </div>
+      </ScrollReveal>
 
       {/* 2 SISI CONTENT TABS (LINE UP & SUMMARY) */}
       <CommunityMatchTabs funMatch={funMatch as any} />

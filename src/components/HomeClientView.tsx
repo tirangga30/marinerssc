@@ -17,6 +17,7 @@ import { useClubMode } from '@/context/ClubModeContext';
 import { useSystemSetting } from '@/context/SystemSettingContext';
 import { getClientPublicSeason, setClientPublicSeason } from '@/lib/publicSeason';
 import { resolvePlayerForSeason } from '@/lib/seasonPlayer';
+import ScrollReveal from '@/components/ScrollReveal';
 
 const normalizePos = (pos: string) => {
   const p = pos?.toUpperCase();
@@ -632,16 +633,17 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
 
           {/* MATCH SCORECARD FEATURED */}
           <section id="main-matches-section" className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 relative z-20">
-            <div className="mb-2.5 sm:mb-3.5 flex items-center gap-2">
-              <span className="w-1.5 h-4 sm:h-5 rounded-full bg-blue-600 inline-block" />
-              <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
-                {currentFeaturedStatus === 'live' ? 'LIVE' : currentFeaturedStatus === 'scheduled' ? 'UPCOMING' : 'LASTEST'}
-              </h2>
-            </div>
-            <Link
-              href={currentNextMatch ? `/matches/${currentNextMatch.id}` : '/matches'}
-              className="relative block group overflow-hidden p-3 sm:p-8 rounded-xl sm:rounded-2xl border border-slate-200/90 hover:border-blue-400/60 shadow-lg shadow-slate-200/50 hover:shadow-xl transition-all duration-300 cursor-pointer bg-white"
-            >
+            <ScrollReveal>
+              <div className="mb-2.5 sm:mb-3.5 flex items-center gap-2">
+                <span className="w-1.5 h-4 sm:h-5 rounded-full bg-blue-600 inline-block" />
+                <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
+                  {currentFeaturedStatus === 'live' ? 'LIVE' : currentFeaturedStatus === 'scheduled' ? 'UPCOMING' : 'LASTEST'}
+                </h2>
+              </div>
+              <Link
+                href={currentNextMatch ? `/matches/${currentNextMatch.id}` : '/matches'}
+                className="relative block group overflow-hidden p-3 sm:p-8 rounded-xl sm:rounded-2xl border border-slate-200/90 hover:border-blue-400/60 shadow-lg shadow-slate-200/50 hover:shadow-xl transition-all duration-300 cursor-pointer bg-white"
+              >
               {/* Stadium Background */}
               <div
                 className="absolute inset-0 bg-cover bg-center transition-transform duration-700 ease-out group-hover:scale-105 pointer-events-none"
@@ -797,33 +799,36 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
               </div>
 
             </Link>
+            </ScrollReveal>
           </section>
 
           {/* 3 PERTANDINGAN TERAKHIR */}
           {last3Matches.length > 0 && (() => {
             return (
               <section className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
-                <div className="mb-2.5 sm:mb-3.5 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="w-1.5 h-4 sm:h-5 rounded-full bg-blue-600 inline-block" />
-                    <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
-                      3 Pertandingan Terakhir
-                    </h2>
-                  </div>
-                  <Link
-                    href={`/matches?filter=finished${selectedSeason && selectedSeason !== 'all' ? `&season=${encodeURIComponent(selectedSeason)}` : ''}`}
-                    className="text-[9px] sm:text-xs font-bold uppercase tracking-wider text-blue-600 hover:text-blue-800 flex items-center gap-0.5"
-                  >
-                    Semua Pertandingan <ArrowRight className="w-3 h-3" />
-                  </Link>
-                </div>
-                <div className="space-y-2">
-                  {last3Matches.map((m: any) => (
+                <ScrollReveal>
+                  <div className="mb-2.5 sm:mb-3.5 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="w-1.5 h-4 sm:h-5 rounded-full bg-blue-600 inline-block" />
+                      <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
+                        3 Pertandingan Terakhir
+                      </h2>
+                    </div>
                     <Link
-                      key={m.id}
-                      href={`/matches/${m.id}`}
-                      className="relative block group overflow-hidden p-3 sm:p-8 rounded-xl sm:rounded-2xl border border-slate-200/90 hover:border-blue-400/60 shadow-md shadow-slate-200/50 hover:shadow-lg transition-all duration-300 cursor-pointer bg-white"
+                      href={`/matches?filter=finished${selectedSeason && selectedSeason !== 'all' ? `&season=${encodeURIComponent(selectedSeason)}` : ''}`}
+                      className="text-[9px] sm:text-xs font-bold uppercase tracking-wider text-blue-600 hover:text-blue-800 flex items-center gap-0.5"
                     >
+                      Semua Pertandingan <ArrowRight className="w-3 h-3" />
+                    </Link>
+                  </div>
+                </ScrollReveal>
+                <div className="space-y-2">
+                  {last3Matches.map((m: any, idx: number) => (
+                    <ScrollReveal key={m.id} delay={idx * 80}>
+                      <Link
+                        href={`/matches/${m.id}`}
+                        className="relative block group overflow-hidden p-3 sm:p-8 rounded-xl sm:rounded-2xl border border-slate-200/90 hover:border-blue-400/60 shadow-md shadow-slate-200/50 hover:shadow-lg transition-all duration-300 cursor-pointer bg-white"
+                      >
                       {/* Stadium Background */}
                       <div
                         className="absolute inset-0 bg-cover bg-center transition-transform duration-700 ease-out group-hover:scale-105 pointer-events-none"
@@ -942,7 +947,8 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                         </span>
                       </div>
                       </div>
-                    </Link>
+                      </Link>
+                    </ScrollReveal>
                   ))}
                 </div>
               </section>
@@ -951,22 +957,23 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
 
           {/* SEASON STATS OVERVIEW */}
           <section className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
-            <div className="mb-2.5 sm:mb-3.5 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="w-1.5 h-4 sm:h-5 rounded-full bg-blue-600 inline-block" />
-                <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
-                  Statistik Tim
-                </h2>
+            <ScrollReveal>
+              <div className="mb-2.5 sm:mb-3.5 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="w-1.5 h-4 sm:h-5 rounded-full bg-blue-600 inline-block" />
+                  <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
+                    Statistik Tim
+                  </h2>
+                </div>
+                <Link
+                  href="/stats"
+                  className="text-[9px] sm:text-xs font-bold uppercase tracking-wider text-blue-600 hover:text-blue-800 flex items-center gap-0.5"
+                >
+                  Semua Statistik <ArrowRight className="w-3 h-3" />
+                </Link>
               </div>
-              <Link
-                href="/stats"
-                className="text-[9px] sm:text-xs font-bold uppercase tracking-wider text-blue-600 hover:text-blue-800 flex items-center gap-0.5"
-              >
-                Semua Statistik <ArrowRight className="w-3 h-3" />
-              </Link>
-            </div>
 
-            {/* DESKTOP BANNER (Player di Kanan, Background stattimnew.webp) */}
+              {/* DESKTOP BANNER (Player di Kanan, Background stattimnew.webp) */}
             <div className="hidden md:block relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#0d6dca] shadow-xl shadow-blue-900/15 border border-blue-400/30">
               {/* Background Image: stattimnew.webp */}
               <img
@@ -1119,33 +1126,36 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                 </div>
               </div>
             </div>
+            </ScrollReveal>
 
           </section>
 
           {/* PLAYERS GRID */}
           <section className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
-            <div className="mb-2.5 sm:mb-3.5 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="w-1.5 h-4 sm:h-5 rounded-full bg-blue-600 inline-block" />
-                <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
-                  {currentTeamName} Players ({selectedSeason})
-                </h2>
+            <ScrollReveal>
+              <div className="mb-2.5 sm:mb-3.5 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="w-1.5 h-4 sm:h-5 rounded-full bg-blue-600 inline-block" />
+                  <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
+                    {currentTeamName} Players ({selectedSeason})
+                  </h2>
+                </div>
+                <Link
+                  href="/players"
+                  className="text-[9px] sm:text-xs font-bold uppercase tracking-wider text-blue-600 hover:text-blue-800 flex items-center gap-0.5"
+                >
+                  Semua Pemain <ArrowRight className="w-3 h-3" />
+                </Link>
               </div>
-              <Link
-                href="/players"
-                className="text-[9px] sm:text-xs font-bold uppercase tracking-wider text-blue-600 hover:text-blue-800 flex items-center gap-0.5"
-              >
-                Semua Pemain <ArrowRight className="w-3 h-3" />
-              </Link>
-            </div>
+            </ScrollReveal>
 
             <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-6">
-              {currentFeaturedPlayers.map((player: any) => (
-                <Link
-                  key={player.id}
-                  href={`/players/${player.slug}`}
-                  className="group relative aspect-[4/5] rounded-xl sm:rounded-2xl overflow-hidden border border-slate-200 hover:border-blue-400 shadow-sm hover:shadow-md transition-all flex flex-col justify-end bg-slate-950"
-                >
+              {currentFeaturedPlayers.map((player: any, idx: number) => (
+                <ScrollReveal key={player.id} delay={(idx % 3) * 70} className="w-full">
+                  <Link
+                    href={`/players/${player.slug}`}
+                    className="group relative aspect-[4/5] w-full rounded-xl sm:rounded-2xl overflow-hidden border border-slate-200 hover:border-blue-400 shadow-sm hover:shadow-md transition-all flex flex-col justify-end bg-slate-950"
+                  >
                   {/* Latar Box Pemain (Customizable via Team Management, default bgprofil2.jpeg) */}
                   <img
                     src={playerCardBg}
@@ -1174,29 +1184,33 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                       </p>
                     </div>
                   </div>
-                </Link>
+                  </Link>
+                </ScrollReveal>
               ))}
             </div>
           </section>
 
           {/* TOP PERFORM SECTION */}
           <section className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
-            <div className="mb-2.5 sm:mb-3.5 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="w-1.5 h-4 sm:h-5 rounded-full bg-blue-600 inline-block" />
-                <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
-                  TOP PERFORM ({selectedSeason})
-                </h2>
+            <ScrollReveal>
+              <div className="mb-2.5 sm:mb-3.5 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="w-1.5 h-4 sm:h-5 rounded-full bg-blue-600 inline-block" />
+                  <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
+                    TOP PERFORM ({selectedSeason})
+                  </h2>
+                </div>
+                <Link
+                  href={`/stats?tab=performance${selectedSeason ? `&season=${encodeURIComponent(selectedSeason)}` : ''}`}
+                  className="text-[9px] sm:text-xs font-bold uppercase tracking-wider text-blue-600 hover:text-blue-800 flex items-center gap-0.5"
+                >
+                  Lihat Statistik <ArrowRight className="w-3 h-3" />
+                </Link>
               </div>
-              <Link
-                href={`/stats?tab=performance${selectedSeason ? `&season=${encodeURIComponent(selectedSeason)}` : ''}`}
-                className="text-[9px] sm:text-xs font-bold uppercase tracking-wider text-blue-600 hover:text-blue-800 flex items-center gap-0.5"
-              >
-                Lihat Statistik <ArrowRight className="w-3 h-3" />
-              </Link>
-            </div>
+            </ScrollReveal>
 
-            <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+            <ScrollReveal delay={60}>
+              <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
               <div className="space-y-2">
                 {performancePlayers.map((player: any, rank: number) => (
                   <Link
@@ -1265,32 +1279,35 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                 * Poin = Gol (+5), Assist (+3), Tampil (+1), Tampil Tanpa Konfirmasi (0), Kartu Kuning (-1), Kartu Merah (-3)
               </div>
             </div>
+            </ScrollReveal>
           </section>
 
           {/* LATEST NEWS GRID */}
           <section className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
-            <div className="mb-2.5 sm:mb-3.5 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="w-1.5 h-4 sm:h-5 rounded-full bg-blue-600 inline-block" />
-                <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
-                  Berita Klub
-                </h2>
+            <ScrollReveal>
+              <div className="mb-2.5 sm:mb-3.5 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="w-1.5 h-4 sm:h-5 rounded-full bg-blue-600 inline-block" />
+                  <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
+                    Berita Klub
+                  </h2>
+                </div>
+                <Link
+                  href="/articles"
+                  className="text-[9px] sm:text-xs font-bold uppercase tracking-wider text-blue-600 hover:text-blue-800 flex items-center gap-0.5"
+                >
+                  Semua Berita <ArrowRight className="w-3 h-3" />
+                </Link>
               </div>
-              <Link
-                href="/articles"
-                className="text-[9px] sm:text-xs font-bold uppercase tracking-wider text-blue-600 hover:text-blue-800 flex items-center gap-0.5"
-              >
-                Semua Berita <ArrowRight className="w-3 h-3" />
-              </Link>
-            </div>
+            </ScrollReveal>
 
             <div className="grid grid-cols-3 md:grid-cols-3 gap-2 sm:gap-6">
-              {articles.map((article: any) => (
-                <Link
-                  key={article.id}
-                  href={`/articles/${article.slug}`}
-                  className="group relative aspect-[4/5] rounded-xl sm:rounded-2xl overflow-hidden border border-slate-200 hover:border-blue-400 shadow-sm hover:shadow-md transition-all flex flex-col justify-end bg-slate-900"
-                >
+              {articles.map((article: any, idx: number) => (
+                <ScrollReveal key={article.id} delay={(idx % 3) * 70} className="w-full">
+                  <Link
+                    href={`/articles/${article.slug}`}
+                    className="group relative aspect-[4/5] w-full rounded-xl sm:rounded-2xl overflow-hidden border border-slate-200 hover:border-blue-400 shadow-sm hover:shadow-md transition-all flex flex-col justify-end bg-slate-900"
+                  >
                   {/* Article Thumbnail Image */}
                   <img
                     src={getMainThumbnail(article.thumbnail)}
@@ -1314,7 +1331,8 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                       {article.title}
                     </h3>
                   </div>
-                </Link>
+                  </Link>
+                </ScrollReveal>
               ))}
             </div>
           </section>
@@ -1330,6 +1348,7 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
 
           {/* FEATURED FUN MATCH SCORECARD */}
           <section className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 relative z-20">
+            <ScrollReveal>
             {nextFunMatch && (
               <div className="mb-2.5 sm:mb-3.5 flex items-center gap-2">
                 <span className="w-1.5 h-4 sm:h-5 rounded-full bg-amber-500 inline-block" />
@@ -1441,24 +1460,27 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                 </p>
               </div>
             )}
+            </ScrollReveal>
           </section>
 
           {/* 3 PERTANDINGAN FUN MATCH TERAKHIR */}
           {recentFunMatches.length > 0 && (
             <section className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
-              <div className="mb-3 sm:mb-5 flex items-center gap-2">
-                <span className="w-1.5 h-5 rounded-full bg-amber-500 inline-block" />
-                <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
-                  3 Pertandingan Terakhir
-                </h2>
-              </div>
+              <ScrollReveal>
+                <div className="mb-3 sm:mb-5 flex items-center gap-2">
+                  <span className="w-1.5 h-5 rounded-full bg-amber-500 inline-block" />
+                  <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
+                    3 Pertandingan Terakhir
+                  </h2>
+                </div>
+              </ScrollReveal>
               <div className="space-y-2">
-                {recentFunMatches.map((fm: any) => (
-                  <Link
-                    key={fm.id}
-                    href={`/community/matches/${fm.id}`}
-                    className="block group glass-panel p-3 sm:p-8 rounded-xl sm:rounded-2xl border border-slate-200 hover:border-amber-400/60 shadow-md shadow-slate-200/50 hover:shadow-lg transition-all duration-300 cursor-pointer bg-white"
-                  >
+                {recentFunMatches.map((fm: any, idx: number) => (
+                  <ScrollReveal key={fm.id} delay={idx * 80}>
+                    <Link
+                      href={`/community/matches/${fm.id}`}
+                      className="block group glass-panel p-3 sm:p-8 rounded-xl sm:rounded-2xl border border-slate-200 hover:border-amber-400/60 shadow-md shadow-slate-200/50 hover:shadow-lg transition-all duration-300 cursor-pointer bg-white"
+                    >
                     <div className="flex items-center justify-between border-b border-slate-100 pb-2 sm:pb-4 mb-3 sm:mb-6">
                       <span className="text-[10px] sm:text-sm font-black uppercase tracking-widest px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-lg border bg-emerald-50 text-emerald-600 border-emerald-200">
                         SELESAI
@@ -1507,7 +1529,8 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                         </div>
                       </div>
                     </div>
-                  </Link>
+                    </Link>
+                  </ScrollReveal>
                 ))}
               </div>
             </section>
@@ -1517,40 +1540,44 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
 
           {/* SOCCER COMMUNITY MEMBERS SQUAD GRID - 4:5 EXACT LAYOUT */}
           <section className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
-            <div className="mb-2.5 sm:mb-3.5 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="w-1.5 h-4 sm:h-5 rounded-full bg-amber-500 inline-block" />
-                <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
-                  Skuad Member Aktif
-                </h2>
+            <ScrollReveal>
+              <div className="mb-2.5 sm:mb-3.5 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="w-1.5 h-4 sm:h-5 rounded-full bg-amber-500 inline-block" />
+                  <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
+                    Skuad Member Aktif
+                  </h2>
+                </div>
+                <Link
+                  href="/community"
+                  className="text-[9px] sm:text-xs font-bold uppercase tracking-wider text-amber-600 hover:text-amber-800 flex items-center gap-0.5"
+                >
+                  Buka Portal Member <ArrowRight className="w-3 h-3" />
+                </Link>
               </div>
-              <Link
-                href="/community"
-                className="text-[9px] sm:text-xs font-bold uppercase tracking-wider text-amber-600 hover:text-amber-800 flex items-center gap-0.5"
-              >
-                Buka Portal Member <ArrowRight className="w-3 h-3" />
-              </Link>
-            </div>
+            </ScrollReveal>
 
             {communityMembers.length === 0 ? (
-              <div className="text-center py-12 glass-panel rounded-2xl border border-slate-200 bg-white space-y-3 shadow-sm">
-                <Users className="w-8 h-8 text-slate-400 mx-auto" />
-                <p className="text-xs text-slate-500">Belum ada member komunitas terdaftar.</p>
-                <button
-                  onClick={() => setShowRegModal(true)}
-                  className="px-5 py-2 rounded-xl font-extrabold uppercase white-blue-btn text-xs"
-                >
-                  Daftar Sekarang
-                </button>
-              </div>
+              <ScrollReveal>
+                <div className="text-center py-12 glass-panel rounded-2xl border border-slate-200 bg-white space-y-3 shadow-sm">
+                  <Users className="w-8 h-8 text-slate-400 mx-auto" />
+                  <p className="text-xs text-slate-500">Belum ada member komunitas terdaftar.</p>
+                  <button
+                    onClick={() => setShowRegModal(true)}
+                    className="px-5 py-2 rounded-xl font-extrabold uppercase white-blue-btn text-xs"
+                  >
+                    Daftar Sekarang
+                  </button>
+                </div>
+              </ScrollReveal>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-6">
-                {communityMembers.map((member: any) => (
-                  <Link
-                    key={member.id}
-                    href={`/community/players/${member.id}`}
-                    className="group relative aspect-[4/5] rounded-xl sm:rounded-2xl overflow-hidden border border-slate-200 hover:border-amber-400 shadow-md card-glow-hover flex flex-col justify-end bg-slate-100"
-                  >
+                {communityMembers.map((member: any, idx: number) => (
+                  <ScrollReveal key={member.id} delay={(idx % 3) * 70} className="w-full">
+                    <Link
+                      href={`/community/players/${member.id}`}
+                      className="group relative aspect-[4/5] w-full rounded-xl sm:rounded-2xl overflow-hidden border border-slate-200 hover:border-amber-400 shadow-md card-glow-hover flex flex-col justify-end bg-slate-100"
+                    >
                     {/* Member Photo */}
                     <img
                       src={(member.photoUrl && member.photoUrl !== '/playertemplate.webp') ? member.photoUrl : playerDefaultPhoto}
@@ -1575,7 +1602,8 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                         </p>
                       </div>
                     </div>
-                  </Link>
+                    </Link>
+                  </ScrollReveal>
                 ))}
               </div>
             )}
@@ -1583,7 +1611,8 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
 
           {/* JOIN COMMUNITY & LOGIN CTA SECTION */}
           <section className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
-            <div className="glass-panel p-6 sm:p-10 rounded-3xl border border-slate-200 bg-gradient-to-br from-amber-50/70 via-white to-blue-50/70 text-center space-y-6 shadow-md">
+            <ScrollReveal>
+              <div className="glass-panel p-6 sm:p-10 rounded-3xl border border-slate-200 bg-gradient-to-br from-amber-50/70 via-white to-blue-50/70 text-center space-y-6 shadow-md">
               <div className="space-y-2 max-w-xl mx-auto">
                 <span className="text-[10px] font-black uppercase tracking-widest text-amber-600">
                   GABUNG SOCCER COMMUNITY
@@ -1616,7 +1645,8 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                   Lihat Detail Paket & Biaya →
                 </Link>
               </div>
-            </div>
+              </div>
+            </ScrollReveal>
           </section>
 
         </div>

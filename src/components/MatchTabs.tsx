@@ -11,6 +11,7 @@ import {
   Play,
 } from 'lucide-react';
 import { formatWibDate, formatWibTime, parseWibDate } from '@/lib/date';
+import ScrollReveal from '@/components/ScrollReveal';
 
 const BallIcon = ({ size = 16 }: { size?: number }) => (
   <i className="fa-regular fa-futbol text-amber-400 shrink-0 inline-block align-middle" style={{ fontSize: `${size}px` }} />
@@ -518,7 +519,8 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
       {showSummaryTab && activeTab === 'summary' && (
         <div className="space-y-6 animate-fadeIn">
           {/* Timeline Section */}
-          <div className="bg-white p-4 sm:p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+          <ScrollReveal>
+            <div className="bg-white p-4 sm:p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
             <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
               <Clock className="w-4 h-4 text-blue-600" />
               <h3 className="text-xs sm:text-sm font-black uppercase text-slate-900 tracking-wide">
@@ -642,7 +644,8 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
                 ))}
               </div>
             )}
-          </div>
+            </div>
+          </ScrollReveal>
         </div>
       )}
 
@@ -672,7 +675,8 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
           {/* Lineup Detail Grid (Starting XI + Substitutes) */}
           <div className={`grid grid-cols-1 ${bench.length > 0 ? 'lg:grid-cols-2' : 'max-w-3xl mx-auto'} gap-4 sm:gap-6`}>
             {/* Starting XI List */}
-            <div className="bg-white p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm space-y-3">
+            <ScrollReveal className="h-full">
+              <div className="bg-white p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm space-y-3 h-full">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div>
                   <h4 className="text-sm sm:text-base font-black uppercase text-slate-900">
@@ -792,11 +796,13 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
                   })}
                 </div>
               )}
-            </div>
+              </div>
+            </ScrollReveal>
 
             {/* Bench / Substitutes List - ONLY SHOW IF BENCH HAS PLAYERS */}
             {bench.length > 0 && (
-              <div className="bg-white p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm space-y-3">
+              <ScrollReveal className="h-full" delay={80}>
+                <div className="bg-white p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm space-y-3 h-full">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <div>
                     <h4 className="text-sm sm:text-base font-black uppercase text-slate-900">
@@ -910,7 +916,8 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
                     );
                   })}
                 </div>
-              </div>
+                </div>
+              </ScrollReveal>
             )}
           </div>
         </div>
@@ -922,7 +929,8 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
       {showSquadTab && activeTab === 'squad' && (
         <div className="max-w-3xl mx-auto animate-fadeIn">
           {/* Squad List Box (Identik dengan Box Starting) */}
-          <div className="bg-white p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm space-y-3">
+          <ScrollReveal>
+            <div className="bg-white p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm space-y-3">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h4 className="text-sm sm:text-base font-black uppercase text-slate-900">
@@ -995,7 +1003,8 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
                 })}
               </div>
             )}
-          </div>
+            </div>
+          </ScrollReveal>
         </div>
       )}
 
@@ -1005,7 +1014,8 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
       {hasH2H && activeTab === 'h2h' && (
         <div className="space-y-4 sm:space-y-6 animate-fadeIn">
           {/* Table Riwayat Pertandingan — IDENTIK DENGAN RIWAYAT PERTANDINGAN PEMAIN DI PROFIL */}
-          <div className="rounded-2xl overflow-hidden shadow-xs border border-slate-200 bg-white">
+          <ScrollReveal>
+            <div className="rounded-2xl overflow-hidden shadow-xs border border-slate-200 bg-white">
             {/* Table Header */}
             <div
               className="grid px-3 sm:px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider items-center gap-2 sm:gap-3"
@@ -1184,7 +1194,8 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
                 );
               })}
             </div>
-          </div>
+            </div>
+          </ScrollReveal>
         </div>
       )}
     </div>

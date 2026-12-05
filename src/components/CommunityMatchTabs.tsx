@@ -6,6 +6,7 @@ import {
   FileText, Users, Clock, Shield, Activity, UserCheck,
   Play, CheckCircle2, Award, Flame, Sparkles
 } from 'lucide-react';
+import ScrollReveal from '@/components/ScrollReveal';
 
 const BallIcon = ({ size = 16 }: { size?: number }) => (
   <i className="fa-regular fa-futbol text-amber-400 shrink-0 inline-block align-middle" style={{ fontSize: `${size}px` }} />
@@ -129,7 +130,8 @@ export default function CommunityMatchTabs({ funMatch }: CommunityMatchTabsProps
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
             
             {/* SISI KIRI: TIM A */}
-            <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 space-y-4 shadow-sm">
+            <ScrollReveal className="h-full">
+              <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 space-y-4 shadow-sm h-full">
               
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2.5">
@@ -220,10 +222,12 @@ export default function CommunityMatchTabs({ funMatch }: CommunityMatchTabsProps
                 </div>
               )}
 
-            </div>
+              </div>
+            </ScrollReveal>
 
             {/* SISI KANAN: TIM B */}
-            <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 space-y-4 shadow-sm">
+            <ScrollReveal className="h-full" delay={80}>
+              <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 space-y-4 shadow-sm h-full">
               
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2.5">
@@ -314,24 +318,27 @@ export default function CommunityMatchTabs({ funMatch }: CommunityMatchTabsProps
                 </div>
               )}
 
-            </div>
+              </div>
+            </ScrollReveal>
 
           </div>
 
           {/* Unassigned Pool If any */}
           {unassignedPlayers.length > 0 && (
-            <div className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-2">
-              <span className="text-[11px] font-bold uppercase text-slate-400 block">
-                Pemain Konfirmasi Hadir (Belum Dibagi Tim oleh Admin):
-              </span>
-              <div className="flex flex-wrap gap-2">
-                {unassignedPlayers.map((p) => (
-                  <span key={p.id} className="px-3 py-1 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-slate-300">
-                    {p.member?.fullName} (#{p.member?.jerseyNumber}) - {p.member?.position}
-                  </span>
-                ))}
+            <ScrollReveal delay={120}>
+              <div className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-2">
+                <span className="text-[11px] font-bold uppercase text-slate-400 block">
+                  Pemain Konfirmasi Hadir (Belum Dibagi Tim oleh Admin):
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {unassignedPlayers.map((p) => (
+                    <span key={p.id} className="px-3 py-1 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-slate-300">
+                      {p.member?.fullName} (#{p.member?.jerseyNumber}) - {p.member?.position}
+                    </span>
+                  ))}
+                </div>
               </div>
-            </div>
+            </ScrollReveal>
           )}
 
         </div>
@@ -341,7 +348,8 @@ export default function CommunityMatchTabs({ funMatch }: CommunityMatchTabsProps
           TAB 2: SUMMARY (2 SISI TIMELINE: TIM A vs TIM B)
          ═════════════════════════════════════════════════════════════ */}
       {activeTab === 'summary' && (
-        <div className="glass-panel p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-sky-400/20 space-y-6 animate-fadeIn">
+        <ScrollReveal>
+          <div className="glass-panel p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-sky-400/20 space-y-6 animate-fadeIn">
           
           <div className="text-center space-y-1 border-b border-slate-800 pb-4">
             <h2 className="text-base sm:text-xl font-black uppercase text-white tracking-wider flex items-center justify-center gap-2">
@@ -435,7 +443,8 @@ export default function CommunityMatchTabs({ funMatch }: CommunityMatchTabsProps
             </div>
           )}
 
-        </div>
+          </div>
+        </ScrollReveal>
       )}
 
     </div>

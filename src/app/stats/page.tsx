@@ -7,6 +7,7 @@ import { Trophy, Award, Flame, Shield, Activity, Users, BarChart3 } from 'lucide
 import { resolvePlayerForSeason } from '@/lib/seasonPlayer';
 import SeasonSubNav from '@/components/SeasonSubNav';
 import { calculatePlayerPerformance } from '@/lib/performancePoints';
+import ScrollReveal from '@/components/ScrollReveal';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 60;
@@ -311,17 +312,20 @@ export default async function StatsPage({
       />
 
       {allPlayers.length === 0 && (
-        <div className="bg-white p-12 rounded-2xl border border-slate-200 text-center space-y-3 shadow-sm">
-          <Users className="w-10 h-10 text-slate-400 mx-auto" />
-          <p className="text-sm font-bold text-slate-500">
-            Belum ada data statistik pemain di {selectedSeason === 'all' ? 'Semua Musim' : `Musim ${selectedSeason}` }.
-          </p>
-        </div>
+        <ScrollReveal>
+          <div className="bg-white p-12 rounded-2xl border border-slate-200 text-center space-y-3 shadow-sm">
+            <Users className="w-10 h-10 text-slate-400 mx-auto" />
+            <p className="text-sm font-bold text-slate-500">
+              Belum ada data statistik pemain di {selectedSeason === 'all' ? 'Semua Musim' : `Musim ${selectedSeason}` }.
+            </p>
+          </div>
+        </ScrollReveal>
       )}
 
       {/* ── 1. TABEL STATISTIK TIM (Tampil di "SEMUA" di atas Performa & di tab "STATISTIK TIM") ── */}
       {(activeTab === 'all' || activeTab === 'team') && (
-        <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <ScrollReveal>
+          <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2">
               <Trophy className="w-5 h-5 text-blue-600" />
@@ -362,12 +366,14 @@ export default async function StatsPage({
           <div className="pt-2 text-[10px] text-slate-500 text-left font-medium">
             Dihitung dari {totalPlayed} laga resmi di {selectedSeason === 'all' ? 'Semua Musim' : `Musim ${selectedSeason}` }
           </div>
-        </div>
+          </div>
+        </ScrollReveal>
       )}
 
       {/* ── 2. TOP PERFORMA (Tampil di "SEMUA" di bawah Tim & di tab "TOP PERFORMA") ── */}
       {(activeTab === 'all' || activeTab === 'performance') && (
-        <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <ScrollReveal delay={60}>
+          <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <Activity className="w-5 h-5 text-blue-600" />
             <h2 className="text-base sm:text-lg font-black uppercase text-slate-900">Top Performa</h2>
@@ -410,7 +416,8 @@ export default async function StatsPage({
           <div className="pt-2 text-[10px] text-slate-500 text-left font-medium">
             * Poin = Gol (+5), Assist (+3), Tampil (+1), Tampil Tanpa Konfirmasi (0), Kartu Kuning (-1), Kartu Merah (-3)
           </div>
-        </div>
+          </div>
+        </ScrollReveal>
       )}
 
       {/* ── 3. GRID TABLES (TOP SKORER, TOP ASSIST, TOP PENAMPILAN) ── */}
@@ -419,7 +426,8 @@ export default async function StatsPage({
           
           {/* Table 1: Top Scorers */}
           {(activeTab === 'all' || activeTab === 'scorers') && (
-            <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+            <ScrollReveal className="h-full" delay={0}>
+              <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4 h-full">
               <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
                 <Flame className="w-5 h-5 text-blue-600" />
                 <h2 className="text-base sm:text-lg font-black uppercase text-slate-900">Top Skorer</h2>
@@ -459,12 +467,14 @@ export default async function StatsPage({
                   </Link>
                 ))}
               </div>
-            </div>
+              </div>
+            </ScrollReveal>
           )}
 
           {/* Table 2: Top Assists */}
           {(activeTab === 'all' || activeTab === 'assists') && (
-            <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+            <ScrollReveal className="h-full" delay={80}>
+              <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4 h-full">
               <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
                 <Award className="w-5 h-5 text-blue-600" />
                 <h2 className="text-base sm:text-lg font-black uppercase text-slate-900">Top Assist</h2>
@@ -504,12 +514,14 @@ export default async function StatsPage({
                   </Link>
                 ))}
               </div>
-            </div>
+              </div>
+            </ScrollReveal>
           )}
 
           {/* Table 3: Appearances */}
           {(activeTab === 'all' || activeTab === 'appearances') && (
-            <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+            <ScrollReveal className="h-full" delay={160}>
+              <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4 h-full">
               <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
                 <Shield className="w-5 h-5 text-blue-600" />
                 <h2 className="text-base sm:text-lg font-black uppercase text-slate-900">Top Penampilan</h2>
@@ -549,7 +561,8 @@ export default async function StatsPage({
                   </Link>
                 ))}
               </div>
-            </div>
+              </div>
+            </ScrollReveal>
           )}
 
         </div>

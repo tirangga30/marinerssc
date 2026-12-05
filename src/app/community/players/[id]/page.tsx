@@ -5,6 +5,7 @@ import { prisma } from '@/lib/db';
 import { ArrowLeft, Shield, Sparkles } from 'lucide-react';
 import { Oswald } from 'next/font/google';
 import CommunityPlayerMatchHistory from '@/components/community/CommunityPlayerMatchHistory';
+import ScrollReveal from '@/components/ScrollReveal';
 
 const oswald = Oswald({ subsets: ['latin'], weight: ['400', '500', '600', '700'] });
 
@@ -186,7 +187,9 @@ export default async function CommunityPlayerProfilePage({
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6 items-start">
         
         {/* LEFT COLUMN: Player Photo Card (Aspect Ratio 4:5) */}
-        <div className="md:col-span-5 lg:col-span-5 rounded-2xl sm:rounded-3xl overflow-hidden border border-amber-400/20 shadow-2xl bg-gradient-to-b from-[#18130a] via-[#090b14] to-[#060b14] flex flex-col">
+        <div className="md:col-span-5 lg:col-span-5">
+          <ScrollReveal>
+            <div className="rounded-2xl sm:rounded-3xl overflow-hidden border border-amber-400/20 shadow-2xl bg-gradient-to-b from-[#18130a] via-[#090b14] to-[#060b14] flex flex-col">
           {/* Top Photo Box (Aspect Ratio 4:5) */}
           <div className="group relative aspect-[4/5] w-full overflow-hidden flex flex-col justify-end">
             <img
@@ -235,48 +238,54 @@ export default async function CommunityPlayerProfilePage({
               ))}
             </div>
           </div>
+            </div>
+          </ScrollReveal>
         </div>
 
         {/* RIGHT COLUMN (DESKTOP): Biodata & Akumulasi Musim Ini */}
         <div className="md:col-span-7 lg:col-span-7 space-y-4 md:space-y-6">
           
           {/* DESKTOP ONLY: Physical Specs / Biodata Panel */}
-          <div className="hidden md:block rounded-3xl p-6 border border-amber-400/20 shadow-2xl bg-gradient-to-b from-[#18130a] via-[#090b14] to-[#060b14] space-y-4">
-            <div className="flex items-center gap-2 border-b border-amber-400/20 pb-3">
-              <Shield className="w-5 h-5 text-amber-400" />
-              <h2 className="text-base font-black text-white uppercase tracking-wider">Biodata Member</h2>
+          <ScrollReveal delay={80}>
+            <div className="hidden md:block rounded-3xl p-6 border border-amber-400/20 shadow-2xl bg-gradient-to-b from-[#18130a] via-[#090b14] to-[#060b14] space-y-4">
+              <div className="flex items-center gap-2 border-b border-amber-400/20 pb-3">
+                <Shield className="w-5 h-5 text-amber-400" />
+                <h2 className="text-base font-black text-white uppercase tracking-wider">Biodata Member</h2>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                {specs.map((item) => (
+                  <div key={item.label} className="rounded-xl p-4 bg-slate-900/80 border border-slate-800/80 shadow-inner">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                      {item.label}
+                    </span>
+                    <span className="text-base font-extrabold text-white">{item.value}</span>
+                  </div>
+                ))}
+              </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              {specs.map((item) => (
-                <div key={item.label} className="rounded-xl p-4 bg-slate-900/80 border border-slate-800/80 shadow-inner">
-                  <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                    {item.label}
+          </ScrollReveal>
+
+          {/* STATS PANEL (Single Combined Wide Box - Clean & Uniform) */}
+          <ScrollReveal delay={160}>
+            <div className="grid grid-cols-5 divide-x divide-slate-800/80 bg-gradient-to-b from-[#18130a] via-[#090b14] to-[#060b14] rounded-2xl sm:rounded-3xl border border-amber-400/20 shadow-2xl overflow-hidden py-4 sm:py-5">
+              {[
+                { label: 'MAIN', value: totalAppearances },
+                { label: 'GOL', value: totalGoals },
+                { label: 'ASSIST', value: totalAssists },
+                { label: 'KUNING', value: totalYellowCards },
+                { label: 'MERAH', value: totalRedCards },
+              ].map((s) => (
+                <div key={s.label} className="flex flex-col items-center justify-center px-1 sm:px-3 text-center">
+                  <span className="text-2xl sm:text-4xl font-black font-mono text-white tracking-tight">
+                    {s.value}
                   </span>
-                  <span className="text-base font-extrabold text-white">{item.value}</span>
+                  <span className="text-[9px] sm:text-[11px] font-extrabold uppercase tracking-widest text-slate-400 mt-1">
+                    {s.label}
+                  </span>
                 </div>
               ))}
             </div>
-          </div>
-
-          {/* STATS PANEL (Single Combined Wide Box - Clean & Uniform) */}
-          <div className="grid grid-cols-5 divide-x divide-slate-800/80 bg-gradient-to-b from-[#18130a] via-[#090b14] to-[#060b14] rounded-2xl sm:rounded-3xl border border-amber-400/20 shadow-2xl overflow-hidden py-4 sm:py-5">
-            {[
-              { label: 'MAIN', value: totalAppearances },
-              { label: 'GOL', value: totalGoals },
-              { label: 'ASSIST', value: totalAssists },
-              { label: 'KUNING', value: totalYellowCards },
-              { label: 'MERAH', value: totalRedCards },
-            ].map((s) => (
-              <div key={s.label} className="flex flex-col items-center justify-center px-1 sm:px-3 text-center">
-                <span className="text-2xl sm:text-4xl font-black font-mono text-white tracking-tight">
-                  {s.value}
-                </span>
-                <span className="text-[9px] sm:text-[11px] font-extrabold uppercase tracking-widest text-slate-400 mt-1">
-                  {s.label}
-                </span>
-              </div>
-            ))}
-          </div>
+          </ScrollReveal>
 
         </div>
 
@@ -285,10 +294,12 @@ export default async function CommunityPlayerProfilePage({
       {/* ═══════════════════════════════════════════════════ */}
       {/* LAST MATCHES (IDENTIK 100% DENGAN TIM UTAMA)        */}
       {/* ═══════════════════════════════════════════════════ */}
-      <CommunityPlayerMatchHistory
-        attendances={playedAttendances}
-        member={member}
-      />
+      <ScrollReveal delay={80}>
+        <CommunityPlayerMatchHistory
+          attendances={playedAttendances}
+          member={member}
+        />
+      </ScrollReveal>
 
     </div>
   );

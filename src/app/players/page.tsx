@@ -7,6 +7,7 @@ import { Shield, ArrowRight, Sparkles, Users } from 'lucide-react';
 import { resolvePlayerForSeason } from '@/lib/seasonPlayer';
 import SeasonSubNav from '@/components/SeasonSubNav';
 import { calculatePlayerPerformance } from '@/lib/performancePoints';
+import ScrollReveal from '@/components/ScrollReveal';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 60;
@@ -261,14 +262,16 @@ export default async function PlayersPage({
       />
 
       {players.length === 0 && (
-        <div className="glass-panel p-12 rounded-2xl border border-slate-200 bg-white text-center space-y-3 shadow-sm">
-          <Users className="w-10 h-10 text-slate-400 mx-auto" />
-          <p className="text-sm font-bold text-slate-500">
-            {selectedSeason
-              ? `Belum ada pemain yang terdaftar di skuad Musim ${selectedSeason}.`
-              : 'Belum ada pemain yang terdaftar di skuad.'}
-          </p>
-        </div>
+        <ScrollReveal>
+          <div className="glass-panel p-12 rounded-2xl border border-slate-200 bg-white text-center space-y-3 shadow-sm">
+            <Users className="w-10 h-10 text-slate-400 mx-auto" />
+            <p className="text-sm font-bold text-slate-500">
+              {selectedSeason
+                ? `Belum ada pemain yang terdaftar di skuad Musim ${selectedSeason}.`
+                : 'Belum ada pemain yang terdaftar di skuad.'}
+            </p>
+          </div>
+        </ScrollReveal>
       )}
 
       {/* Grouped by Position */}
@@ -278,21 +281,23 @@ export default async function PlayersPage({
 
         return (
           <div key={pos} className="space-y-4 sm:space-y-6">
-            <div className="flex items-center gap-2.5 border-b border-slate-200 pb-2.5">
-              <Shield className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600" />
-              <h2 className="text-base sm:text-xl font-black uppercase text-slate-900 tracking-wide">
-                {positionLabels[pos]}
-              </h2>
-            </div>
+            <ScrollReveal>
+              <div className="flex items-center gap-2.5 border-b border-slate-200 pb-2.5">
+                <Shield className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600" />
+                <h2 className="text-base sm:text-xl font-black uppercase text-slate-900 tracking-wide">
+                  {positionLabels[pos]}
+                </h2>
+              </div>
+            </ScrollReveal>
 
             {/* 2 COLUMNS ON MOBILE: grid-cols-2 */}
             <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
-              {group.map((player) => (
-                <Link
-                  key={player.id}
-                  href={`/players/${player.slug}`}
-                  className="group relative aspect-[4/5] rounded-xl sm:rounded-2xl overflow-hidden border border-slate-200 hover:border-blue-400 shadow-sm hover:shadow-md transition-all flex flex-col justify-end bg-slate-950"
-                >
+              {group.map((player, idx) => (
+                <ScrollReveal key={player.id} delay={(idx % 4) * 60} className="w-full">
+                  <Link
+                    href={`/players/${player.slug}`}
+                    className="group relative aspect-[4/5] w-full rounded-xl sm:rounded-2xl overflow-hidden border border-slate-200 hover:border-blue-400 shadow-sm hover:shadow-md transition-all flex flex-col justify-end bg-slate-950"
+                  >
                   {/* Latar Box Pemain (Customizable via Team Management, default bgprofil2.jpeg) */}
                   <img
                     src={playerCardBg}
@@ -335,7 +340,8 @@ export default async function PlayersPage({
                       </p>
                     </div>
                   </div>
-                </Link>
+                  </Link>
+                </ScrollReveal>
               ))}
             </div>
           </div>

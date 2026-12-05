@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { Sparkles, Users, ArrowRight, Shield, Award } from 'lucide-react';
+import ScrollReveal from '@/components/ScrollReveal';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 60;
@@ -81,22 +82,24 @@ export default async function CommunityPlayersPage() {
 
           return (
             <div key={pos} className="space-y-4 sm:space-y-6">
-              <div className="flex items-center gap-2.5 border-b border-amber-400/30 pb-2.5">
-                <Shield className="w-4 h-4 sm:w-5 sm:h-5 text-amber-400" />
-                <h2 className="text-base sm:text-xl font-black uppercase text-white tracking-wide">
-                  {positionLabels[pos]}
-                </h2>
-                <span className="text-xs text-slate-400 font-bold">({group.length} Pemain)</span>
-              </div>
+              <ScrollReveal>
+                <div className="flex items-center gap-2.5 border-b border-amber-400/30 pb-2.5">
+                  <Shield className="w-4 h-4 sm:w-5 sm:h-5 text-amber-400" />
+                  <h2 className="text-base sm:text-xl font-black uppercase text-white tracking-wide">
+                    {positionLabels[pos]}
+                  </h2>
+                  <span className="text-xs text-slate-400 font-bold">({group.length} Pemain)</span>
+                </div>
+              </ScrollReveal>
 
               {/* 2 COLUMNS ON MOBILE, 3 ON TABLET, 4 ON DESKTOP */}
               <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
-                {group.map((member) => (
-                  <Link
-                    key={member.id}
-                    href={`/community/players/${member.id}`}
-                    className="group relative aspect-[4/5] rounded-xl sm:rounded-2xl overflow-hidden border border-amber-400/20 hover:border-amber-400/60 shadow-xl card-glow-hover flex flex-col justify-end"
-                  >
+                {group.map((member, idx) => (
+                  <ScrollReveal key={member.id} delay={(idx % 4) * 60} className="w-full">
+                    <Link
+                      href={`/community/players/${member.id}`}
+                      className="group relative aspect-[4/5] w-full rounded-xl sm:rounded-2xl overflow-hidden border border-amber-400/20 hover:border-amber-400/60 shadow-xl card-glow-hover flex flex-col justify-end"
+                    >
                     {/* Full Photo */}
                     <img
                       src={member.photoUrl || '/playertemplate.webp'}
@@ -130,6 +133,7 @@ export default async function CommunityPlayersPage() {
                       </div>
                     </div>
                   </Link>
+                  </ScrollReveal>
                 ))}
               </div>
             </div>

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { MapPin, Mail, Phone } from 'lucide-react';
 import { useSystemSetting } from '@/context/SystemSettingContext';
+import ScrollReveal from '@/components/ScrollReveal';
 
 export default function Footer() {
   const pathname = usePathname();
@@ -61,7 +62,8 @@ export default function Footer() {
            ═══════════════════════════════════════════════════════════ */}
         {isHome ? (
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="pt-2 sm:pt-4 pb-8 sm:pb-10 border-b border-white/15">
+            <ScrollReveal distance={18} duration={550}>
+              <div className="pt-2 sm:pt-4 pb-8 sm:pb-10 border-b border-white/15">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
 
                 {/* Brand & Mission Col */}
@@ -149,10 +151,12 @@ export default function Footer() {
                 </div>
 
               </div>
-            </div>
+              </div>
+            </ScrollReveal>
 
             {/* Bottom Bar di Beranda: Hanya Sosmed & Copyright (tanpa duplikasi Logo & Navigasi) */}
-            <div className="py-5 sm:py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <ScrollReveal delay={80} distance={14} duration={500}>
+              <div className="py-5 sm:py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
               {/* Social Media Buttons */}
               <div className="flex items-center gap-2.5">
                 <a
@@ -203,7 +207,8 @@ export default function Footer() {
                   NY Company © 2026 All rights reserved.
                 </p>
               </div>
-            </div>
+              </div>
+            </ScrollReveal>
           </div>
         ) : (
           /* ═══════════════════════════════════════════════════════════
@@ -211,7 +216,8 @@ export default function Footer() {
              (Sleek, Horisontal 2 Sisi, Proporsi Banner Ramping 4:1)
              ═══════════════════════════════════════════════════════════ */
           <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pb-3 sm:pb-5 pt-0.5">
-            <div className="flex flex-row items-center justify-between gap-2 sm:gap-6">
+            <ScrollReveal distance={14} duration={500}>
+              <div className="flex flex-row items-center justify-between gap-2 sm:gap-6">
               
               {/* Sisi Kiri: Logo + Title di atas, 4 Icon Sosmed di bawahnya */}
               <div className="flex flex-col items-start gap-1 sm:gap-2 shrink-0">
@@ -312,7 +318,8 @@ export default function Footer() {
                 </p>
               </div>
 
-            </div>
+              </div>
+            </ScrollReveal>
           </div>
         )}
 

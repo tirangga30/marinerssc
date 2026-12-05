@@ -6,6 +6,7 @@ import { unstable_cache } from 'next/cache';
 import { ArrowRight, Calendar, Newspaper } from 'lucide-react';
 import { getMainThumbnail } from '@/lib/articles';
 import SeasonSubNav from '@/components/SeasonSubNav';
+import ScrollReveal from '@/components/ScrollReveal';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 60;
@@ -105,20 +106,22 @@ export default async function ArticlesPage({
 
         {/* Articles Grid - 3 COLUMNS SIDE-BY-SIDE ON MOBILE */}
         {filteredArticles.length === 0 ? (
-          <div className="bg-white p-12 rounded-2xl border border-slate-200 text-center space-y-3 shadow-sm">
-            <Newspaper className="w-10 h-10 text-slate-400 mx-auto" />
-            <p className="text-sm font-bold text-slate-500">
-              Belum ada berita di Musim {selectedSeason}.
-            </p>
-          </div>
+          <ScrollReveal>
+            <div className="bg-white p-12 rounded-2xl border border-slate-200 text-center space-y-3 shadow-sm">
+              <Newspaper className="w-10 h-10 text-slate-400 mx-auto" />
+              <p className="text-sm font-bold text-slate-500">
+                Belum ada berita di Musim {selectedSeason}.
+              </p>
+            </div>
+          </ScrollReveal>
         ) : (
           <div className="grid grid-cols-3 md:grid-cols-3 gap-2 sm:gap-6">
-            {filteredArticles.map((article) => (
-              <Link
-                key={article.id}
-                href={`/articles/${article.slug}`}
-                className="group relative aspect-[4/5] rounded-xl sm:rounded-2xl overflow-hidden border border-slate-200 hover:border-blue-400 shadow-sm hover:shadow-md transition-all flex flex-col justify-end bg-slate-900"
-              >
+            {filteredArticles.map((article, idx) => (
+              <ScrollReveal key={article.id} delay={(idx % 3) * 70} className="w-full">
+                <Link
+                  href={`/articles/${article.slug}`}
+                  className="group relative aspect-[4/5] w-full rounded-xl sm:rounded-2xl overflow-hidden border border-slate-200 hover:border-blue-400 shadow-sm hover:shadow-md transition-all flex flex-col justify-end bg-slate-900"
+                >
                 {/* Article Thumbnail Image */}
                 <img
                   src={getMainThumbnail(article.thumbnail)}
@@ -142,7 +145,8 @@ export default async function ArticlesPage({
                     {article.title}
                   </h3>
                 </div>
-              </Link>
+                </Link>
+              </ScrollReveal>
             ))}
           </div>
         )}

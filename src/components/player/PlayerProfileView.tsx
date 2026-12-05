@@ -6,6 +6,7 @@ import { resolvePlayerForSeason } from '@/lib/seasonPlayer';
 import PlayerMatchHistory from './PlayerMatchHistory';
 import PlayerPerformanceExpModal from './PlayerPerformanceExpModal';
 import { calculatePlayerPerformance } from '@/lib/performancePoints';
+import ScrollReveal from '@/components/ScrollReveal';
 
 function getPositionLabel(pos: string) {
   const p = pos?.toUpperCase();
@@ -503,7 +504,9 @@ export default function PlayerProfileView({
       {/* ═══════════════════════════════════════════════════ */}
       <div className="hidden md:grid md:grid-cols-12 gap-4 md:gap-6 items-start">
         {/* LEFT COLUMN: Player Photo Card (Aspect Ratio 4:5 with Stadium Backdrop) */}
-        <div className="md:col-span-5 lg:col-span-5 rounded-2xl sm:rounded-3xl overflow-hidden border border-slate-200 shadow-md bg-white flex flex-col">
+        <div className="md:col-span-5 lg:col-span-5">
+          <ScrollReveal>
+            <div className="rounded-2xl sm:rounded-3xl overflow-hidden border border-slate-200 shadow-md bg-white flex flex-col">
           <div className="group relative aspect-[4/5] w-full overflow-hidden flex flex-col justify-end bg-slate-950">
             {/* Background Stadium Photo */}
             <img
@@ -581,83 +584,91 @@ export default function PlayerProfileView({
               </div>
             </div>
           </div>
+          </div>
+          </ScrollReveal>
         </div>
 
         {/* RIGHT COLUMN (DESKTOP): Biodata & Akumulasi Musim Pilihan */}
         <div className="md:col-span-7 lg:col-span-7 space-y-4 md:space-y-6">
           {/* Physical Specs / Biodata Panel */}
-          <div className="rounded-3xl p-6 border border-slate-200 shadow-sm bg-white space-y-4">
-            <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-              <Shield className="w-5 h-5 text-blue-600" />
-              <h2 className="text-base font-black text-slate-900 uppercase tracking-wider">Biodata Pemain</h2>
+          <ScrollReveal delay={80}>
+            <div className="rounded-3xl p-6 border border-slate-200 shadow-sm bg-white space-y-4">
+              <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+                <Shield className="w-5 h-5 text-blue-600" />
+                <h2 className="text-base font-black text-slate-900 uppercase tracking-wider">Biodata Pemain</h2>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                {specs.map((item) => (
+                  <div key={item.label} className="rounded-xl p-4 bg-slate-50 border border-slate-200 shadow-xs">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                      {item.label}
+                    </span>
+                    <span className="text-base font-extrabold text-slate-900">{item.value}</span>
+                  </div>
+                ))}
+              </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              {specs.map((item) => (
-                <div key={item.label} className="rounded-xl p-4 bg-slate-50 border border-slate-200 shadow-xs">
-                  <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                    {item.label}
+          </ScrollReveal>
+
+          {/* STATS PANEL (Dynamic based on selected season) */}
+          <ScrollReveal delay={160}>
+            <div className="grid grid-cols-5 divide-x divide-slate-100 bg-white rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm overflow-hidden py-4 sm:py-5">
+              {[
+                { label: 'MAIN', value: currentStats.appearances },
+                { label: 'GOL', value: currentStats.goals },
+                { label: 'ASSIST', value: currentStats.assists },
+                { label: 'KUNING', value: currentStats.yellowCards },
+                { label: 'MERAH', value: currentStats.redCards },
+              ].map((s) => (
+                <div key={s.label} className="flex flex-col items-center justify-center px-1 sm:px-3 text-center">
+                  <span className="text-2xl sm:text-4xl font-black font-mono text-blue-600 tracking-tight">
+                    {s.value}
                   </span>
-                  <span className="text-base font-extrabold text-slate-900">{item.value}</span>
+                  <span className="text-[9px] sm:text-[11px] font-extrabold uppercase tracking-widest text-slate-500 mt-1">
+                    {s.label}
+                  </span>
                 </div>
               ))}
             </div>
-          </div>
-
-          {/* STATS PANEL (Dynamic based on selected season) */}
-          <div className="grid grid-cols-5 divide-x divide-slate-100 bg-white rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm overflow-hidden py-4 sm:py-5">
-            {[
-              { label: 'MAIN', value: currentStats.appearances },
-              { label: 'GOL', value: currentStats.goals },
-              { label: 'ASSIST', value: currentStats.assists },
-              { label: 'KUNING', value: currentStats.yellowCards },
-              { label: 'MERAH', value: currentStats.redCards },
-            ].map((s) => (
-              <div key={s.label} className="flex flex-col items-center justify-center px-1 sm:px-3 text-center">
-                <span className="text-2xl sm:text-4xl font-black font-mono text-blue-600 tracking-tight">
-                  {s.value}
-                </span>
-                <span className="text-[9px] sm:text-[11px] font-extrabold uppercase tracking-widest text-slate-500 mt-1">
-                  {s.label}
-                </span>
-              </div>
-            ))}
-          </div>
+          </ScrollReveal>
         </div>
       </div>
 
       {/* ═══════════════════════════════════════════════════ */}
       {/* LAST MATCHES & SEASON NAVIGATION                     */}
       {/* ═══════════════════════════════════════════════════ */}
-      <div className="space-y-3 sm:space-y-4">
-        {seasonTabs.length > 1 && (
-          <div className="flex items-center justify-start gap-4 sm:gap-6 border-b border-slate-200 overflow-x-auto no-scrollbar">
-            {seasonTabs.map((s) => {
-              const isActive = selectedSeason === s;
-              return (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => handleSeasonChange(s)}
-                  className={`pb-2.5 sm:pb-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition-all duration-200 border-b-2 shrink-0 cursor-pointer ${
-                    isActive
-                      ? 'border-blue-600 text-blue-600 font-black'
-                      : 'border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300'
-                  }`}
-                >
-                  {s === 'SEMUA' ? 'SEMUA' : (s.toUpperCase().startsWith('MUSIM') ? s.toUpperCase() : `MUSIM ${s}`)}
-                </button>
-              );
-            })}
-          </div>
-        )}
+      <ScrollReveal delay={80}>
+        <div className="space-y-3 sm:space-y-4">
+          {seasonTabs.length > 1 && (
+            <div className="flex items-center justify-start gap-4 sm:gap-6 border-b border-slate-200 overflow-x-auto no-scrollbar">
+              {seasonTabs.map((s) => {
+                const isActive = selectedSeason === s;
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => handleSeasonChange(s)}
+                    className={`pb-2.5 sm:pb-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition-all duration-200 border-b-2 shrink-0 cursor-pointer ${
+                      isActive
+                        ? 'border-blue-600 text-blue-600 font-black'
+                        : 'border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300'
+                    }`}
+                  >
+                    {s === 'SEMUA' ? 'SEMUA' : (s.toUpperCase().startsWith('MUSIM') ? s.toUpperCase() : `MUSIM ${s}`)}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
-        <PlayerMatchHistory
-          matches={matchesForHistory}
-          player={player}
-          selectedSeason={selectedSeason}
-          hideSeasonTabs={true}
-        />
-      </div>
+          <PlayerMatchHistory
+            matches={matchesForHistory}
+            player={player}
+            selectedSeason={selectedSeason}
+            hideSeasonTabs={true}
+          />
+        </div>
+      </ScrollReveal>
     </div>
   );
 }

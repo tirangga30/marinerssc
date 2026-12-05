@@ -5,6 +5,7 @@ import { formatWibDate, formatWibTime } from '@/lib/date';
 import { unstable_cache } from 'next/cache';
 import MatchTimer from '@/components/MatchTimer';
 import { Calendar, Sparkles, MapPin, Clock, ArrowRight, Shield } from 'lucide-react';
+import ScrollReveal from '@/components/ScrollReveal';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 60;
@@ -228,13 +229,19 @@ export default async function CommunityMatchesPage({
           {/* ── Laga Mendatang ── */}
           {upcomingMatches.length > 0 && (
             <div>
-              <div className="flex items-center gap-2 mb-3">
-                <span className="w-1 h-5 rounded-full bg-amber-400 inline-block" />
-                <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-white">Laga Mendatang</h2>
-                <span className="text-[10px] font-bold text-slate-500">({upcomingMatches.length})</span>
-              </div>
+              <ScrollReveal>
+                <div className="flex items-center gap-2 mb-3">
+                  <span className="w-1 h-5 rounded-full bg-amber-400 inline-block" />
+                  <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-white">Laga Mendatang</h2>
+                  <span className="text-[10px] font-bold text-slate-500">({upcomingMatches.length})</span>
+                </div>
+              </ScrollReveal>
               <div className="space-y-2">
-                {upcomingMatches.map((m) => <FunMatchCard key={m.id} match={m} />)}
+                {upcomingMatches.map((m, idx) => (
+                  <ScrollReveal key={m.id} delay={idx < 3 ? idx * 60 : 0}>
+                    <FunMatchCard match={m} />
+                  </ScrollReveal>
+                ))}
               </div>
             </div>
           )}
@@ -242,13 +249,19 @@ export default async function CommunityMatchesPage({
           {/* ── Riwayat Pertandingan ── */}
           {finishedMatches.length > 0 && (
             <div>
-              <div className="flex items-center gap-2 mb-3">
-                <span className="w-1 h-5 rounded-full bg-emerald-400 inline-block" />
-                <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-white">Riwayat Pertandingan</h2>
-                <span className="text-[10px] font-bold text-slate-500">({finishedMatches.length})</span>
-              </div>
+              <ScrollReveal>
+                <div className="flex items-center gap-2 mb-3">
+                  <span className="w-1 h-5 rounded-full bg-emerald-400 inline-block" />
+                  <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-white">Riwayat Pertandingan</h2>
+                  <span className="text-[10px] font-bold text-slate-500">({finishedMatches.length})</span>
+                </div>
+              </ScrollReveal>
               <div className="space-y-2">
-                {finishedMatches.map((m) => <FunMatchCard key={m.id} match={m} />)}
+                {finishedMatches.map((m, idx) => (
+                  <ScrollReveal key={m.id} delay={idx < 3 ? idx * 60 : 0}>
+                    <FunMatchCard match={m} />
+                  </ScrollReveal>
+                ))}
               </div>
             </div>
           )}
@@ -259,7 +272,11 @@ export default async function CommunityMatchesPage({
           {filteredMatches.length === 0 ? (
             <p className="text-center text-slate-500 text-sm py-12">Tidak ada pertandingan.</p>
           ) : (
-            filteredMatches.map((m) => <FunMatchCard key={m.id} match={m} />)
+            filteredMatches.map((m, idx) => (
+              <ScrollReveal key={m.id} delay={idx < 3 ? idx * 60 : 0}>
+                <FunMatchCard match={m} />
+              </ScrollReveal>
+            ))
           )}
         </div>
       )}
