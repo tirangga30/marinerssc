@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { Shield, Loader2, Share2, Check } from 'lucide-react';
 import { resolvePlayerForSeason } from '@/lib/seasonPlayer';
@@ -106,6 +107,11 @@ export default function TacticalPitch({
   const [showEditor, setShowEditor] = useState(false);
   const [sharingImage, setSharingImage] = useState(false);
   const [sharedSuccess, setSharedSuccess] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Helper untuk mendeteksi apakah pemain berstatus pinjaman (LOAN / Guest)
   const isPlayerLoan = (player: any) => {
@@ -673,8 +679,8 @@ export default function TacticalPitch({
         </div>
       )}
       {/* 4. PIN Verification Modal */}
-      {showPinModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn">
+      {showPinModal && mounted && createPortal(
+        <div className="fixed inset-0 z-[9999] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl p-5 sm:p-6 w-full max-w-xs shadow-2xl border border-slate-200 space-y-4 text-center">
             <div>
               <h3 className="text-sm font-black uppercase text-slate-900 tracking-wider">
@@ -726,7 +732,8 @@ export default function TacticalPitch({
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* 5. 1-Screen Locked Quick Lineup Editor Portal */}

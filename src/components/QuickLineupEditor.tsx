@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { X, Check, Shield, Users, Loader2 } from 'lucide-react';
 
@@ -70,6 +71,11 @@ export default function QuickLineupEditor({
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Drag state
   const [draggingPlayer, setDraggingPlayer] = useState<{
@@ -463,18 +469,24 @@ export default function QuickLineupEditor({
     }
   };
 
-  if (!isOpen) return null;
+  if (!isOpen || !mounted) return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 bg-slate-950 flex flex-col h-[100dvh] w-screen overflow-hidden select-none text-white overscroll-none touch-none"
-      style={{ touchAction: 'none' }}
+      className="fixed inset-0 z-[9999] flex flex-col h-[100dvh] w-screen overflow-hidden select-none text-white overscroll-none touch-none"
+      style={{ backgroundColor: '#020617', touchAction: 'none' }}
     >
       {/* ═══ TOP BAR (HEADER) ═══ */}
-      <div className="shrink-0 h-14 bg-slate-900 border-b border-slate-800 px-3 sm:px-4 flex items-center justify-between gap-2 z-20">
+      <div
+        className="shrink-0 h-14 border-b border-slate-700/80 px-2.5 sm:px-4 flex items-center justify-between gap-1.5 sm:gap-2 z-20"
+        style={{ backgroundColor: '#0f172a' }}
+      >
         {/* Left: Input Angka Formasi */}
-        <div className="flex items-center gap-1.5 bg-slate-850 px-2 sm:px-2.5 py-1 rounded-lg border border-slate-700/80">
-          <span className="text-[11px] sm:text-xs font-bold text-slate-400">Formasi:</span>
+        <div
+          className="flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-lg border border-slate-600/80 shrink-0"
+          style={{ backgroundColor: '#1e293b' }}
+        >
+          <span className="text-[11px] sm:text-xs font-bold text-slate-200">Formasi:</span>
           <input
             type="text"
             value={formation}
@@ -485,28 +497,30 @@ export default function QuickLineupEditor({
               }
             }}
             placeholder="4-3-3"
-            className="w-16 sm:w-20 bg-slate-900 text-center text-[16px] sm:text-sm font-mono font-black text-blue-400 border border-slate-700 rounded px-1 py-0.5 outline-none focus:border-blue-500 uppercase"
+            style={{ backgroundColor: '#ffffff', color: '#0f172a' }}
+            className="w-14 sm:w-20 text-center text-[16px] sm:text-sm font-mono font-black border border-slate-300 rounded px-1 py-0.5 outline-none focus:border-blue-500 uppercase"
             title="Ubah format formasi (misal: 4-3-3, 2-3-2)"
           />
         </div>
 
         {/* Center: Starter Count */}
         <div
-          className={`px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs font-black uppercase font-mono border transition-all ${
+          className={`px-2 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs font-black uppercase font-mono border transition-all shrink-0 ${
             starters.length === 11
-              ? 'bg-emerald-950/80 border-emerald-500 text-emerald-400 shadow-xs'
-              : 'bg-blue-950/80 border-blue-500 text-blue-400'
+              ? 'bg-emerald-900/90 border-emerald-400 text-emerald-300 shadow-xs'
+              : 'bg-blue-900/90 border-blue-400 text-blue-200'
           }`}
         >
-          {starters.length}/11 Lapangan
+          {starters.length}/11<span className="hidden sm:inline"> Lapangan</span>
         </div>
 
         {/* Right: Actions */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="px-2.5 sm:px-3 py-1 rounded-lg text-xs font-bold text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+            className="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold text-slate-200 hover:text-white hover:bg-slate-700 border border-slate-600 transition-colors cursor-pointer"
+            style={{ backgroundColor: '#1e293b' }}
           >
             Batal
           </button>
@@ -514,7 +528,7 @@ export default function QuickLineupEditor({
             type="button"
             onClick={handleSave}
             disabled={saving || saveSuccess}
-            className={`px-3.5 sm:px-4 py-1.5 rounded-lg text-xs font-black uppercase flex items-center gap-1.5 shadow-md transition-all cursor-pointer ${
+            className={`px-3 sm:px-4 py-1.5 rounded-lg text-xs font-black uppercase flex items-center gap-1.5 shadow-md transition-all cursor-pointer ${
               saveSuccess
                 ? 'bg-emerald-600 text-white'
                 : 'bg-blue-600 hover:bg-blue-500 text-white'
@@ -557,7 +571,10 @@ export default function QuickLineupEditor({
           {/* Empty pitch hint if no starters */}
           {starters.length === 0 && (
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none p-4 text-center">
-              <span className="text-xs text-emerald-400/80 font-bold bg-slate-900/80 px-3 py-1.5 rounded-full border border-emerald-500/30">
+              <span
+                className="text-xs text-emerald-300 font-bold px-3 py-1.5 rounded-full border border-emerald-500/40"
+                style={{ backgroundColor: 'rgba(15, 23, 42, 0.9)' }}
+              >
                 Tarik pemain dari cadangan ke lapangan
               </span>
             </div>
@@ -610,8 +627,8 @@ export default function QuickLineupEditor({
       {/* ═══ BOTTOM: BENCH / CADANGAN AREA (MENYESUAIKAN SISA TINGGI DEVICE) ═══ */}
       <div
         ref={benchRef}
-        className="flex-1 min-h-0 bg-slate-900/95 border-t border-slate-800 p-2.5 sm:p-3 flex flex-col z-20 overflow-hidden"
-        style={{ touchAction: 'none' }}
+        className="flex-1 min-h-0 border-t border-slate-800 p-2.5 sm:p-3 flex flex-col z-20 overflow-hidden"
+        style={{ backgroundColor: '#0f172a', touchAction: 'none' }}
       >
         {/* Header Cadangan */}
         <div className="flex items-center justify-between pb-1.5 border-b border-slate-800/80 mb-2 shrink-0">
@@ -668,7 +685,7 @@ export default function QuickLineupEditor({
       {/* ═══ FLOATING GHOST ELEMENT WHEN DRAGGING ═══ */}
       {draggingPlayer && (
         <div
-          className="fixed pointer-events-none z-50 flex flex-col items-center justify-center -translate-x-1/2 -translate-y-1/2 scale-110 drop-shadow-2xl"
+          className="fixed pointer-events-none z-[10000] flex flex-col items-center justify-center -translate-x-1/2 -translate-y-1/2 scale-110 drop-shadow-2xl"
           style={{
             left: `${draggingPlayer.currentX}px`,
             top: `${draggingPlayer.currentY}px`,
@@ -682,6 +699,7 @@ export default function QuickLineupEditor({
           </div>
         </div>
       )}
-    </div>
+    </div>,
+    document.body
   );
 }
