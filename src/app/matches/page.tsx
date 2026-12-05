@@ -5,7 +5,7 @@ import { prisma } from '@/lib/db';
 import { unstable_cache } from 'next/cache';
 import LiveScoreDisplay from '@/components/LiveScoreDisplay';
 import { formatWibDate, formatWibTime } from '@/lib/date';
-import { Calendar, Clock, MapPin } from 'lucide-react';
+import { Calendar, Clock, MapPin, Trophy } from 'lucide-react';
 import { ensureDbColumns } from '@/lib/dbMigrations';
 import SeasonSubNav from '@/components/SeasonSubNav';
 import ScrollReveal from '@/components/ScrollReveal';
@@ -268,7 +268,7 @@ function MatchListGroupedByCompetition({
             {isNewComp && (
               <ScrollReveal>
                 <div className="flex items-center gap-2 pt-4 pb-2 border-b border-slate-200 mt-4 first:mt-0">
-                  <span className="w-2 h-2 rounded-full bg-black shrink-0 inline-block" style={{ backgroundColor: '#000000' }} />
+                  <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black shrink-0" strokeWidth={2.4} />
                   <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
                     <span>{m.competition || 'FRIENDLY'}</span>
                     {m.seasonName && (

@@ -198,7 +198,7 @@ export default async function MatchDetailPage({
         <div className="flex items-center justify-between border-b border-slate-300/80 pb-2 sm:pb-2.5 text-[10px] sm:text-xs font-bold uppercase">
           {/* Ujung Kiri: Kompetisi, Tahun, dan Stage */}
           <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap min-w-0 pr-2">
-            <span className="w-2 h-2 rounded-full bg-black shrink-0 inline-block" style={{ backgroundColor: '#000000' }} />
+            <Trophy className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-black shrink-0" strokeWidth={2.4} />
             <span className="text-[10px] sm:text-sm font-black uppercase text-slate-900 tracking-wider">
               {(match.competition || 'FRIENDLY').toUpperCase()}
             </span>

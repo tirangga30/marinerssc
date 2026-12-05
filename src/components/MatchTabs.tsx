@@ -9,6 +9,7 @@ import {
   Clock,
   Shield,
   Play,
+  Trophy,
 } from 'lucide-react';
 import { formatWibDate, formatWibTime, parseWibDate } from '@/lib/date';
 import ScrollReveal from '@/components/ScrollReveal';
@@ -1159,7 +1160,7 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
                         }}
                       >
                         <div className="flex items-center gap-1.5 sm:gap-2">
-                          <span className="w-2 h-2 rounded-full bg-black shrink-0 inline-block" style={{ backgroundColor: '#000000' }} />
+                          <Trophy className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-black shrink-0" strokeWidth={2.4} />
                           <span className="text-slate-900 font-black">{hMatch.competition || 'FRIENDLY'}</span>
                           {seasonYear && (
                             <span className="text-slate-500 font-mono text-[10px] font-bold">
