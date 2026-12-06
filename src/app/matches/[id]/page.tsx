@@ -13,9 +13,74 @@ import { formatWibDate, formatWibTime } from '@/lib/date';
 import { resolvePlayerForSeason } from '@/lib/seasonPlayer';
 import MatchShareButton from '@/components/MatchShareButton';
 import { ensureDbColumns } from '@/lib/dbMigrations';
+import { normalizeExternalUrl } from '@/lib/url';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 60;
+
+function MatchTeamHeaderSlot({
+  name,
+  logo,
+  href,
+  align,
+}: {
+  name: string;
+  logo: string;
+  href: string | null;
+  align: 'home' | 'away';
+}) {
+  const isHomeSlot = align === 'home';
+  const nameEl = (
+    <h2
+      className={`text-xs sm:text-base md:text-lg font-black uppercase text-slate-900 min-w-0 truncate ${
+        isHomeSlot ? 'text-right' : 'text-left'
+      } ${href ? 'group-hover:text-blue-700 group-hover:underline decoration-blue-400/70 underline-offset-4 transition-colors' : 'flex-1'}`}
+    >
+      {name.toUpperCase()}
+    </h2>
+  );
+  const logoEl = (
+    <div className="shrink-0 w-9 h-9 sm:w-14 sm:h-14 md:w-16 md:h-16 flex items-center justify-center">
+      <img
+        src={logo}
+        alt={name}
+        className={`w-full h-full object-contain drop-shadow-md ${
+          href ? 'group-hover:scale-105 transition-transform duration-200' : ''
+        }`}
+      />
+    </div>
+  );
+
+  const orderedChildren = isHomeSlot ? (
+    <>
+      {nameEl}
+      {logoEl}
+    </>
+  ) : (
+    <>
+      {logoEl}
+      {nameEl}
+    </>
+  );
+
+  return (
+    <div className={`flex items-center ${isHomeSlot ? 'justify-end' : 'justify-start'} gap-1.5 sm:gap-3 min-w-0`}>
+      {href ? (
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={`Kunjungi website ${name}`}
+          className="group inline-flex items-center gap-1.5 sm:gap-3 max-w-full min-w-0 rounded-xl px-1.5 py-1 -mx-1.5 -my-1 hover:bg-slate-100/80 transition-colors"
+        >
+          {orderedChildren}
+        </a>
+      ) : (
+        orderedChildren
+      )}
+    </div>
+  );
+}
 
 function getDynamicMatchStatus(m: any): 'scheduled' | 'live' | 'finished' {
   if (!m) return 'scheduled';
@@ -237,18 +302,12 @@ export default async function MatchDetailPage({
 
         <div className="grid grid-cols-[1fr_auto_1fr] gap-1.5 sm:gap-4 items-center text-center max-w-4xl mx-auto">
           {/* Home Team */}
-          <div className="flex items-center justify-end gap-1.5 sm:gap-3 min-w-0">
-            <h2 className="text-xs sm:text-base md:text-lg font-black uppercase text-slate-900 text-right truncate flex-1">
-              {(match.isHome ? teamName : match.opponentName).toUpperCase()}
-            </h2>
-            <div className="shrink-0 w-9 h-9 sm:w-14 sm:h-14 md:w-16 md:h-16 flex items-center justify-center">
-              <img
-                src={match.isHome ? teamLogo : (match.opponentLogo || '/defaultteam.webp')}
-                alt={match.isHome ? teamName : match.opponentName}
-                className="w-full h-full object-contain drop-shadow-md"
-              />
-            </div>
-          </div>
+          <MatchTeamHeaderSlot
+            name={match.isHome ? teamName : match.opponentName}
+            logo={match.isHome ? teamLogo : (match.opponentLogo || '/defaultteam.webp')}
+            href={match.isHome ? null : normalizeExternalUrl(match.opponentUrl)}
+            align="home"
+          />
 
           {/* Center Score / Status (Sejajar dengan Logo & Nama Tim) */}
           <div className="flex flex-col items-center justify-center min-w-[80px] sm:min-w-[130px] px-1 sm:px-3 py-0.5">
@@ -290,18 +349,12 @@ export default async function MatchDetailPage({
           </div>
 
           {/* Away Team */}
-          <div className="flex items-center justify-start gap-1.5 sm:gap-3 min-w-0">
-            <div className="shrink-0 w-9 h-9 sm:w-14 sm:h-14 md:w-16 md:h-16 flex items-center justify-center">
-              <img
-                src={!match.isHome ? teamLogo : (match.opponentLogo || '/defaultteam.webp')}
-                alt={!match.isHome ? teamName : match.opponentName}
-                className="w-full h-full object-contain drop-shadow-md"
-              />
-            </div>
-            <h2 className="text-xs sm:text-base md:text-lg font-black uppercase text-slate-900 text-left truncate flex-1">
-              {(!match.isHome ? teamName : match.opponentName).toUpperCase()}
-            </h2>
-          </div>
+          <MatchTeamHeaderSlot
+            name={!match.isHome ? teamName : match.opponentName}
+            logo={!match.isHome ? teamLogo : (match.opponentLogo || '/defaultteam.webp')}
+            href={!match.isHome ? null : normalizeExternalUrl(match.opponentUrl)}
+            align="away"
+          />
         </div>
 
         {/* Footer Row: Waktu di Ujung Kiri Bawah, Lokasi di Ujung Kanan Bawah */}

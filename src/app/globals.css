@@ -163,6 +163,16 @@ select option {
   color: #0f172a !important;
 }
 
+/* Prevent mobile/touch browser auto-zoom when focusing inputs with font-size < 16px */
+@media (max-width: 1024px), (hover: none) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="range"]):not([type="file"]):not([type="color"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+    touch-action: manipulation;
+  }
+}
+
 /* Light Theme Containers and Surfaces */
 .bg-slate-950,
 .bg-slate-950\/90,

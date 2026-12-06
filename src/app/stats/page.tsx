@@ -8,6 +8,7 @@ import { resolvePlayerForSeason } from '@/lib/seasonPlayer';
 import SeasonSubNav from '@/components/SeasonSubNav';
 import { calculatePlayerPerformance } from '@/lib/performancePoints';
 import ScrollReveal from '@/components/ScrollReveal';
+import { ensureDbColumns } from '@/lib/dbMigrations';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 60;
@@ -15,6 +16,7 @@ export const revalidate = 60;
 const getCachedStatsData = unstable_cache(
   async () => {
     try {
+      await ensureDbColumns().catch(() => {});
       const [seasons, allMatches, allPlayersRaw, systemSetting] = await Promise.all([
         prisma.season.findMany({
           orderBy: { year: 'desc' },

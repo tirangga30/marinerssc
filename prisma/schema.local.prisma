@@ -72,6 +72,7 @@ model FootballMatch {
   id            String        @id @default(uuid())
   opponentName  String
   opponentLogo  String
+  opponentUrl   String?
   matchDate     DateTime
   competition   String        @default("FRIENDLY")
   competitionId String?

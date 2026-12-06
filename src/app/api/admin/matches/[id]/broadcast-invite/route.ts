@@ -4,6 +4,7 @@ import { getAdminSession } from '@/lib/auth';
 import { formatWibDate, formatWibTime } from '@/lib/date';
 import { resolvePlayerForSeason } from '@/lib/seasonPlayer';
 import { revalidateMatchAndStatsCaches } from '@/lib/articleCache';
+import { ensureDbColumns } from '@/lib/dbMigrations';
 
 function cleanIndonesianPhone(phone: string | null | undefined): string {
   if (!phone) return '';
@@ -93,6 +94,7 @@ export async function GET(
     }
 
     const { id: matchId } = await params;
+    await ensureDbColumns().catch(() => {});
 
     const [match, systemSetting] = await Promise.all([
       prisma.footballMatch.findUnique({
@@ -295,6 +297,7 @@ export async function POST(
     }
 
     const { id: matchId } = await params;
+    await ensureDbColumns().catch(() => {});
     const body = await req.json().catch(() => ({}));
     const autoSendWhatsApp = Boolean(body.autoSendWhatsApp);
 

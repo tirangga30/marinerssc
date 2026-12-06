@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { calculatePlayerPerformance } from '@/lib/performancePoints';
 import { revalidateMatchAndStatsCaches } from '@/lib/articleCache';
+import { ensureDbColumns } from '@/lib/dbMigrations';
 
 export async function GET(
   req: Request,
@@ -127,6 +128,7 @@ export async function POST(
       return NextResponse.json({ error: 'Status tidak valid (harus CONFIRMED atau DECLINED)' }, { status: 400 });
     }
 
+    await ensureDbColumns().catch(() => {});
     const [match, player] = await Promise.all([
       prisma.footballMatch.findUnique({ where: { id: matchId } }),
       prisma.player.findFirst({

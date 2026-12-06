@@ -4,6 +4,7 @@ import { getAdminSession } from '@/lib/auth';
 import { parseWibDate } from '@/lib/date';
 import { cleanupUnusedUploads } from '@/lib/cleanup';
 import { ensureDbColumns } from '@/lib/dbMigrations';
+import { parseValidatedExternalUrl } from '@/lib/url';
 
 export async function GET(req: Request) {
   try {
@@ -62,10 +63,21 @@ export async function POST(req: Request) {
       if (c) competitionName = c.name;
     }
 
+    await ensureDbColumns().catch(() => {});
+
+    const parsedOpponentUrl = parseValidatedExternalUrl(data.opponentUrl);
+    if (!parsedOpponentUrl.isValid) {
+      return NextResponse.json(
+        { error: 'URL Web Tim Lawan tidak valid. Gunakan format seperti https://contoh-tim.com' },
+        { status: 400 }
+      );
+    }
+
     const match = await prisma.footballMatch.create({
       data: {
         opponentName: data.opponentName,
         opponentLogo: data.opponentLogo || '/defaultteam.webp',
+        opponentUrl: parsedOpponentUrl.url,
         matchDate: parseWibDate(data.matchDate),
         competition: competitionName,
         competitionId: competitionId,

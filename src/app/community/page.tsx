@@ -2,6 +2,7 @@ import React from 'react';
 import { prisma } from '@/lib/db';
 import { getMemberSession } from '@/lib/memberAuth';
 import CommunityPortal from '@/components/CommunityPortal';
+import { ensureDbColumns } from '@/lib/dbMigrations';
 
 export const dynamic = 'force-dynamic';
 
@@ -151,6 +152,7 @@ export default async function CommunityPage() {
   }
 
   // Fetch and categorize Fun Matches & Community Data in parallel for maximum speed
+  await ensureDbColumns().catch(() => {});
   const now = new Date();
   const [allFunMatches, totalMembersCount, upcomingMainSquadMatch] = await Promise.all([
     prisma.funMatch.findMany({

@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db';
 import { getAdminSession } from '@/lib/auth';
 import { recalculateAllPlayerStats } from '@/lib/stats';
 import { revalidateMatchAndStatsCaches } from '@/lib/articleCache';
+import { ensureDbColumns } from '@/lib/dbMigrations';
 
 function parseNullableInt(val: any): number | null {
   if (val === null || val === undefined || val === '') return null;
@@ -52,6 +53,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ error: 'Tidak sah: Sesi admin atau PIN keamanan diperlukan' }, { status: 401 });
     }
 
+    await ensureDbColumns().catch(() => {});
     const updateData: any = {};
     if (formation !== undefined) updateData.formation = formation;
     if (status !== undefined) updateData.status = status;

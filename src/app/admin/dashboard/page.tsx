@@ -5,6 +5,7 @@ import { cookies } from 'next/headers';
 import { prisma } from '@/lib/db';
 import { getAdminSession } from '@/lib/auth';
 import { Users, Calendar, Newspaper, Activity, LogOut, ArrowRight, Shield, Sparkles, Trophy, Lock, Layers } from 'lucide-react';
+import { ensureDbColumns } from '@/lib/dbMigrations';
 import DashboardSeasonSelector from '@/components/admin/DashboardSeasonSelector';
 import BirthdayAlertBanner from '@/components/admin/BirthdayAlertBanner';
 
@@ -30,6 +31,7 @@ export default async function AdminDashboardPage({
   let systemSetting: any = null;
 
   try {
+    await ensureDbColumns().catch(() => {});
     const res = await Promise.all([
       prisma.season.findMany({
         orderBy: { year: 'desc' },

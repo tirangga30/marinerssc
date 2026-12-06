@@ -4,6 +4,7 @@ import sharp from 'sharp';
 import fs from 'fs';
 import path from 'path';
 import { formatWibDate, formatWibTime } from '@/lib/date';
+import { ensureDbColumns } from '@/lib/dbMigrations';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,6 +14,7 @@ export async function GET(
 ) {
   try {
     const { id: matchId } = await params;
+    await ensureDbColumns().catch(() => {});
 
     const [match, systemSetting] = await Promise.all([
       prisma.footballMatch.findUnique({

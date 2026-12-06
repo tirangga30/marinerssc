@@ -26,6 +26,7 @@ interface FootballMatch {
   id: string;
   opponentName: string;
   opponentLogo: string;
+  opponentUrl?: string | null;
   matchDate: string;
   competition: string;
   competitionId?: string | null;
@@ -141,6 +142,7 @@ export default function AdminMatchesPage() {
   const [formData, setFormData] = useState({
     opponentName: '',
     opponentLogo: '/defaultteam.webp',
+    opponentUrl: '',
     matchDate: getDefaultMatchDate(),
     seasonName: '2026',
     seasonId: '',
@@ -246,6 +248,7 @@ export default function AdminMatchesPage() {
     setFormData({
       opponentName: '',
       opponentLogo: '/defaultteam.webp',
+      opponentUrl: '',
       matchDate: getDefaultMatchDate(),
       seasonName: defaultSeasonName,
       seasonId: defaultSeasonId,
@@ -268,6 +271,7 @@ export default function AdminMatchesPage() {
     setFormData({
       opponentName: m.opponentName,
       opponentLogo: m.opponentLogo,
+      opponentUrl: m.opponentUrl || '',
       matchDate: formatDateForInput(m.matchDate),
       seasonName: m.seasonName || '2026',
       seasonId: m.seasonId || '',
@@ -697,18 +701,33 @@ export default function AdminMatchesPage() {
                 </div>
               </div>
 
-              {/* Opponent & Match Date */}
+              {/* Opponent, Opponent Website URL & Match Date */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="font-bold text-slate-700 uppercase block mb-1">Nama Tim Lawan</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.opponentName}
-                    onChange={(e) => setFormData({ ...formData, opponentName: e.target.value })}
-                    className="w-full p-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 focus:border-blue-500 outline-none"
-                    placeholder="Masukan Tim Lawan"
-                  />
+                <div className="space-y-3">
+                  <div>
+                    <label className="font-bold text-slate-700 uppercase block mb-1">Nama Tim Lawan</label>
+                    <input
+                      type="text"
+                      required
+                      value={formData.opponentName}
+                      onChange={(e) => setFormData({ ...formData, opponentName: e.target.value })}
+                      className="w-full p-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 focus:border-blue-500 outline-none"
+                      placeholder="Masukan Tim Lawan"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-bold text-slate-700 uppercase block mb-1">
+                      URL Web Tim Bola Lawan <span className="text-[10px] font-medium normal-case text-slate-400">(Opsional)</span>
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="url"
+                      value={formData.opponentUrl}
+                      onChange={(e) => setFormData({ ...formData, opponentUrl: e.target.value })}
+                      className="w-full p-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 focus:border-blue-500 outline-none"
+                      placeholder="https://contoh-timlawan.com"
+                    />
+                  </div>
                 </div>
                 <div>
                   <label className="font-bold text-slate-700 uppercase block mb-1">Waktu Pertandingan</label>

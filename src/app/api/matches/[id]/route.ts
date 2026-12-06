@@ -6,10 +6,13 @@ import { parseWibDate } from '@/lib/date';
 import { cleanupUnusedUploads } from '@/lib/cleanup';
 import { renameMatchLogoFile } from '@/lib/fileNaming';
 import { revalidateMatchAndStatsCaches } from '@/lib/articleCache';
+import { ensureDbColumns } from '@/lib/dbMigrations';
+import { parseValidatedExternalUrl } from '@/lib/url';
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
+    await ensureDbColumns().catch(() => {});
     const match = await prisma.footballMatch.findUnique({
       where: { id },
       include: {
@@ -42,7 +45,17 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     }
 
     const { id } = await params;
+    await ensureDbColumns().catch(() => {});
     const data = await req.json();
+
+    const hasOpponentUrlField = data.opponentUrl !== undefined;
+    const parsedOpponentUrl = parseValidatedExternalUrl(data.opponentUrl);
+    if (hasOpponentUrlField && !parsedOpponentUrl.isValid) {
+      return NextResponse.json(
+        { error: 'URL Web Tim Lawan tidak valid. Gunakan format seperti https://contoh-tim.com' },
+        { status: 400 }
+      );
+    }
 
     const existingMatch = await prisma.footballMatch.findUnique({ where: { id } });
     if (!existingMatch) {
@@ -97,6 +110,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       data: {
         opponentName: finalOpponentName,
         opponentLogo: finalLogo,
+        ...(hasOpponentUrlField ? { opponentUrl: parsedOpponentUrl.url } : {}),
         matchDate: parseWibDate(data.matchDate),
         competition: competitionName,
         competitionId: competitionId,
@@ -140,6 +154,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     }
 
     const { id } = await params;
+    await ensureDbColumns().catch(() => {});
 
     await prisma.matchLineup.deleteMany({ where: { matchId: id } });
     await prisma.matchEvent.deleteMany({ where: { matchId: id } });
