@@ -194,10 +194,9 @@ export default async function PlayersPage({
     );
   }
 
-  // Saring pemain Nonaktif (Inactive) dan berstatus INDISCIPLINE (poin <= -30 di musim ini tidak ditampilkan di daftar skuad publik)
+  // Saring pemain berstatus INDISCIPLINE (poin <= -30 di musim ini tidak ditampilkan di daftar skuad publik)
   seasonFiltered = seasonFiltered.filter((p: any) => {
-    const statusUpper = String(p.status || '').toUpperCase();
-    if (statusUpper === 'INDISCIPLINE' || statusUpper === 'INACTIVE') return false;
+    if (p.status === 'INDISCIPLINE') return false;
     const perf = calculatePlayerPerformance(p, allMatches, selectedSeason);
     if (perf.isIndiscipline) return false;
     return true;
