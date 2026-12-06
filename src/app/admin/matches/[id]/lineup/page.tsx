@@ -843,9 +843,31 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
       .map((a) => a.playerId!)
   );
 
+  const hasAnySeasonRoster = players.some(
+    (p) => !p.isGuest && Array.isArray(p.seasons) && p.seasons.length > 0
+  );
+
+  const isEligibleMainSquadPlayer = (p: Player) => {
+    if (p.isGuest || (p.member && !p.member.isPermanent)) return false;
+
+    if ((matchData?.seasonName || matchData?.seasonId) && hasAnySeasonRoster) {
+      const isAttended = matchAttendances.some((a) => a.playerId === p.id);
+      const inThisSeason =
+        Array.isArray(p.seasons) &&
+        p.seasons.some(
+          (s: any) =>
+            (matchData.seasonName && s.name === matchData.seasonName) ||
+            (matchData.seasonId && s.id === matchData.seasonId)
+        );
+      if (!inThisSeason && !isAttended) return false;
+    }
+
+    return true;
+  };
+
   const mainSquadAvailable = sortRosterList(
     availablePlayers.filter((p) => {
-      if (p.isGuest || (p.member && !p.member.isPermanent)) return false;
+      if (!isEligibleMainSquadPlayer(p)) return false;
       if (hasAttendanceSystem) {
         return confirmedPlayerIds.has(p.id);
       }
@@ -862,25 +884,13 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
     })
   );
 
-  // Pemain Luar Skuad: Semua pemain skuad utama (bukan loan) yang TIDAK masuk starting dan TIDAK masuk cadangan.
+  // Pemain Luar Skuad: Semua pemain skuad utama musim ini (bukan loan) yang TIDAK masuk starting dan TIDAK masuk cadangan.
   // Termasuk pemain yang tidak di-invite, yang berhalangan hadir, maupun yang tidak masuk line-up match ini.
   const nonSquadPlayers = sortRosterList(
     players.filter((p) => {
       if (pitchedIds.has(p.id)) return false;
       if (benchSet.has(p.id)) return false;
-      if (p.isGuest) return false;
-      if (p.member && !p.member.isPermanent) return false;
-
-      // Filter skuad musim ini jika relasi musim tersedia
-      if (matchData?.seasonName && Array.isArray(p.seasons) && p.seasons.length > 0) {
-        const isAttended = matchAttendances.some((a) => a.playerId === p.id);
-        const inThisSeason = p.seasons.some(
-          (s: any) => s.name === matchData.seasonName || s.id === matchData.seasonId
-        );
-        if (!inThisSeason && !isAttended) return false;
-      }
-
-      return true;
+      return isEligibleMainSquadPlayer(p);
     })
   );
 

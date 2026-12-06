@@ -181,32 +181,23 @@ export default async function PlayersPage({
 
   const posFilter = (params.pos || 'all').toLowerCase();
 
-  // Filter players for selected season:
+  // Filter players strictly by selected season when season enrollment is active:
+  const hasAnySeasonEnrollment = allPlayers.some(
+    (p: any) => Array.isArray(p.seasons) && p.seasons.length > 0
+  );
+
   let seasonFiltered = allPlayers;
 
-  if (selectedSeason) {
-    const matched = allPlayers.filter((p: any) => {
-      // 1. Explicitly enrolled in this season
-      if (Array.isArray(p.seasons) && p.seasons.length > 0) {
-        return p.seasons.some((s: any) => s.name === selectedSeason);
-      }
-      // 2. Unassigned players: if they haven't been enrolled in any specific season,
-      // include them in the default active season so they are not lost!
-      return selectedSeason === defaultSeason;
-    });
-
-    if (matched.length > 0) {
-      seasonFiltered = matched;
-    } else if (allPlayers.length > 0) {
-      // Fallback: if no players matched this season filter, but club has players,
-      // display all players so the squad portal is never empty!
-      seasonFiltered = allPlayers;
-    }
+  if (selectedSeason && hasAnySeasonEnrollment) {
+    seasonFiltered = allPlayers.filter(
+      (p: any) => Array.isArray(p.seasons) && p.seasons.some((s: any) => s.name === selectedSeason)
+    );
   }
 
-  // Saring pemain berstatus INDISCIPLINE (poin <= -30 di musim ini tidak ditampilkan di daftar skuad publik)
+  // Saring pemain Nonaktif (Inactive) dan berstatus INDISCIPLINE (poin <= -30 di musim ini tidak ditampilkan di daftar skuad publik)
   seasonFiltered = seasonFiltered.filter((p: any) => {
-    if (p.status === 'INDISCIPLINE') return false;
+    const statusUpper = String(p.status || '').toUpperCase();
+    if (statusUpper === 'INDISCIPLINE' || statusUpper === 'INACTIVE') return false;
     const perf = calculatePlayerPerformance(p, allMatches, selectedSeason);
     if (perf.isIndiscipline) return false;
     return true;

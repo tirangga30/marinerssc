@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getAdminSession } from '@/lib/auth';
+import { revalidatePath } from 'next/cache';
 
 export async function GET(
   _req: Request,
@@ -110,6 +111,10 @@ export async function POST(
         _count: { select: { players: true } },
       },
     });
+
+    revalidatePath('/');
+    revalidatePath('/players');
+    revalidatePath('/stats');
 
     return NextResponse.json({
       success: true,

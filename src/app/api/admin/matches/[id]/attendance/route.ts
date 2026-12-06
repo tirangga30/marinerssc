@@ -11,14 +11,27 @@ export async function GET(
   try {
     const { id: matchId } = await params;
 
-    const attendances = await prisma.matchAttendance.findMany({
-      where: { matchId },
-      include: {
-        player: true,
-        member: true,
-      },
-      orderBy: { createdAt: 'asc' },
-    });
+    const [match, attendances, enrolledSeasonPlayersCount] = await Promise.all([
+      prisma.footballMatch.findUnique({
+        where: { id: matchId },
+        select: { id: true, seasonId: true, seasonName: true },
+      }),
+      prisma.matchAttendance.findMany({
+        where: { matchId },
+        include: {
+          player: true,
+          member: true,
+        },
+        orderBy: { createdAt: 'asc' },
+      }),
+      prisma.player.count({
+        where: { isGuest: false, seasons: { some: {} } },
+      }),
+    ]);
+
+    const seasonFilters: any[] = [];
+    if (match?.seasonId) seasonFilters.push({ seasons: { some: { id: match.seasonId } } });
+    if (match?.seasonName) seasonFilters.push({ seasons: { some: { name: match.seasonName } } });
 
     const allSquadPlayers = await prisma.player.findMany({
       where: {
@@ -28,9 +41,16 @@ export async function GET(
           { slug: 'tidak-diketahui' },
           { name: 'Tidak Diketahui' },
         ],
-        OR: [
-          { member: null },
-          { member: { isPermanent: true } },
+        AND: [
+          {
+            OR: [
+              { member: null },
+              { member: { isPermanent: true } },
+            ],
+          },
+          ...(enrolledSeasonPlayersCount > 0 && seasonFilters.length > 0
+            ? [{ OR: seasonFilters }]
+            : []),
         ],
       },
       orderBy: { number: 'asc' },
