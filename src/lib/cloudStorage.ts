@@ -65,8 +65,10 @@ export async function uploadToCloud({
       const folder = folderParts.join('/') || 'uploads';
       const publicId = filename.replace(/\.[^/.]+$/, '');
 
+      const cloudRoot = (process.env.CLOUDINARY_FOLDER || 'marinerssc').replace(/^\/+|\/+$/g, '');
+
       const result = await cloudinary.uploader.upload(base64Str, {
-        folder: `marinerssc/${folder}`,
+        folder: `${cloudRoot}/${folder}`,
         public_id: publicId,
         overwrite: true,
         resource_type: 'image',

@@ -36,6 +36,9 @@ export async function ensureDbColumns() {
         "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
       )`,
       `INSERT INTO "SystemSetting" ("id", "teamName", "securityPin") VALUES ('default', 'TEAM', '1234') ON CONFLICT ("id") DO NOTHING`,
+      `ALTER TABLE "SystemSetting" ADD COLUMN IF NOT EXISTS "clubType" TEXT NOT NULL DEFAULT 'SOCCER CLUB'`,
+      `ALTER TABLE "SystemSetting" ADD COLUMN IF NOT EXISTS "playerDefaultPhoto" TEXT NOT NULL DEFAULT '/playertemplate.webp'`,
+      `ALTER TABLE "SystemSetting" ADD COLUMN IF NOT EXISTS "isCommunityEnabled" BOOLEAN NOT NULL DEFAULT true`,
       `ALTER TABLE "SystemSetting" ADD COLUMN IF NOT EXISTS "whatsappMode" TEXT DEFAULT 'disabled'`,
       `ALTER TABLE "SystemSetting" ADD COLUMN IF NOT EXISTS "whatsappConnectedPhone" TEXT`,
       `ALTER TABLE "SystemSetting" ADD COLUMN IF NOT EXISTS "whatsappToken" TEXT`,
@@ -49,7 +52,9 @@ export async function ensureDbColumns() {
       `ALTER TABLE "SystemSetting" ADD COLUMN IF NOT EXISTS "heroSubtitle" TEXT DEFAULT 'Lebih dari sekadar sepak bola.'`,
       `ALTER TABLE "SystemSetting" ADD COLUMN IF NOT EXISTS "heroCtaText" TEXT DEFAULT 'LIHAT TIM'`,
       `ALTER TABLE "SystemSetting" ADD COLUMN IF NOT EXISTS "clubBio" TEXT DEFAULT 'Klub Sepak Bola Profesional. Berkomitmen menjunjung tinggi keunggulan, sportivitas, dan meraih kejayaan di setiap kompetisi.'`,
+      `ALTER TABLE "Player" ADD COLUMN IF NOT EXISTS "phone" TEXT`,
       `ALTER TABLE "Player" ADD COLUMN IF NOT EXISTS "joinDate" TIMESTAMP(3)`,
+      `ALTER TABLE "Player" ADD COLUMN IF NOT EXISTS "seasonData" TEXT DEFAULT '{}'`,
       `ALTER TABLE "FootballMatch" ADD COLUMN IF NOT EXISTS "sendWhatsAppInvite" BOOLEAN DEFAULT true`,
       `ALTER TABLE "FootballMatch" ADD COLUMN IF NOT EXISTS "inviteNotes" TEXT`,
       `ALTER TABLE "FootballMatch" ADD COLUMN IF NOT EXISTS "statusJourney" TEXT`,
@@ -77,6 +82,9 @@ export async function ensureDbColumns() {
   } else {
     // SQLite: ADD COLUMN without IF NOT EXISTS (ignore error if column already exists)
     const sqliteMigrations = [
+      `ALTER TABLE "SystemSetting" ADD COLUMN "clubType" TEXT DEFAULT 'SOCCER CLUB'`,
+      `ALTER TABLE "SystemSetting" ADD COLUMN "playerDefaultPhoto" TEXT DEFAULT '/playertemplate.webp'`,
+      `ALTER TABLE "SystemSetting" ADD COLUMN "isCommunityEnabled" BOOLEAN DEFAULT 1`,
       `ALTER TABLE "SystemSetting" ADD COLUMN "whatsappMode" TEXT DEFAULT 'disabled'`,
       `ALTER TABLE "SystemSetting" ADD COLUMN "whatsappConnectedPhone" TEXT`,
       `ALTER TABLE "SystemSetting" ADD COLUMN "whatsappToken" TEXT`,
@@ -90,7 +98,9 @@ export async function ensureDbColumns() {
       `ALTER TABLE "SystemSetting" ADD COLUMN "heroSubtitle" TEXT DEFAULT 'Lebih dari sekadar sepak bola.'`,
       `ALTER TABLE "SystemSetting" ADD COLUMN "heroCtaText" TEXT DEFAULT 'LIHAT TIM'`,
       `ALTER TABLE "SystemSetting" ADD COLUMN "clubBio" TEXT DEFAULT 'Klub Sepak Bola Profesional. Berkomitmen menjunjung tinggi keunggulan, sportivitas, dan meraih kejayaan di setiap kompetisi.'`,
+      `ALTER TABLE "Player" ADD COLUMN "phone" TEXT`,
       `ALTER TABLE "Player" ADD COLUMN "joinDate" DATETIME`,
+      `ALTER TABLE "Player" ADD COLUMN "seasonData" TEXT DEFAULT '{}'`,
       `ALTER TABLE "FootballMatch" ADD COLUMN "sendWhatsAppInvite" BOOLEAN DEFAULT 1`,
       `ALTER TABLE "FootballMatch" ADD COLUMN "inviteNotes" TEXT`,
       `ALTER TABLE "FootballMatch" ADD COLUMN "statusJourney" TEXT`,

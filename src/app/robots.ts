@@ -1,6 +1,11 @@
 import type { MetadataRoute } from 'next';
+import { getSiteBaseUrl } from '@/lib/siteUrl';
 
-export default function robots(): MetadataRoute.Robots {
+export const dynamic = 'force-dynamic';
+
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  const baseUrl = await getSiteBaseUrl();
+
   return {
     rules: [
       {
@@ -9,6 +14,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ['/admin/', '/api/'],
       },
     ],
-    sitemap: 'https://marinerssc.vercel.app/sitemap.xml',
+    sitemap: `${baseUrl}/sitemap.xml`,
   };
 }

@@ -1,6 +1,5 @@
 import React, { cache } from 'react';
 import type { Metadata } from 'next';
-import { headers } from 'next/headers';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/db';
@@ -9,6 +8,7 @@ import { Calendar, ArrowLeft, Tag } from 'lucide-react';
 import ArticleSlider from '@/components/ArticleSlider';
 import ArticleShareButton from '@/components/ArticleShareButton';
 import { getArticlePhotos } from '@/lib/articles';
+import { getSiteBaseUrl } from '@/lib/siteUrl';
 import ScrollReveal from '@/components/ScrollReveal';
 
 export const dynamic = 'force-dynamic';
@@ -34,26 +34,20 @@ const findPublicArticle = cache(async (rawSlug: string) => {
   return article;
 });
 
-async function getBaseUrl(): Promise<string> {
-  const hdrs = await headers();
-  const host = hdrs.get('x-forwarded-host') || hdrs.get('host');
-  if (host) {
-    const proto =
-      hdrs.get('x-forwarded-proto') || (host.includes('localhost') ? 'http' : 'https');
-    return `${proto}://${host}`;
+const getTeamDisplayName = cache(async (): Promise<string> => {
+  try {
+    const setting = await (prisma as any).systemSetting.findUnique({
+      where: { id: 'default' },
+      select: { teamName: true },
+    });
+    if (setting?.teamName?.trim()) {
+      return setting.teamName.trim();
+    }
+  } catch {
+    // Fallback
   }
-
-  const envUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
-  if (envUrl) {
-    return envUrl.replace(/\/+$/, '');
-  }
-
-  if (process.env.VERCEL_URL) {
-    return `https://${process.env.VERCEL_URL}`;
-  }
-
-  return 'https://marsfc.vercel.app';
-}
+  return 'TEAM';
+});
 
 export async function generateMetadata({
   params,
@@ -62,15 +56,18 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
 
-  const article = await findPublicArticle(slug);
+  const [article, teamName] = await Promise.all([
+    findPublicArticle(slug),
+    getTeamDisplayName(),
+  ]);
 
   if (!article) {
     return {
-      title: 'Berita Tidak Ditemukan | MARS FC',
+      title: `Berita Tidak Ditemukan | ${teamName}`,
     };
   }
 
-  const baseUrl = await getBaseUrl();
+  const baseUrl = await getSiteBaseUrl();
   const encodedSlug = encodeURIComponent(article.slug);
   const articleUrl = `${baseUrl}/articles/${encodedSlug}`;
   const shareImageUrl = `${baseUrl}/api/articles/${encodedSlug}/share-image`;
@@ -84,7 +81,7 @@ export async function generateMetadata({
       description,
       url: articleUrl,
       type: 'article',
-      siteName: 'MARS FC',
+      siteName: teamName,
       images: [
         {
           url: shareImageUrl,
