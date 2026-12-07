@@ -39,6 +39,15 @@ export default function PlayerPerformanceExpModal({
     return `${pts}`;
   };
 
+  const scoreTextClass =
+    badgeColor.level === 'normal'
+      ? 'text-emerald-600'
+      : badgeColor.level === 'yellow'
+      ? 'text-amber-500'
+      : badgeColor.level === 'orange'
+      ? 'text-orange-600'
+      : 'text-rose-600';
+
   const formatDate = (d: Date | string) => {
     try {
       const date = new Date(d);
@@ -56,18 +65,18 @@ export default function PlayerPerformanceExpModal({
 
   return (
     <>
-      {/* ── EXP Circular Badge Trigger ── */}
+      {/* ── Kredit Skor Circular Badge Trigger ── */}
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        title="Klik untuk melihat rincian kedisiplinan dan poin performa (EXP)"
+        title="Klik untuk melihat rincian Kredit Skor dan kedisiplinan"
         className={`w-11 h-11 sm:w-13 sm:h-13 rounded-full border-2 ${badgeColor.border} ${badgeColor.bg} backdrop-blur-md flex flex-col items-center justify-center shadow-lg transition-transform hover:scale-105 active:scale-95 cursor-pointer select-none`}
       >
-        <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-wider text-white/90 leading-none">
-          EXP
+        <span className="text-[7.5px] sm:text-[8.5px] font-black uppercase tracking-wider text-white/90 leading-none">
+          KREDIT
         </span>
         <span className="text-xs sm:text-sm font-black font-mono text-white leading-none mt-0.5">
-          {formatPoints(totalPoints)}
+          {totalPoints}
         </span>
       </button>
 
@@ -87,7 +96,7 @@ export default function PlayerPerformanceExpModal({
               <div>
                 <div className="flex items-center gap-2">
                   <h3 className="text-sm sm:text-base font-black uppercase text-slate-900 tracking-wide">
-                    Kedisiplinan
+                    Kredit Skor & Kedisiplinan
                   </h3>
                   {isIndiscipline && (
                     <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black uppercase border border-rose-300">
@@ -109,29 +118,28 @@ export default function PlayerPerformanceExpModal({
               </button>
             </div>
 
-            {/* Total EXP Summary (Tanpa Box) */}
+            {/* Kredit Skor Summary (Tanpa Box) */}
             <div className="flex items-center justify-between px-0.5 pt-1">
               <div>
                 <span className="text-[10px] font-bold uppercase text-slate-400 tracking-wider block">
-                  Total Poin EXP
+                  Kredit Skor Saat Ini
                 </span>
-                <div className="flex items-baseline gap-2 mt-0.5">
-                  <span
-                    className={`text-3xl sm:text-4xl font-black font-mono leading-none ${
-                      totalPoints >= 1
-                        ? 'text-emerald-600'
-                        : totalPoints >= -14
-                        ? 'text-amber-500'
-                        : totalPoints >= -29
-                        ? 'text-orange-600'
-                        : 'text-rose-600'
-                    }`}
-                  >
-                    {formatPoints(totalPoints)}
+                <div className="flex items-baseline gap-1.5 mt-0.5">
+                  <span className={`text-3xl sm:text-4xl font-black font-mono leading-none ${scoreTextClass}`}>
+                    {totalPoints}
                   </span>
+                  <span className="text-xs sm:text-sm font-black font-mono text-slate-400">/ 100</span>
                 </div>
                 <span className="text-[10px] text-slate-500 font-medium block mt-1.5">
-                  Performa Laga: <strong className="text-slate-700">{formatPoints(performance.matchPoints || 0)}</strong> • Disiplin: <strong className="text-slate-700">{formatPoints(performance.disciplinePoints || 0)}</strong>
+                  {recentActivities.length > 0 ? (
+                    <>
+                      Kredit Awal: <strong className="text-slate-700">100</strong> • Pengurangan:{' '}
+                      <strong className="text-rose-600">{performance.disciplinePoints || 0}</strong> • Pemulihan:{' '}
+                      <strong className="text-emerald-600">{formatPoints(performance.matchPoints || 0)}</strong>
+                    </>
+                  ) : (
+                    'Kredit skor penuh — tidak ada catatan pengurangan.'
+                  )}
                 </span>
               </div>
 
@@ -153,17 +161,17 @@ export default function PlayerPerformanceExpModal({
               </div>
             </div>
 
-            {/* Info Legend Note & Aturan Kedisiplinan */}
+            {/* Info Legend Note & Aturan Kredit Skor */}
             <div className="text-[10px] text-slate-500 space-y-1 px-0.5 pb-1 border-b border-slate-100">
               <div>
-                <strong className="text-slate-700">Poin Plus:</strong> Gol (+5), Assist (+3), Tampil (+1), Tampil Tanpa Konfirmasi (0)
+                <strong className="text-slate-700">Pemulihan (menuju 100):</strong> Gol (+5), Assist (+3), Tampil (+1), Tampil Tanpa Konfirmasi (0)
               </div>
               <div>
                 <strong className="text-slate-700">Pelanggaran:</strong> Kartu Kuning (-1), Kartu Merah (-3), Mengabaikan Invite (-3), Batal &lt;1 Jam (-1), Konfirmasi ikut namun tidak hadir (-4), Menolak (0)
               </div>
               <div className="pt-1.5 border-t border-slate-100 space-y-0.5">
                 <p className="text-rose-600 font-bold">
-                  Jika poin sudah melebihi -30 maka otomatis akan keluar squad.
+                  Jika Kredit Skor turun hingga 70 atau di bawahnya (berkurang 30 poin), maka otomatis akan keluar squad.
                 </p>
                 <p className="text-slate-500 font-medium text-[9.5px]">
                   Konfirmasi admin jika mau absen dalam waktu lama.
@@ -171,11 +179,11 @@ export default function PlayerPerformanceExpModal({
               </div>
             </div>
 
-            {/* Activity History List (Maksimal 10 baris terbaru) */}
+            {/* Activity History List */}
             <div className="flex-1 overflow-y-auto space-y-2 pr-1 min-h-[160px] max-h-[380px]">
               {recentActivities.length === 0 ? (
                 <div className="py-12 text-center text-slate-400 text-xs font-semibold">
-                  Belum ada aktivitas poin tercatat untuk {displaySeason}.
+                  Kredit skor penuh (100). Tidak ada catatan pengurangan atau pemulihan untuk {displaySeason}.
                 </div>
               ) : (
                 <>
@@ -205,6 +213,9 @@ export default function PlayerPerformanceExpModal({
                           </p>
                           <p className="text-[10px] text-slate-400 font-medium">
                             vs {act.opponentName}{act.stage ? ` (${act.stage})` : ''} {dateStr ? `• ${dateStr}` : ''}
+                            {act.scoreBefore !== undefined && act.scoreAfter !== undefined
+                              ? ` • Skor: ${act.scoreBefore} → ${act.scoreAfter}`
+                              : ''}
                           </p>
                         </div>
 
@@ -226,7 +237,7 @@ export default function PlayerPerformanceExpModal({
                   })}
                   {recentActivities.length > 0 && (
                     <div className="pt-1 text-center text-[10px] text-slate-400 font-medium">
-                      Menampilkan {recentActivities.length} riwayat poin musim ini
+                      Menampilkan {recentActivities.length} riwayat perubahan kredit skor musim ini
                     </div>
                   )}
                 </>

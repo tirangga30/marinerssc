@@ -296,7 +296,6 @@ export default async function PlayersPage({
                     alt="Player Card Background"
                     className="absolute inset-0 w-full h-full object-cover"
                   />
-                  <div className="absolute inset-0 bg-slate-950/25 pointer-events-none" />
 
                   {/* Full Photo (Transparent PNG cutout on clean box) */}
                   <img

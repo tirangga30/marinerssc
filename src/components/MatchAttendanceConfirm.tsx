@@ -385,7 +385,7 @@ export default function MatchAttendanceConfirm({
         <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
           {isWithin1Hour && (
             <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold">
-              ⚠️ Peringatan: Kickoff kurang dari 1 jam. Pembatalan sekarang akan dikenakan penalti disiplin -1 poin performa (EXP) setelah kickoff.
+              ⚠️ Peringatan: Kickoff kurang dari 1 jam. Pembatalan sekarang akan dikenakan penalti disiplin -1 Kredit Skor setelah kickoff.
             </div>
           )}
           <label className="text-xs font-bold text-slate-700 block">

@@ -343,10 +343,6 @@ export default function PlayerProfileView({
             className="absolute inset-0 w-full h-full object-cover"
           />
 
-          {/* Vignette Gradients */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#060b14] via-transparent to-transparent opacity-85 pointer-events-none" />
-          <div className="absolute inset-0 bg-radial-[ellipse_at_center] from-transparent via-[#060b14]/25 to-[#060b14]/75 pointer-events-none" />
-
           {/* Main Cut-out Player Photo */}
           <div className="absolute inset-x-0 top-0 bottom-[40px] overflow-hidden pointer-events-none z-10">
             <img
@@ -360,8 +356,8 @@ export default function PlayerProfileView({
             />
           </div>
 
-          {/* Gradasi Hitam Latar Font */}
-          <div className="absolute inset-x-0 bottom-0 h-[60%] bg-gradient-to-t from-[#060b14]/95 via-[#060b14]/65 to-transparent pointer-events-none z-10" />
+          {/* Gradasi Hitam Latar Font (Hanya di Bawah) */}
+          <div className="absolute inset-x-0 bottom-0 h-[48%] bg-gradient-to-t from-[#060b14]/95 via-[#060b14]/55 to-transparent pointer-events-none z-10" />
 
           {/* Top-Left: EXP Performance Badge */}
           {!isAllSeason && (
@@ -515,9 +511,6 @@ export default function PlayerProfileView({
               className="absolute inset-0 w-full h-full object-cover"
             />
 
-            {/* Dark Gradient Overlay */}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#060b14] via-[#060b14]/50 to-transparent pointer-events-none" />
-
             {/* Ghost Action Shot */}
             <img
               src={
@@ -541,7 +534,7 @@ export default function PlayerProfileView({
             />
 
             {/* Gradasi Hitam Pekat di Bawah */}
-            <div className="absolute inset-x-0 bottom-0 h-[60%] bg-gradient-to-t from-slate-950/95 via-slate-950/70 to-transparent pointer-events-none z-15" />
+            <div className="absolute inset-x-0 bottom-0 h-[45%] bg-gradient-to-t from-slate-950/95 via-slate-950/60 to-transparent pointer-events-none z-15" />
 
             {/* Top-Left: EXP Performance Badge */}
             {!isAllSeason && (

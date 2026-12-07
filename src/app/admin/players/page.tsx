@@ -24,7 +24,7 @@ import ImageCropperModal from '@/components/ImageCropperModal';
 import { getClientAdminSeason, setClientAdminSeason } from '@/lib/adminSeason';
 import { resolvePlayerForSeason } from '@/lib/seasonPlayer';
 import { useSystemSetting } from '@/context/SystemSettingContext';
-import { calculatePlayerPerformance } from '@/lib/performancePoints';
+import { calculatePlayerPerformance, getCreditPillClasses } from '@/lib/performancePoints';
 
 interface SeasonRef {
   id: string;
@@ -762,15 +762,9 @@ export default function AdminPlayersPage() {
                         </span>
                       ) : (
                         <span
-                          className={`px-1.5 py-0.2 rounded font-mono font-bold text-[8px] border ${
-                            perf.totalPoints >= 1
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
-                              : perf.totalPoints >= -14
-                              ? 'bg-amber-50 text-amber-700 border-amber-300'
-                              : 'bg-orange-50 text-orange-700 border-orange-300'
-                          }`}
+                          className={`px-1.5 py-0.2 rounded font-mono font-bold text-[8px] border ${getCreditPillClasses(perf.badgeColor.level)}`}
                         >
-                          {perf.totalPoints > 0 ? `+${perf.totalPoints}` : perf.totalPoints} EXP
+                          Kredit {perf.totalPoints}
                         </span>
                       )}
                     </div>
@@ -850,7 +844,7 @@ export default function AdminPlayersPage() {
                 <th className="p-3">No</th>
                 <th className="p-3">Pemain</th>
                 <th className="p-3">Posisi</th>
-                <th className="p-3">EXP</th>
+                <th className="p-3">Kredit Skor</th>
                 <th className="p-3">Gol / Assist</th>
                 <th className="p-3">Laga</th>
                 <th className="p-3">Status</th>
@@ -904,18 +898,10 @@ export default function AdminPlayersPage() {
                       </td>
                       <td className="p-3">
                         <span
-                          className={`px-2 py-0.5 rounded-md font-mono font-black text-xs border ${
-                            perf.totalPoints >= 1
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
-                              : perf.totalPoints >= -14
-                              ? 'bg-amber-50 text-amber-700 border-amber-300'
-                              : perf.totalPoints >= -29
-                              ? 'bg-orange-50 text-orange-700 border-orange-300'
-                              : 'bg-rose-100 text-rose-800 border-rose-300'
-                          }`}
-                          title={`Total EXP: ${perf.totalPoints > 0 ? `+${perf.totalPoints}` : perf.totalPoints}`}
+                          className={`px-2 py-0.5 rounded-md font-mono font-black text-xs border ${getCreditPillClasses(perf.badgeColor.level)}`}
+                          title={`Kredit Skor: ${perf.totalPoints} / 100`}
                         >
-                          {perf.totalPoints > 0 ? `+${perf.totalPoints}` : perf.totalPoints} EXP
+                          {perf.totalPoints} / 100
                         </span>
                       </td>
                       <td className="p-3 text-slate-700 font-medium">
@@ -926,7 +912,7 @@ export default function AdminPlayersPage() {
                         {perf.isIndiscipline ? (
                           <span
                             className="px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-300 inline-flex items-center gap-1.5"
-                            title="Poin performa minus <= -30. Otomatis INDISCIPLINE dan disembunyikan dari skuad publik."
+                            title="Kredit Skor <= 70 (berkurang >= 30 poin dari 100). Otomatis INDISCIPLINE dan disembunyikan dari skuad publik."
                           >
                             <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
                             INDISCIPLINE

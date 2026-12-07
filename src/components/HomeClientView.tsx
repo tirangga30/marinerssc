@@ -1162,7 +1162,6 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                     alt="Player Card Background"
                     className="absolute inset-0 w-full h-full object-cover"
                   />
-                  <div className="absolute inset-0 bg-slate-950/25 pointer-events-none" />
 
                   <img
                     src={(player.photoUrl && player.photoUrl !== '/playertemplate.webp') ? player.photoUrl : playerDefaultPhoto}

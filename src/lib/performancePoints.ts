@@ -1,3 +1,7 @@
+export const CREDIT_SCORE_MAX = 100;
+export const CREDIT_SCORE_MIN = 0;
+export const INDISCIPLINE_CREDIT_THRESHOLD = 70; // <= 70 (berkurang >= 30 poin dari 100)
+
 export interface PerformanceActivity {
   id: string;
   matchId: string;
@@ -18,14 +22,17 @@ export interface PerformanceActivity {
   title: string;
   reason: string;
   points: number;
+  rawPoints?: number;
+  scoreBefore?: number;
+  scoreAfter?: number;
   minute?: number;
 }
 
 export interface PlayerPerformanceResult {
-  totalPoints: number; // Total EXP (matchPoints + disciplinePoints)
-  matchPoints: number; // EXP Performa Laga sejak bergabung
-  statsMatchPoints: number; // Top Performa untuk halaman /stats (termasuk laga saat masih loan)
-  disciplinePoints: number; // Disiplin Undangan: Abaikan (-3), Batal <1 Jam (-1), Tanpa Kabar (-4)
+  totalPoints: number; // Kredit Skor aktif (0 - 100, dimulai dari 100)
+  matchPoints: number; // Total poin pemulihan Kredit Skor yang tercatat
+  statsMatchPoints: number; // Top Performa untuk halaman /stats (termasuk laga saat masih loan) — TIDAK TERKAIT KREDIT SKOR
+  disciplinePoints: number; // Total pengurangan Kredit Skor dari pelanggaran/kartu
   goalsCount: number;
   assistsCount: number;
   appearancesCount: number;
@@ -44,9 +51,9 @@ export interface PlayerPerformanceResult {
   activities: PerformanceActivity[];
 }
 
-export function getExpBadgeColor(points: number): PlayerPerformanceResult['badgeColor'] {
-  if (points <= -30) {
-    // -30 dan seterusnya : MERAH
+export function getExpBadgeColor(creditScore: number): PlayerPerformanceResult['badgeColor'] {
+  if (creditScore <= INDISCIPLINE_CREDIT_THRESHOLD) {
+    // <= 70 (turun >= 30 poin dari 100) : MERAH
     return {
       border: 'border-rose-500/90',
       bg: 'bg-gradient-to-t from-rose-600/50 via-rose-500/25 to-rose-400/10',
@@ -55,8 +62,8 @@ export function getExpBadgeColor(points: number): PlayerPerformanceResult['badge
       level: 'red',
     };
   }
-  if (points <= -15) {
-    // -15 sampai -29 : ORANYE
+  if (creditScore <= 85) {
+    // 71 sampai 85 (turun 15 - 29 poin) : ORANYE
     return {
       border: 'border-orange-500/90',
       bg: 'bg-gradient-to-t from-orange-600/45 via-orange-500/20 to-orange-400/5',
@@ -65,8 +72,8 @@ export function getExpBadgeColor(points: number): PlayerPerformanceResult['badge
       level: 'orange',
     };
   }
-  if (points <= 0) {
-    // 0 sampai -14 : KUNING
+  if (creditScore < CREDIT_SCORE_MAX) {
+    // 86 sampai 99 (turun 1 - 14 poin, sedang dalam pemulihan menuju 100) : KUNING
     return {
       border: 'border-yellow-400/90',
       bg: 'bg-gradient-to-t from-yellow-500/45 via-yellow-400/20 to-yellow-300/5',
@@ -75,7 +82,7 @@ export function getExpBadgeColor(points: number): PlayerPerformanceResult['badge
       level: 'yellow',
     };
   }
-  // 1 dan seterusnya : HIJAU
+  // 100 : HIJAU (Kredit Skor penuh)
   return {
     border: 'border-emerald-400/90',
     bg: 'bg-gradient-to-t from-emerald-600/45 via-emerald-500/20 to-emerald-400/5',
@@ -83,6 +90,22 @@ export function getExpBadgeColor(points: number): PlayerPerformanceResult['badge
     ring: 'ring-emerald-400/30',
     level: 'normal',
   };
+}
+
+/**
+ * Maps badgeColor.level into light-theme Tailwind pill classes for tables and cards.
+ */
+export function getCreditPillClasses(level: PlayerPerformanceResult['badgeColor']['level']): string {
+  switch (level) {
+    case 'normal':
+      return 'bg-emerald-50 text-emerald-700 border-emerald-300';
+    case 'yellow':
+      return 'bg-amber-50 text-amber-700 border-amber-300';
+    case 'orange':
+      return 'bg-orange-50 text-orange-700 border-orange-300';
+    case 'red':
+      return 'bg-rose-100 text-rose-800 border-rose-300';
+  }
 }
 
 const EXEMPT_REASONS = [
@@ -137,7 +160,14 @@ export function calculatePlayerPerformance(
         );
       });
 
-  const activities: PerformanceActivity[] = [];
+  const chronologicalMatches = [...seasonMatches].sort((a: any, b: any) => {
+    const timeA = a.matchDate ? new Date(a.matchDate).getTime() : 0;
+    const timeB = b.matchDate ? new Date(b.matchDate).getTime() : 0;
+    return timeA - timeB;
+  });
+
+  type CandidateCreditEvent = PerformanceActivity & { orderKey: number };
+  const candidateEvents: CandidateCreditEvent[] = [];
 
   let goalsCount = 0;
   let assistsCount = 0;
@@ -175,7 +205,8 @@ export function calculatePlayerPerformance(
   const isFahrul =
     playerNameLower.includes('fahrul') || playerSlugLower.includes('fahrul');
 
-  for (const match of seasonMatches) {
+  for (const match of chronologicalMatches) {
+    const matchCreditEvents: CandidateCreditEvent[] = [];
     const matchDateObj = match.matchDate ? new Date(match.matchDate) : null;
     const matchDateMs = matchDateObj ? matchDateObj.getTime() : 0;
     const matchWibDate = toWibDateKey(match.matchDate);
@@ -246,36 +277,21 @@ export function calculatePlayerPerformance(
         (isManualConfirm || attStatus === 'DECLINED' || (wasInvited && (attStatus === 'INVITED' || attStatus === 'NOT_INVITED')));
 
       if (isUnconfirmedAppearance) {
-        if (isAfterJoinDate) {
-          activities.push({
-            id: `${match.id}-app-unconfirmed`,
-            matchId: match.id,
-            opponentName: match.opponentName,
-            matchDate: match.matchDate,
-            stage: match.stage,
-            type: 'declined_appearance',
-            title: 'Tampil Tanpa Konfirmasi',
-            reason: isManualConfirm
-              ? 'Dikonfirmasi manual oleh admin (tampil tanpa konfirmasi mandiri, 0 poin)'
-              : attStatus === 'DECLINED'
-              ? 'Tampil di laga meski awalnya berstatus Tidak Ikut (0 poin)'
-              : 'Tampil di laga tanpa melakukan konfirmasi kehadiran (0 poin)',
-            points: 0,
-          });
-        }
+        // Tampil tanpa konfirmasi tidak memulihkan Kredit Skor (0 poin) maupun menambah Top Performance
       } else {
         statsMatchPoints += 1;
         if (isAfterJoinDate) {
-          activities.push({
+          matchCreditEvents.push({
             id: `${match.id}-app`,
             matchId: match.id,
             opponentName: match.opponentName,
             matchDate: match.matchDate,
             stage: match.stage,
             type: 'appearance',
-            title: 'Tampil di Pertandingan',
+            title: 'Tampil di Pertandingan (+1)',
             reason: lineup.isStarter ? 'Starter Skuad Utama' : 'Pemain Pengganti',
             points: 1,
+            orderKey: 0,
           });
         }
       }
@@ -283,84 +299,88 @@ export function calculatePlayerPerformance(
       isDisciplineEligible &&
       isPastKickoff &&
       isErick &&
+      !isExemptPlayer &&
       Boolean(match.opponentName && match.opponentName.toLowerCase().includes('irege'))
     ) {
       penaltiesCount++;
-      activities.push({
+      matchCreditEvents.push({
         id: `${match.id}-irege-erick-no-show`,
         matchId: match.id,
         opponentName: match.opponentName || 'IREGE',
         matchDate: match.matchDate,
         stage: match.stage,
         type: 'no_show',
-        title: 'Konfirmasi Hadir Tanpa Kabar',
+        title: 'Konfirmasi Hadir Tanpa Kabar (-4)',
         reason: 'Tercatat konfirmasi hadir namun tidak datang ke laga tanpa alasan resmi',
         points: -4,
+        orderKey: 0,
       });
     } else if (
       isDisciplineEligible &&
       isPastKickoff &&
       isFahrul &&
+      !isExemptPlayer &&
       Boolean(match.opponentName && match.opponentName.toLowerCase().includes('irege'))
     ) {
       penaltiesCount++;
-      activities.push({
+      matchCreditEvents.push({
         id: `${match.id}-irege-fahrul-late-decline`,
         matchId: match.id,
         opponentName: match.opponentName || 'IREGE',
         matchDate: match.matchDate,
         stage: match.stage,
         type: 'late_decline',
-        title: 'Batal Hadir < 1 Jam Kickoff',
+        title: 'Batal Hadir < 1 Jam Kickoff (-1)',
         reason: 'Membatalkan kehadiran mendadak kurang dari 1 jam sebelum pertandingan',
         points: -1,
+        orderKey: 0,
       });
     } else if (isDisciplineEligible && isPastKickoff && wasInvited && !isExemptPlayer) {
       // Player was NOT in lineup, match passed kickoff: evaluate discipline rules
       const isExempt = isExemptReason(attendance?.declineReason);
       if (!isExempt) {
         if (attStatus === 'CONFIRMED') {
-          // User rule: "ikut tetapi tiba-tiba tidak datang ke pertandingan tanpa mengubah status = -4"
           penaltiesCount++;
-          activities.push({
+          matchCreditEvents.push({
             id: `${match.id}-no-show`,
             matchId: match.id,
             opponentName: match.opponentName,
             matchDate: match.matchDate,
             stage: match.stage,
             type: 'no_show',
-            title: 'Konfirmasi Hadir Tanpa Kabar',
+            title: 'Konfirmasi Hadir Tanpa Kabar (-4)',
             reason: 'Tercatat konfirmasi hadir namun tidak datang ke laga tanpa alasan resmi',
             points: -4,
+            orderKey: 0,
           });
         } else if (attStatus === 'INVITED') {
-          // User rule: "Mengabaikan invite = -3"
           penaltiesCount++;
-          activities.push({
+          matchCreditEvents.push({
             id: `${match.id}-ignored`,
             matchId: match.id,
             opponentName: match.opponentName,
             matchDate: match.matchDate,
             stage: match.stage,
             type: 'ignored_invite',
-            title: 'Mengabaikan Undangan',
+            title: 'Mengabaikan Undangan (-3)',
             reason: 'Tidak merespons undangan kehadiran hingga waktu kickoff tiba',
             points: -3,
+            orderKey: 0,
           });
         } else if (attStatus === 'DECLINED') {
-          // User rule: "mengubah status menjadi batal kurang dari 1 jam menelang kickoff = -1"
           if (attendance?.isLateDecline) {
             penaltiesCount++;
-            activities.push({
+            matchCreditEvents.push({
               id: `${match.id}-late-decline`,
               matchId: match.id,
               opponentName: match.opponentName,
               matchDate: match.matchDate,
               stage: match.stage,
               type: 'late_decline',
-              title: 'Batal Hadir < 1 Jam Kickoff',
+              title: 'Batal Hadir < 1 Jam Kickoff (-1)',
               reason: 'Membatalkan kehadiran mendadak kurang dari 1 jam sebelum pertandingan',
               points: -1,
+              orderKey: 0,
             });
           }
         }
@@ -370,62 +390,66 @@ export function calculatePlayerPerformance(
     // Special user adjustment for Matchday 1 2027 vs Cikuya (without WA invite broadcast):
     // adly -3, agung -3, ariel -3, ikam -4
     if (isCikuyaMatch && isDisciplineEligible && !inLineup && !isExemptPlayer) {
-      const alreadyHasDiscipline = activities.some(
+      const alreadyHasDiscipline = matchCreditEvents.some(
         (a) => a.matchId === match.id && (a.type === 'ignored_invite' || a.type === 'no_show')
       );
 
       if (!alreadyHasDiscipline) {
         if (playerNameLower.includes('adly') || playerSlugLower.includes('adly')) {
           penaltiesCount++;
-          activities.push({
+          matchCreditEvents.push({
             id: `${match.id}-cikuya-adly-ignored`,
             matchId: match.id,
             opponentName: match.opponentName || 'Cikuya',
             matchDate: match.matchDate,
             stage: match.stage || 'Matchday 1',
             type: 'ignored_invite',
-            title: 'Mengabaikan Undangan',
+            title: 'Mengabaikan Undangan (-3)',
             reason: 'Mengabaikan invite pertandingan (Matchday 1 vs Cikuya)',
             points: -3,
+            orderKey: 0,
           });
         } else if (playerNameLower.includes('agung') || playerSlugLower.includes('agung')) {
           penaltiesCount++;
-          activities.push({
+          matchCreditEvents.push({
             id: `${match.id}-cikuya-agung-ignored`,
             matchId: match.id,
             opponentName: match.opponentName || 'Cikuya',
             matchDate: match.matchDate,
             stage: match.stage || 'Matchday 1',
             type: 'ignored_invite',
-            title: 'Mengabaikan Undangan',
+            title: 'Mengabaikan Undangan (-3)',
             reason: 'Mengabaikan invite pertandingan (Matchday 1 vs Cikuya)',
             points: -3,
+            orderKey: 0,
           });
         } else if (playerNameLower.includes('ariel') || playerSlugLower.includes('ariel')) {
           penaltiesCount++;
-          activities.push({
+          matchCreditEvents.push({
             id: `${match.id}-cikuya-ariel-ignored`,
             matchId: match.id,
             opponentName: match.opponentName || 'Cikuya',
             matchDate: match.matchDate,
             stage: match.stage || 'Matchday 1',
             type: 'ignored_invite',
-            title: 'Mengabaikan Undangan',
+            title: 'Mengabaikan Undangan (-3)',
             reason: 'Mengabaikan invite pertandingan (Matchday 1 vs Cikuya)',
             points: -3,
+            orderKey: 0,
           });
         } else if (playerNameLower.includes('ikam') || playerSlugLower.includes('ikam')) {
           penaltiesCount++;
-          activities.push({
+          matchCreditEvents.push({
             id: `${match.id}-cikuya-ikam-no-show`,
             matchId: match.id,
             opponentName: match.opponentName || 'Cikuya',
             matchDate: match.matchDate,
             stage: match.stage || 'Matchday 1',
             type: 'no_show',
-            title: 'Konfirmasi Hadir Tanpa Kabar',
+            title: 'Konfirmasi Hadir Tanpa Kabar (-4)',
             reason: 'Konfirmasi ikut namun tidak hadir ke laga (Matchday 1 vs Cikuya)',
             points: -4,
+            orderKey: 0,
           });
         }
       }
@@ -437,7 +461,7 @@ export function calculatePlayerPerformance(
         goalsCount++;
         statsMatchPoints += 5;
         if (isAfterJoinDate) {
-          activities.push({
+          matchCreditEvents.push({
             id: ge.id || `${match.id}-goal-${ge.minute || 0}`,
             matchId: match.id,
             opponentName: match.opponentName,
@@ -448,6 +472,7 @@ export function calculatePlayerPerformance(
             reason: `Gol pada menit ke-${ge.minute || '—'}`,
             minute: ge.minute,
             points: 5,
+            orderKey: Math.max(1, Number(ge.minute) || 1),
           });
         }
       }
@@ -459,7 +484,7 @@ export function calculatePlayerPerformance(
       assistsCount++;
       statsMatchPoints += 3;
       if (isAfterJoinDate) {
-        activities.push({
+        matchCreditEvents.push({
           id: ae.id || `${match.id}-assist-${ae.minute || 0}`,
           matchId: match.id,
           opponentName: match.opponentName,
@@ -470,17 +495,17 @@ export function calculatePlayerPerformance(
           reason: `Assist pada menit ke-${ae.minute || '—'}`,
           minute: ae.minute,
           points: 3,
+          orderKey: Math.max(1, Number(ae.minute) || 1),
         });
       }
     }
 
     for (const ae of assistedMatchEvents) {
-      // Prevent duplicate if already counted in direct assists
       if (!directAssists.some((d: any) => d.id === ae.id)) {
         assistsCount++;
         statsMatchPoints += 3;
         if (isAfterJoinDate) {
-          activities.push({
+          matchCreditEvents.push({
             id: ae.id || `${match.id}-assisted-${ae.minute || 0}`,
             matchId: match.id,
             opponentName: match.opponentName,
@@ -491,6 +516,7 @@ export function calculatePlayerPerformance(
             reason: `Assist gol pada menit ke-${ae.minute || '—'}`,
             minute: ae.minute,
             points: 3,
+            orderKey: Math.max(1, Number(ae.minute) || 1),
           });
         }
       }
@@ -502,7 +528,7 @@ export function calculatePlayerPerformance(
         yellowCount++;
         statsMatchPoints -= 1;
         if (isAfterJoinDate) {
-          activities.push({
+          matchCreditEvents.push({
             id: yc.id || `${match.id}-yc-${yc.minute || 0}`,
             matchId: match.id,
             opponentName: match.opponentName,
@@ -513,6 +539,7 @@ export function calculatePlayerPerformance(
             reason: `Peringatan kartu kuning menit ke-${yc.minute || '—'}`,
             minute: yc.minute,
             points: -1,
+            orderKey: Math.max(1, Number(yc.minute) || 1),
           });
         }
       }
@@ -524,7 +551,7 @@ export function calculatePlayerPerformance(
         redCount++;
         statsMatchPoints -= 3;
         if (isAfterJoinDate) {
-          activities.push({
+          matchCreditEvents.push({
             id: rc.id || `${match.id}-rc-${rc.minute || 0}`,
             matchId: match.id,
             opponentName: match.opponentName,
@@ -535,48 +562,69 @@ export function calculatePlayerPerformance(
             reason: `Pelanggaran kartu merah menit ke-${rc.minute || '—'}`,
             minute: rc.minute,
             points: -3,
+            orderKey: Math.max(1, Number(rc.minute) || 1),
           });
         }
       }
     }
+
+    matchCreditEvents.sort((a, b) => a.orderKey - b.orderKey);
+    candidateEvents.push(...matchCreditEvents);
   }
 
-  // Admin explicit override: Endra 0 EXP, Rifki 0 EXP (remove any penalties)
-  if (isExemptPlayer) {
-    const nonPenalties = activities.filter(
-      (act) => !['ignored_invite', 'late_decline', 'no_show'].includes(act.type)
-    );
-    activities.length = 0;
-    activities.push(...nonPenalties);
-    penaltiesCount = 0;
+  // Simulasi Kredit Skor 100 secara kronologis:
+  // Mulai dari 100; berkurang saat pelanggaran/kartu, pulih dengan gol/assist/tampil menuju maks 100.
+  // Saat sudah 100, peristiwa positif tidak dicatat ke riwayat; hanya penurunan dan pemulihan menuju 100 yang dicatat.
+  let creditScore = CREDIT_SCORE_MAX;
+  let matchPoints = 0; // total pemulihan tercatat
+  let disciplinePoints = 0; // total pengurangan tercatat (negatif)
+  const activities: PerformanceActivity[] = [];
+
+  for (const ev of candidateEvents) {
+    if (ev.points < 0) {
+      const prev = creditScore;
+      const next = Math.max(CREDIT_SCORE_MIN, prev + ev.points);
+      const actualDelta = next - prev;
+      creditScore = next;
+      if (actualDelta < 0) {
+        disciplinePoints += actualDelta;
+        activities.push({
+          ...ev,
+          points: actualDelta,
+          rawPoints: ev.points,
+          scoreBefore: prev,
+          scoreAfter: next,
+        });
+      }
+    } else if (ev.points > 0 && creditScore < CREDIT_SCORE_MAX) {
+      const prev = creditScore;
+      const next = Math.min(CREDIT_SCORE_MAX, prev + ev.points);
+      const actualDelta = next - prev;
+      creditScore = next;
+      if (actualDelta > 0) {
+        matchPoints += actualDelta;
+        activities.push({
+          ...ev,
+          reason:
+            actualDelta < ev.points
+              ? `${ev.reason} (Pulih +${actualDelta} dari +${ev.points} ke maks. ${CREDIT_SCORE_MAX})`
+              : ev.reason,
+          points: actualDelta,
+          rawPoints: ev.points,
+          scoreBefore: prev,
+          scoreAfter: next,
+        });
+      }
+    }
   }
 
-  // Sort activities newest first
-  activities.sort((a, b) => {
-    const timeA = new Date(a.matchDate).getTime();
-    const timeB = new Date(b.matchDate).getTime();
-    if (timeA !== timeB) return timeB - timeA;
-    return (b.minute || 0) - (a.minute || 0);
-  });
+  // Tampilkan riwayat terbaru di urutan paling atas
+  activities.reverse();
 
-  // Calculate pure match performance points (Goal +5, Assist +3, Appearance +1, Declined Appearance 0, Yellow -1, Red -3)
-  const matchActivities = activities.filter((act) =>
-    ['goal', 'assist', 'appearance', 'declined_appearance', 'yellow_card', 'red_card'].includes(act.type)
-  );
-  const matchPoints = matchActivities.reduce((sum, item) => sum + item.points, 0);
+  const totalPoints = creditScore;
 
-  // Calculate discipline penalties (Ignored invite -3, Late decline -1, No show -4)
-  const disciplineActivities = activities.filter((act) =>
-    ['ignored_invite', 'late_decline', 'no_show'].includes(act.type)
-  );
-  const disciplinePoints = disciplineActivities.reduce((sum, item) => sum + item.points, 0);
-
-  // Total EXP = matchPoints + disciplinePoints (sum of all activities)
-  const totalPoints = activities.reduce((sum, item) => sum + item.points, 0);
-
-  // Status Indiscipline rule:
-  // "jika topperform udah minus 30 di musim itu, maka otomatis status pemain INDISCIPLINE dan tidak ditampilkan di halaman pemain/daftar skuad"
-  const isIndiscipline = totalPoints <= -30;
+  // Status Indiscipline: jika Kredit Skor mencapai <= 70 (berkurang >= 30 poin dari 100)
+  const isIndiscipline = totalPoints <= INDISCIPLINE_CREDIT_THRESHOLD;
   let status: 'Active' | 'INDISCIPLINE' | 'Injured' | 'Inactive' = isIndiscipline
     ? 'INDISCIPLINE'
     : isPlayerInactiveOrInjured
