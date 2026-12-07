@@ -512,6 +512,17 @@ html[data-theme="dark"] .bg-\[\#f1f8fe\]\/95 {
   border-color: rgba(51, 65, 85, 0.8);
 }
 
+/* Tactical Formation Pitch Container & Lines in Dark Mode */
+html[data-theme="dark"] .bg-\[\#eff3f7\] {
+  background-color: #0f172a;
+}
+
+html[data-theme="dark"] .tactical-pitch-lines {
+  mix-blend-mode: normal;
+  filter: invert(1) brightness(1.4);
+  opacity: 0.25;
+}
+
 html[data-theme="dark"] .tactical-pitch-bg {
   background-color: #0b1628;
 }
@@ -569,6 +580,7 @@ html[data-theme="dark"] .border-slate-200\/80,
 html[data-theme="dark"] .border-slate-200\/90,
 html[data-theme="dark"] .border-slate-300,
 html[data-theme="dark"] .border-slate-300\/80,
+html[data-theme="dark"] .border-slate-300\/60,
 html[data-theme="dark"] .border-slate-400\/80,
 html[data-theme="dark"] .border-white\/80,
 html[data-theme="dark"] .border-slate-800,
@@ -599,9 +611,13 @@ html[data-theme="dark"] .border-rose-300 {
   border-color: rgba(244, 63, 94, 0.4);
 }
 
-html[data-theme="dark"] .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
-html[data-theme="dark"] .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+html[data-theme="dark"] .divide-slate-100 > *,
+html[data-theme="dark"] .divide-slate-200 > * {
   border-color: rgba(51, 65, 85, 0.65);
+}
+
+html[data-theme="dark"] .shadow-slate-200\/50 {
+  box-shadow: none;
 }
 
 /* Dark Typography */
@@ -753,7 +769,8 @@ html[data-theme="dark"] select option {
 html[data-theme="dark"] .hover\:bg-slate-50:hover,
 html[data-theme="dark"] .hover\:bg-slate-100:hover,
 html[data-theme="dark"] .hover\:bg-slate-100\/80:hover,
-html[data-theme="dark"] .hover\:bg-slate-200:hover {
+html[data-theme="dark"] .hover\:bg-slate-200:hover,
+html[data-theme="dark"] .hover\:bg-slate-200\/50:hover {
   background-color: rgba(30, 41, 59, 0.85);
 }
 

@@ -94,7 +94,7 @@ function MatchCard({
   return (
     <Link
       href={`/matches/${match.id}`}
-      className="relative block group overflow-hidden p-3 sm:p-8 rounded-xl sm:rounded-2xl border border-slate-200/90 hover:border-blue-400/60 shadow-md shadow-slate-200/50 hover:shadow-lg transition-all duration-300 cursor-pointer bg-white"
+      className="relative block group overflow-hidden p-3 sm:p-8 rounded-xl sm:rounded-2xl border border-slate-200/90 hover:border-blue-400/60 transition-all duration-300 cursor-pointer bg-white"
     >
       {/* Stadium Background */}
       <div

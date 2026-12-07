@@ -782,14 +782,14 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
                     );
 
                     return isGuest ? (
-                      <div key={item.id} className="flex items-center gap-2 py-2 px-1.5 rounded-xl text-slate-800 select-none">
+                      <div key={item.id} className="flex items-center gap-2 py-2 px-1.5 text-slate-800 select-none">
                         {Content}
                       </div>
                     ) : (
                       <Link
                         key={item.id}
                         href={`/players/${item.player.slug}`}
-                        className="flex items-center gap-2 py-2 hover:bg-slate-50 px-1.5 rounded-xl transition-colors group"
+                        className="flex items-center gap-2 py-2 hover:bg-slate-50 px-1.5 transition-colors group"
                       >
                         {Content}
                       </Link>
@@ -903,14 +903,14 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
                     );
 
                     return isGuest ? (
-                      <div key={item.id} className="flex items-center gap-2 py-2 px-1.5 rounded-xl text-slate-800 select-none">
+                      <div key={item.id} className="flex items-center gap-2 py-2 px-1.5 text-slate-800 select-none">
                         {Content}
                       </div>
                     ) : (
                       <Link
                         key={item.id}
                         href={`/players/${item.player.slug}`}
-                        className="flex items-center gap-2 py-2 hover:bg-slate-50 px-1.5 rounded-xl transition-colors group"
+                        className="flex items-center gap-2 py-2 hover:bg-slate-50 px-1.5 transition-colors group"
                       >
                         {Content}
                       </Link>
@@ -989,14 +989,14 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
                   );
 
                   return isGuest ? (
-                    <div key={item.id} className="flex items-center gap-2 py-2 px-1.5 rounded-xl text-slate-800 select-none">
+                    <div key={item.id} className="flex items-center gap-2 py-2 px-1.5 text-slate-800 select-none">
                       {Content}
                     </div>
                   ) : (
                     <Link
                       key={item.id}
                       href={`/players/${p.slug}`}
-                      className="flex items-center gap-2 py-2 hover:bg-slate-50 px-1.5 rounded-xl transition-colors group"
+                      className="flex items-center gap-2 py-2 hover:bg-slate-50 px-1.5 transition-colors group"
                     >
                       {Content}
                     </Link>

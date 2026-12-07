@@ -448,7 +448,7 @@ export default function TacticalPitch({
         <img
           src="/pitch.webp"
           alt="Tactical Pitch"
-          className="absolute inset-0 w-full h-full object-contain pointer-events-none select-none mix-blend-multiply opacity-25"
+          className="tactical-pitch-lines absolute inset-0 w-full h-full object-contain pointer-events-none select-none mix-blend-multiply opacity-25"
         />
 
         {/* Starter Markers on Pitch */}

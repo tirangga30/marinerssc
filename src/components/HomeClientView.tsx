@@ -644,7 +644,7 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
               </div>
               <Link
                 href={currentNextMatch ? `/matches/${currentNextMatch.id}` : '/matches'}
-                className="relative block group overflow-hidden p-3 sm:p-8 rounded-xl sm:rounded-2xl border border-slate-200/90 hover:border-blue-400/60 shadow-lg shadow-slate-200/50 hover:shadow-xl transition-all duration-300 cursor-pointer bg-white"
+                className="relative block group overflow-hidden p-3 sm:p-8 rounded-xl sm:rounded-2xl border border-slate-200/90 hover:border-blue-400/60 transition-all duration-300 cursor-pointer bg-white"
               >
               {/* Stadium Background */}
               <div
@@ -829,7 +829,7 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                     <ScrollReveal key={m.id} delay={idx * 110}>
                       <Link
                         href={`/matches/${m.id}`}
-                        className="relative block group overflow-hidden p-3 sm:p-8 rounded-xl sm:rounded-2xl border border-slate-200/90 hover:border-blue-400/60 shadow-md shadow-slate-200/50 hover:shadow-lg transition-all duration-300 cursor-pointer bg-white"
+                        className="relative block group overflow-hidden p-3 sm:p-8 rounded-xl sm:rounded-2xl border border-slate-200/90 hover:border-blue-400/60 transition-all duration-300 cursor-pointer bg-white"
                       >
                       {/* Stadium Background */}
                       <div
@@ -1361,7 +1361,7 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
             {nextFunMatch ? (
               <Link
                 href={`/community/matches/${nextFunMatch.id}`}
-                className="relative block group overflow-hidden p-3 sm:p-8 rounded-xl sm:rounded-2xl border border-slate-200/90 hover:border-amber-400/60 shadow-lg shadow-slate-200/50 hover:shadow-xl transition-all duration-300 cursor-pointer bg-white"
+                className="relative block group overflow-hidden p-3 sm:p-8 rounded-xl sm:rounded-2xl border border-slate-200/90 hover:border-amber-400/60 transition-all duration-300 cursor-pointer bg-white"
               >
                 {/* Stadium Background */}
                 <div

@@ -247,7 +247,7 @@ export default async function MatchDetailPage({
     <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5">
 
       {/* Main Score Board Header - Menempel ke navbar & sisi kiri kanan pada mobile, PAKAI BOX KHUSUS DESKTOP */}
-      <div className="relative -mx-3 sm:-mx-6 lg:mx-auto -mt-4 sm:-mt-6 lg:mt-0 pt-3.5 px-3.5 pb-2.5 sm:pt-5 sm:px-6 sm:pb-3.5 lg:px-8 lg:pt-6 lg:pb-5 rounded-none lg:rounded-2xl sm:lg:rounded-3xl overflow-hidden text-center shadow-none lg:shadow-md border-0 border-b border-slate-300 lg:border lg:border-slate-200/90 lg:bg-white">
+      <div className="relative -mx-3 sm:-mx-6 lg:mx-auto -mt-4 sm:-mt-6 lg:mt-0 pt-3.5 px-3.5 pb-2.5 sm:pt-5 sm:px-6 sm:pb-3.5 lg:px-8 lg:pt-6 lg:pb-5 rounded-none lg:rounded-2xl sm:lg:rounded-3xl overflow-hidden text-center shadow-none border-0 border-b border-slate-300 lg:border lg:border-slate-200/90 lg:bg-white">
         {/* Stadium Background */}
         <div
           className="absolute inset-0 bg-cover bg-no-repeat pointer-events-none"
