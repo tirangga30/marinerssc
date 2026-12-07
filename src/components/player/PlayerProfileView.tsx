@@ -425,8 +425,8 @@ export default function PlayerProfileView({
               <div className="flex items-center gap-1.5 min-w-0">
                 <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-white/10 flex items-center justify-center shrink-0">
                   <div className="w-3.5 h-2.5 rounded-xs overflow-hidden border border-white/20 flex flex-col shadow-xs shrink-0">
-                    <div className="h-[5px] bg-[#e70011] w-full" />
-                    <div className="h-[5px] bg-white w-full" />
+                    <div className="h-[5px] w-full" style={{ backgroundColor: '#e70011' }} />
+                    <div className="h-[5px] w-full" style={{ backgroundColor: '#ffffff' }} />
                   </div>
                 </div>
                 <div className="min-w-0">
