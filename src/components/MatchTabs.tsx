@@ -1019,12 +1019,9 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
             <div className="rounded-2xl overflow-hidden shadow-xs border border-slate-200 bg-white">
             {/* Table Header */}
             <div
-              className="grid px-3 sm:px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider items-center gap-2 sm:gap-3"
+              className="grid px-3 sm:px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider items-center gap-2 sm:gap-3 bg-slate-50 border-b border-slate-200 text-slate-500"
               style={{
                 gridTemplateColumns: '64px 1fr auto',
-                background: '#f8fafc',
-                borderBottom: '1px solid #e2e8f0',
-                color: '#64748b',
               }}
             >
               <span>Tanggal</span>
@@ -1118,10 +1115,10 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
                     <div className="flex items-center justify-end gap-2 sm:gap-2.5 shrink-0 pl-1">
                       {hasScore && (
                         <div className="flex flex-col text-right justify-center gap-0.5 font-mono font-black text-xs sm:text-sm leading-tight">
-                          <span style={{ color: hMatch.isHome ? '#2563eb' : '#0f172a' }}>
+                          <span className={hMatch.isHome ? 'text-blue-600' : 'text-slate-900'}>
                             {hMatch.homeScore}
                           </span>
-                          <span style={{ color: hMatch.isHome ? '#0f172a' : '#2563eb' }}>
+                          <span className={hMatch.isHome ? 'text-slate-900' : 'text-blue-600'}>
                             {hMatch.awayScore}
                           </span>
                         </div>
@@ -1151,13 +1148,9 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
                   <React.Fragment key={hMatch.id || idx}>
                     {isNewCompGroup && (
                       <div
-                        className="px-4 py-2 flex items-center justify-between text-[11px] font-black uppercase tracking-wider"
-                        style={{
-                          background: '#f8fafc',
-                          borderTop: idx === 0 ? 'none' : '1px solid #e2e8f0',
-                          borderBottom: '1px solid #e2e8f0',
-                          color: '#0f172a',
-                        }}
+                        className={`px-4 py-2 flex items-center justify-between text-[11px] font-black uppercase tracking-wider bg-slate-50 border-b border-slate-200 text-slate-900 ${
+                          idx === 0 ? '' : 'border-t border-slate-200'
+                        }`}
                       >
                         <div className="flex items-center gap-1.5 sm:gap-2">
                           <Trophy className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-black shrink-0" strokeWidth={2.4} />

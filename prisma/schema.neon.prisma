@@ -275,6 +275,8 @@ model SystemSetting {
   securityPin        String   @default("1234")
   isCommunityEnabled Boolean  @default(true)
   playerCardBg       String   @default("/bgprofil2.jpeg")
+  matchCardBg        String   @default("/stadium.webp")
+  themeMode          String   @default("light")
   showHeroOverlay    Boolean  @default(false)
   heroTagline        String?  @default("SOCCER CLUB")
   heroSubtitle       String?  @default("Lebih dari sekadar sepak bola.")

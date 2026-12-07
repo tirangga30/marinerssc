@@ -153,6 +153,7 @@ export default async function MatchDetailPage({
 
   const teamName = systemSetting?.teamName || 'TEAM';
   const teamLogo = systemSetting?.teamLogo || '/defaultteam.webp';
+  const matchCardBg = systemSetting?.matchCardBg || '/stadium.webp';
 
   const isFriendly = (match.competition || 'FRIENDLY').toUpperCase() === 'FRIENDLY';
   const status = getDynamicMatchStatus(match);
@@ -251,7 +252,7 @@ export default async function MatchDetailPage({
         <div
           className="absolute inset-0 bg-cover bg-no-repeat pointer-events-none"
           style={{
-            backgroundImage: `url('/stadium.webp')`,
+            backgroundImage: `url('${matchCardBg}')`,
             backgroundPosition: 'center bottom',
           }}
         />

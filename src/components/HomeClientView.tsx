@@ -80,6 +80,7 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
     teamLogo: liveTeamLogo,
     isCommunityEnabled: liveCommunityEnabled,
     playerCardBg: livePlayerCardBg,
+    matchCardBg: liveMatchCardBg,
     showHeroOverlay: liveShowHeroOverlay,
     heroTagline: liveHeroTagline,
     heroSubtitle: liveHeroSubtitle,
@@ -91,6 +92,7 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
   const currentTeamName = liveTeamName || systemSetting?.teamName || 'TEAM';
   const currentTeamLogo = liveTeamLogo || systemSetting?.teamLogo || '/defaultteam.webp';
   const playerCardBg = livePlayerCardBg || systemSetting?.playerCardBg || '/bgprofil2.webp';
+  const matchCardBg = liveMatchCardBg || systemSetting?.matchCardBg || '/stadium.webp';
   const clubType = liveClubType || systemSetting?.clubType || 'SOCCER CLUB';
   const playerDefaultPhoto = livePlayerDefaultPhoto || systemSetting?.playerDefaultPhoto || '/playertemplate.webp';
   const isCommunityEnabled = liveCommunityEnabled !== undefined
@@ -647,7 +649,7 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
               {/* Stadium Background */}
               <div
                 className="absolute inset-0 bg-cover bg-center transition-transform duration-700 ease-out group-hover:scale-105 pointer-events-none"
-                style={{ backgroundImage: `url('/stadium.webp')` }}
+                style={{ backgroundImage: `url('${matchCardBg}')` }}
               />
               {/* Subtle light overlay to ensure flawless contrast */}
               <div className="absolute inset-0 bg-white/20 pointer-events-none" />
@@ -832,7 +834,7 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                       {/* Stadium Background */}
                       <div
                         className="absolute inset-0 bg-cover bg-center transition-transform duration-700 ease-out group-hover:scale-105 pointer-events-none"
-                        style={{ backgroundImage: `url('/stadium.webp')` }}
+                        style={{ backgroundImage: `url('${matchCardBg}')` }}
                       />
                       {/* Subtle light overlay to ensure flawless contrast */}
                       <div className="absolute inset-0 bg-white/20 pointer-events-none" />
@@ -1364,7 +1366,7 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                 {/* Stadium Background */}
                 <div
                   className="absolute inset-0 bg-cover bg-center transition-transform duration-700 ease-out group-hover:scale-105 pointer-events-none"
-                  style={{ backgroundImage: `url('/stadium.webp')` }}
+                  style={{ backgroundImage: `url('${matchCardBg}')` }}
                 />
                 {/* Subtle light overlay to ensure flawless contrast */}
                 <div className="absolute inset-0 bg-white/20 pointer-events-none" />

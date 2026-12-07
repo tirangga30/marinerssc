@@ -29,14 +29,14 @@ export default function Footer() {
         >
           <defs>
             <linearGradient id="footer-wave-main" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#004bb8" />
-              <stop offset="50%" stopColor="#003d99" />
-              <stop offset="100%" stopColor="#002d73" />
+              <stop offset="0%" style={{ stopColor: 'var(--footer-wave-1, #004bb8)' }} />
+              <stop offset="50%" style={{ stopColor: 'var(--footer-wave-2, #003d99)' }} />
+              <stop offset="100%" style={{ stopColor: 'var(--footer-wave-3, #002d73)' }} />
             </linearGradient>
             <linearGradient id="footer-wave-secondary" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.3" />
-              <stop offset="50%" stopColor="#60a5fa" stopOpacity="0.5" />
-              <stop offset="100%" stopColor="#93c5fd" stopOpacity="0.75" />
+              <stop offset="0%" style={{ stopColor: 'var(--footer-wave-accent-1, #38bdf8)' }} stopOpacity="0.3" />
+              <stop offset="50%" style={{ stopColor: 'var(--footer-wave-accent-2, #60a5fa)' }} stopOpacity="0.5" />
+              <stop offset="100%" style={{ stopColor: 'var(--footer-wave-accent-3, #93c5fd)' }} stopOpacity="0.75" />
             </linearGradient>
           </defs>
 
@@ -55,7 +55,7 @@ export default function Footer() {
       </div>
 
       {/* ── FOOTER BODY (DEEP ROYAL BLUE GRADIENT) ── */}
-      <div className="bg-gradient-to-b from-[#004bb8] via-[#003893] to-[#002266] text-white">
+      <div className="public-footer-body bg-gradient-to-b from-[#004bb8] via-[#003893] to-[#002266] text-white">
         
         {/* ═══════════════════════════════════════════════════════════
             MODE BERANDA (isHome): INFORMASI LENGKAP LALU BAR BAWAH

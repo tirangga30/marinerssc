@@ -3,6 +3,7 @@ import { Plus_Jakarta_Sans, Oswald } from 'next/font/google';
 import './globals.css';
 import PublicShell from '@/components/PublicShell';
 import { prisma } from '@/lib/db';
+import { ensureDbColumns } from '@/lib/dbMigrations';
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -24,6 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
   let logoVersion = '1';
 
   try {
+    await ensureDbColumns().catch(() => null);
     const setting = await (prisma as any).systemSetting.findUnique({
       where: { id: 'default' },
     });
@@ -65,11 +67,14 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   let initialSettings: any = undefined;
+  let themeMode: 'light' | 'dark' = 'light';
   try {
+    await ensureDbColumns().catch(() => null);
     const setting = await (prisma as any).systemSetting.findUnique({
       where: { id: 'default' },
     });
     if (setting) {
+      themeMode = setting.themeMode === 'dark' ? 'dark' : 'light';
       initialSettings = {
         teamName: setting.teamName || 'TEAM',
         teamLogo: setting.teamLogo?.startsWith('data:') ? '/api/team-logo' : (setting.teamLogo || '/defaultteam.webp'),
@@ -78,6 +83,8 @@ export default async function RootLayout({
         loginWallpaper: setting.loginWallpaper,
         adminWallpaper: setting.adminWallpaper || '/stadium.webp',
         playerCardBg: setting.playerCardBg || '/bgprofil2.webp',
+        matchCardBg: setting.matchCardBg || '/stadium.webp',
+        themeMode,
         isCommunityEnabled: setting.isCommunityEnabled !== false,
         showHeroOverlay: Boolean(setting.showHeroOverlay),
         heroTagline: setting.heroTagline || 'SOCCER CLUB',
@@ -90,7 +97,7 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang="id" className={`${jakarta.variable} ${oswald.variable}`}>
+    <html lang="id" data-theme={themeMode} className={`${jakarta.variable} ${oswald.variable}`}>
       <head>
         <meta name="google-site-verification" content="vRkFi6sss2BFLqgmFsbyxGQuT3p4arjTZ631pixiFFQ" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />

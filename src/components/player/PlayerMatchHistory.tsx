@@ -184,8 +184,6 @@ export default function PlayerMatchHistory({
   const hasMore = visibleCount < filteredMatches.length;
   const remainingCount = filteredMatches.length - visibleCount;
 
-  const panelBg = { background: '#ffffff', border: '1px solid #e2e8f0' };
-
   return (
     <div>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3">
@@ -215,7 +213,7 @@ export default function PlayerMatchHistory({
         )}
       </div>
 
-      <div className="rounded-2xl overflow-hidden shadow-sm" style={panelBg}>
+      <div className="rounded-2xl overflow-hidden shadow-sm bg-white border border-slate-200">
         {/* Catatan jika pemain sudah masuk skuad klub namun belum pernah bermain di lapangan */}
         {!hasPlayedOnPitch && eligibleMatches.length > 0 && (
           <div className="px-4 py-3 bg-amber-50/90 border-b border-amber-200/80 flex items-start sm:items-center gap-2.5 text-amber-900">
@@ -241,12 +239,9 @@ export default function PlayerMatchHistory({
           <>
             {/* ── Table Header ── */}
             <div
-              className="grid px-3 sm:px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider items-center gap-2 sm:gap-3"
+              className="grid px-3 sm:px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider items-center gap-2 sm:gap-3 bg-slate-50 border-b border-slate-200 text-slate-500"
               style={{
                 gridTemplateColumns: '64px 1fr auto',
-                background: '#f8fafc',
-                borderBottom: '1px solid #e2e8f0',
-                color: '#64748b',
               }}
             >
               <span>Tanggal</span>
@@ -301,7 +296,6 @@ export default function PlayerMatchHistory({
 
                 const resultBg =
                   result === 'W' ? '#16a34a' : result === 'L' ? '#dc2626' : '#d97706';
-                const rowBorder = idx === 0 ? 'none' : '1px solid #f1f5f9';
 
                 /* Shared match team labels */
                 const TopTeam = match.isHome
@@ -534,13 +528,9 @@ export default function PlayerMatchHistory({
                   <React.Fragment key={match.id}>
                     {isNewCompGroup && (
                       <div
-                        className="px-4 py-2 flex items-center justify-between text-[11px] font-black uppercase tracking-wider"
-                        style={{
-                          background: '#f8fafc',
-                          borderTop: idx === 0 ? 'none' : '1px solid #e2e8f0',
-                          borderBottom: '1px solid #e2e8f0',
-                          color: '#0f172a',
-                        }}
+                        className={`px-4 py-2 flex items-center justify-between text-[11px] font-black uppercase tracking-wider bg-slate-50 border-b border-slate-200 text-slate-900 ${
+                          idx === 0 ? '' : 'border-t border-slate-200'
+                        }`}
                       >
                         <div className="flex items-center gap-1.5 sm:gap-2">
                           <Trophy className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-black shrink-0" strokeWidth={2.4} />
@@ -556,10 +546,11 @@ export default function PlayerMatchHistory({
 
                     <Link
                       href={`/matches/${match.id}`}
-                      className="grid px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-50 transition-colors items-center cursor-pointer gap-2 sm:gap-3"
+                      className={`grid px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-50 transition-colors items-center cursor-pointer gap-2 sm:gap-3 ${
+                        !isNewCompGroup && idx > 0 ? 'border-t border-slate-100' : ''
+                      }`}
                       style={{
                         gridTemplateColumns: '64px 1fr auto',
-                        borderTop: isNewCompGroup ? 'none' : rowBorder,
                       }}
                     >
                       {/* Date */}
@@ -670,10 +661,10 @@ export default function PlayerMatchHistory({
                       <div className="flex items-center justify-end gap-2 sm:gap-2.5 shrink-0 pl-1">
                         {match.homeScore !== null && match.awayScore !== null && match.homeScore !== undefined && match.awayScore !== undefined && (
                           <div className="flex flex-col text-right justify-center gap-0.5 font-mono font-black text-xs sm:text-sm leading-tight">
-                            <span style={{ color: match.isHome ? '#2563eb' : '#0f172a' }}>
+                            <span className={match.isHome ? 'text-blue-600' : 'text-slate-900'}>
                               {match.homeScore}
                             </span>
-                            <span style={{ color: match.isHome ? '#0f172a' : '#2563eb' }}>
+                            <span className={match.isHome ? 'text-slate-900' : 'text-blue-600'}>
                               {match.awayScore}
                             </span>
                           </div>

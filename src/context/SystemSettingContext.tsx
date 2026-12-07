@@ -11,6 +11,8 @@ export interface SystemSettingData {
   loginWallpaper: string;
   adminWallpaper: string;
   playerCardBg: string;
+  matchCardBg: string;
+  themeMode: 'light' | 'dark';
   hasCustomPin?: boolean;
   isCommunityEnabled: boolean;
   showHeroOverlay: boolean;
@@ -33,6 +35,8 @@ const defaultSettings: SystemSettingData = {
   loginWallpaper: '/NYCOMP.webp',
   adminWallpaper: '/stadium.webp',
   playerCardBg: '/bgprofil2.webp',
+  matchCardBg: '/stadium.webp',
+  themeMode: 'light',
   hasCustomPin: false,
   isCommunityEnabled: true,
   showHeroOverlay: false,
@@ -77,6 +81,8 @@ export function SystemSettingProvider({
           loginWallpaper: data.loginWallpaper || defaultSettings.loginWallpaper,
           adminWallpaper: data.adminWallpaper || defaultSettings.adminWallpaper,
           playerCardBg: data.playerCardBg || defaultSettings.playerCardBg,
+          matchCardBg: data.matchCardBg || defaultSettings.matchCardBg,
+          themeMode: data.themeMode === 'dark' ? 'dark' : 'light',
           hasCustomPin: Boolean(data.hasCustomPin),
           isCommunityEnabled: data.isCommunityEnabled !== false,
           showHeroOverlay: Boolean(data.showHeroOverlay),
@@ -105,9 +111,10 @@ export function SystemSettingProvider({
     };
   }, [fetchSettings]);
 
-  // Sync document title and favicon dynamically in the browser tab
+  // Sync document theme attribute, title, and favicon dynamically in the browser
   useEffect(() => {
     if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-theme', settings.themeMode === 'dark' ? 'dark' : 'light');
       const currentName = settings.teamName || 'Mars FC';
       document.title = `${currentName} - Website Komunitas Sepakbola`;
 

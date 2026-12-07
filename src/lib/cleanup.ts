@@ -110,6 +110,20 @@ export async function cleanupUnusedUploads(): Promise<{
       if (f.teamALogo) referenced.add(f.teamALogo.trim());
       if (f.teamBLogo) referenced.add(f.teamBLogo.trim());
     });
+
+    const sysSetting = await (prisma as any).systemSetting.findUnique({ where: { id: 'default' } }).catch(() => null);
+    if (sysSetting) {
+      [
+        sysSetting.teamLogo,
+        sysSetting.playerDefaultPhoto,
+        sysSetting.loginWallpaper,
+        sysSetting.adminWallpaper,
+        sysSetting.playerCardBg,
+        sysSetting.matchCardBg,
+      ].forEach((val) => {
+        if (typeof val === 'string' && val.trim()) referenced.add(val.trim());
+      });
+    }
   } catch (error) {
     console.error('Error fetching referenced images from DB:', error);
   }

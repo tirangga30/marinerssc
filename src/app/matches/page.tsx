@@ -73,10 +73,12 @@ function MatchCard({
   match,
   teamName = 'TEAM',
   teamLogo = '/defaultteam.webp',
+  matchCardBg = '/stadium.webp',
 }: {
   match: any;
   teamName?: string;
   teamLogo?: string;
+  matchCardBg?: string;
 }) {
   const status = getDynamicMatchStatus(match);
   const our = match.isHome ? (match.homeScore ?? 0) : (match.awayScore ?? 0);
@@ -97,7 +99,7 @@ function MatchCard({
       {/* Stadium Background */}
       <div
         className="absolute inset-0 bg-cover bg-center transition-transform duration-700 ease-out group-hover:scale-105 pointer-events-none"
-        style={{ backgroundImage: `url('/stadium.webp')` }}
+        style={{ backgroundImage: `url('${matchCardBg || '/stadium.webp'}')` }}
       />
       {/* Subtle light overlay to ensure flawless contrast */}
       <div className="absolute inset-0 bg-white/20 pointer-events-none" />
@@ -246,10 +248,12 @@ function MatchListGroupedByCompetition({
   matches,
   teamName,
   teamLogo,
+  matchCardBg,
 }: {
   matches: any[];
   teamName?: string;
   teamLogo?: string;
+  matchCardBg?: string;
 }) {
   if (matches.length === 0) {
     return <p className="text-center text-slate-500 text-xs py-8">Tidak ada pertandingan.</p>;
@@ -281,7 +285,7 @@ function MatchListGroupedByCompetition({
               </ScrollReveal>
             )}
             <ScrollReveal delay={idx < 3 ? idx * 60 : 0}>
-              <MatchCard match={m} teamName={teamName} teamLogo={teamLogo} />
+              <MatchCard match={m} teamName={teamName} teamLogo={teamLogo} matchCardBg={matchCardBg} />
             </ScrollReveal>
           </React.Fragment>
         );
@@ -302,6 +306,7 @@ export default async function MatchesPage({
   const { seasons, allMatchesRaw: allRaw, systemSetting } = await getCachedMatchesData();
   const displayTeamName = systemSetting?.teamName || 'TEAM';
   const displayTeamLogo = systemSetting?.teamLogo || '/defaultteam.webp';
+  const displayMatchCardBg = systemSetting?.matchCardBg || '/stadium.webp';
 
   const defaultSeason = seasons.find((s) => Boolean(s.isCurrent))?.name || (seasons.length > 0 ? seasons[0].name : '');
   const filter = params.filter || 'all';
@@ -391,7 +396,7 @@ export default async function MatchesPage({
                   <span className="text-[10px] font-bold text-slate-500">({upcomingMatches.length})</span>
                 </div>
               </ScrollReveal>
-              <MatchListGroupedByCompetition matches={upcomingMatches} teamName={displayTeamName} teamLogo={displayTeamLogo} />
+              <MatchListGroupedByCompetition matches={upcomingMatches} teamName={displayTeamName} teamLogo={displayTeamLogo} matchCardBg={displayMatchCardBg} />
             </div>
           )}
 
@@ -407,13 +412,13 @@ export default async function MatchesPage({
                   <span className="text-[10px] font-bold text-slate-500">({finishedMatches.length})</span>
                 </div>
               </ScrollReveal>
-              <MatchListGroupedByCompetition matches={finishedMatches} teamName={displayTeamName} teamLogo={displayTeamLogo} />
+              <MatchListGroupedByCompetition matches={finishedMatches} teamName={displayTeamName} teamLogo={displayTeamLogo} matchCardBg={displayMatchCardBg} />
             </div>
           )}
         </div>
       ) : (
         <div>
-          <MatchListGroupedByCompetition matches={filteredMatches} teamName={displayTeamName} teamLogo={displayTeamLogo} />
+          <MatchListGroupedByCompetition matches={filteredMatches} teamName={displayTeamName} teamLogo={displayTeamLogo} matchCardBg={displayMatchCardBg} />
         </div>
       )}
     </div>

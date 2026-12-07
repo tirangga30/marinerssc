@@ -27,6 +27,8 @@ export async function GET() {
       loginWallpaper: setting?.loginWallpaper || '/NYCOMP.webp',
       adminWallpaper: setting?.adminWallpaper || '/stadium.webp',
       playerCardBg: setting?.playerCardBg || '/bgprofil2.webp',
+      matchCardBg: setting?.matchCardBg || '/stadium.webp',
+      themeMode: setting?.themeMode === 'dark' ? 'dark' : 'light',
       hasCustomPin: setting ? setting.securityPin !== '1234' : false,
       isCommunityEnabled: setting ? setting.isCommunityEnabled !== false : true,
       showHeroOverlay: setting ? Boolean(setting.showHeroOverlay) : false,
@@ -51,6 +53,8 @@ export async function GET() {
       loginWallpaper: '/NYCOMP.webp',
       adminWallpaper: '/stadium.webp',
       playerCardBg: '/bgprofil2.webp',
+      matchCardBg: '/stadium.webp',
+      themeMode: 'light',
       hasCustomPin: false,
       isCommunityEnabled: true,
       showHeroOverlay: false,
@@ -85,7 +89,7 @@ export async function PUT(req: Request) {
     const body = await req.json();
     const {
       teamName, teamLogo, clubType, clubBio, playerDefaultPhoto, loginWallpaper, adminWallpaper,
-      playerCardBg, isCommunityEnabled, showHeroOverlay,
+      playerCardBg, matchCardBg, themeMode, isCommunityEnabled, showHeroOverlay,
       heroTagline, heroSubtitle, heroCtaText,
       whatsappMode, whatsappToken,
       whatsappBirthdayEnabled, whatsappBirthdayGroupId, whatsappBirthdayGroupName,
@@ -134,6 +138,14 @@ export async function PUT(req: Request) {
 
     if (playerCardBg !== undefined && typeof playerCardBg === 'string') {
       updateData.playerCardBg = playerCardBg.trim() || '/bgprofil2.webp';
+    }
+
+    if (matchCardBg !== undefined && typeof matchCardBg === 'string') {
+      updateData.matchCardBg = matchCardBg.trim() || '/stadium.webp';
+    }
+
+    if (themeMode !== undefined && typeof themeMode === 'string') {
+      updateData.themeMode = themeMode.trim().toLowerCase() === 'dark' ? 'dark' : 'light';
     }
 
     if (teamName !== undefined && typeof teamName === 'string') {
@@ -230,6 +242,8 @@ export async function PUT(req: Request) {
         loginWallpaper: updateData.loginWallpaper || '/NYCOMP.webp',
         adminWallpaper: updateData.adminWallpaper || '/stadium.webp',
         playerCardBg: updateData.playerCardBg || '/bgprofil2.webp',
+        matchCardBg: updateData.matchCardBg || '/stadium.webp',
+        themeMode: updateData.themeMode || 'light',
         securityPin: updateData.securityPin || '1234',
         isCommunityEnabled: updateData.isCommunityEnabled !== undefined ? updateData.isCommunityEnabled : true,
         showHeroOverlay: updateData.showHeroOverlay !== undefined ? updateData.showHeroOverlay : false,
@@ -263,6 +277,8 @@ export async function PUT(req: Request) {
         loginWallpaper: updated.loginWallpaper,
         adminWallpaper: updated.adminWallpaper,
         playerCardBg: updated.playerCardBg,
+        matchCardBg: updated.matchCardBg || '/stadium.webp',
+        themeMode: updated.themeMode === 'dark' ? 'dark' : 'light',
         showHeroOverlay: updated.showHeroOverlay,
         heroTagline: updated.heroTagline,
         heroSubtitle: updated.heroSubtitle,

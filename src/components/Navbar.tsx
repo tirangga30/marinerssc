@@ -222,7 +222,7 @@ export default function Navbar() {
   // PUBLIC NAVBAR VIEW (SEPERTI FOOTER DENGAN BATAS BAWAH LURUS)
   // ═════════════════════════════════════════════════════════════
   return (
-    <header className="sticky top-0 z-50 bg-gradient-to-r from-[#004bb8] via-[#003893] to-[#002d73] text-white border-b border-blue-900/50 shadow-md relative overflow-hidden">
+    <header className="public-navbar-header sticky top-0 z-50 bg-gradient-to-r from-[#004bb8] via-[#003893] to-[#002d73] text-white border-b border-blue-900/50 shadow-md relative overflow-hidden">
       {/* Decorative Wave Accent (Terkunci di dalam navbar, batas bawah tetap 100% lurus) */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden select-none opacity-20">
         <svg
@@ -341,7 +341,7 @@ export default function Navbar() {
 
       {/* Mobile Nav Menu Dropdown */}
       {mobileMenuOpen && (
-        <div className="relative z-20 md:hidden bg-[#06152d] border-b border-blue-950/80 shadow-2xl animate-fadeIn overflow-hidden">
+        <div className="public-mobile-menu relative z-20 md:hidden bg-[#06152d] border-b border-blue-950/80 shadow-2xl animate-fadeIn overflow-hidden">
           {/* Links list in full-bleed rows without icons */}
           <div className="flex flex-col">
             {activeNavLinks.map((link) => {

@@ -8,7 +8,7 @@ import {
   Users, Image as ImageIcon, Sparkles, Check, AlertCircle,
   Eye, EyeOff, UserPlus, Trash2, Edit3, RefreshCw,
   QrCode, Smartphone, Radio, ExternalLink, XCircle,
-  Cake, Send, Clock
+  Cake, Send, Clock, Sun, Moon
 } from 'lucide-react';
 
 export default function TeamManagementPage() {
@@ -36,6 +36,8 @@ export default function TeamManagementPage() {
   const [loginWallpaper, setLoginWallpaper] = useState('/NYCOMP.webp');
   const [adminWallpaper, setAdminWallpaper] = useState('/stadium.webp');
   const [playerCardBg, setPlayerCardBg] = useState('/bgprofil2.webp');
+  const [matchCardBg, setMatchCardBg] = useState('/stadium.webp');
+  const [themeMode, setThemeMode] = useState<'light' | 'dark'>('light');
   const [isCommunityEnabled, setIsCommunityEnabled] = useState(true);
   const [savingSettings, setSavingSettings] = useState(false);
 
@@ -125,6 +127,8 @@ export default function TeamManagementPage() {
           if (data.loginWallpaper) setLoginWallpaper(data.loginWallpaper);
           if (data.adminWallpaper) setAdminWallpaper(data.adminWallpaper);
           if (data.playerCardBg) setPlayerCardBg(data.playerCardBg);
+          if (data.matchCardBg) setMatchCardBg(data.matchCardBg);
+          if (data.themeMode) setThemeMode(data.themeMode === 'dark' ? 'dark' : 'light');
           if (data.isCommunityEnabled !== undefined) setIsCommunityEnabled(Boolean(data.isCommunityEnabled));
           if (data.whatsappMode) setWhatsappMode(data.whatsappMode === 'scan' ? 'scan' : 'disabled');
           if (data.whatsappToken) setWhatsappToken(data.whatsappToken);
@@ -401,6 +405,8 @@ export default function TeamManagementPage() {
           loginWallpaper,
           adminWallpaper,
           playerCardBg,
+          matchCardBg,
+          themeMode,
           isCommunityEnabled,
         }),
       });
@@ -973,6 +979,108 @@ export default function TeamManagementPage() {
          ══════════════════════════════════════════════════════════ */}
       {activeTab === 'wallpapers' && (
         <div className="bg-white p-5 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm space-y-6">
+          {/* ── PENGATURAN TEMA WEBSITE (MODE TERANG / MODE GELAP) ── */}
+          <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm sm:text-base font-black uppercase text-slate-900 flex items-center gap-2">
+                  {themeMode === 'dark' ? (
+                    <Moon className="w-4 h-4 text-blue-600" />
+                  ) : (
+                    <Sun className="w-4 h-4 text-amber-500" />
+                  )}
+                  Tema Tampilan Website
+                </h2>
+                <p className="text-[11px] sm:text-xs text-slate-600 mt-0.5">
+                  Pilih tema global untuk website tim ini. Pengaturan ini tidak mengubah data maupun tema tim lain.
+                </p>
+              </div>
+              <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 self-start sm:self-auto">
+                Aktif: {themeMode === 'dark' ? 'Mode Gelap' : 'Mode Terang'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              {/* Option 1: Light Mode (Default) */}
+              <button
+                type="button"
+                onClick={() => setThemeMode('light')}
+                className={`text-left p-3.5 rounded-2xl border-2 transition-all cursor-pointer flex items-center gap-3.5 ${
+                  themeMode === 'light'
+                    ? 'border-blue-600 ring-2 ring-blue-500/20 shadow-md bg-white'
+                    : 'border-slate-200 hover:border-slate-300 bg-white/80'
+                }`}
+              >
+                {/* Fixed light miniature preview */}
+                <div
+                  className="w-16 h-12 rounded-xl border shrink-0 p-1.5 flex flex-col justify-between shadow-xs"
+                  style={{ backgroundColor: '#f8fafc', borderColor: '#cbd5e1' }}
+                >
+                  <div className="h-2 w-full rounded-sm" style={{ backgroundColor: '#004bb8' }} />
+                  <div className="flex gap-1">
+                    <div className="h-5 flex-1 rounded-sm border" style={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0' }} />
+                    <div className="h-5 w-4 rounded-sm" style={{ backgroundColor: '#dbeafe' }} />
+                  </div>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs sm:text-sm font-black uppercase text-slate-900 flex items-center gap-1.5">
+                      <Sun className="w-3.5 h-3.5 text-amber-500" />
+                      Mode Terang
+                    </span>
+                    {themeMode === 'light' && (
+                      <span className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0">
+                        <Check className="w-3 h-3 stroke-[3]" />
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                    Tema bawaan cerah &amp; bersih (default).
+                  </p>
+                </div>
+              </button>
+
+              {/* Option 2: Dark Mode */}
+              <button
+                type="button"
+                onClick={() => setThemeMode('dark')}
+                className={`text-left p-3.5 rounded-2xl border-2 transition-all cursor-pointer flex items-center gap-3.5 ${
+                  themeMode === 'dark'
+                    ? 'border-blue-500 ring-2 ring-blue-500/25 shadow-md bg-white'
+                    : 'border-slate-200 hover:border-slate-300 bg-white/80'
+                }`}
+              >
+                {/* Fixed dark miniature preview */}
+                <div
+                  className="w-16 h-12 rounded-xl border shrink-0 p-1.5 flex flex-col justify-between shadow-xs"
+                  style={{ backgroundColor: '#060b14', borderColor: '#334155' }}
+                >
+                  <div className="h-2 w-full rounded-sm" style={{ backgroundColor: '#003893' }} />
+                  <div className="flex gap-1">
+                    <div className="h-5 flex-1 rounded-sm border" style={{ backgroundColor: '#0f172a', borderColor: '#1e293b' }} />
+                    <div className="h-5 w-4 rounded-sm" style={{ backgroundColor: '#1e3a8a' }} />
+                  </div>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs sm:text-sm font-black uppercase text-slate-900 flex items-center gap-1.5">
+                      <Moon className="w-3.5 h-3.5 text-sky-500" />
+                      Mode Gelap
+                    </span>
+                    {themeMode === 'dark' && (
+                      <span className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0">
+                        <Check className="w-3 h-3 stroke-[3]" />
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                    Tema gelap elegan bernuansa midnight navy.
+                  </p>
+                </div>
+              </button>
+            </div>
+          </div>
+
           <div className="border-b border-slate-100 pb-4">
             <h2 className="text-base sm:text-lg font-black uppercase text-slate-900 flex items-center gap-2">
               <ImageIcon className="w-5 h-5 text-blue-600" />
@@ -1143,6 +1251,67 @@ export default function TeamManagementPage() {
               </div>
             </div>
 
+            {/* 4. Latar Kartu Pertandingan (Match Card Background) */}
+            <div className="md:col-span-2 p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-wider text-blue-700 block">
+                    Latar Kartu Pertandingan (Match Card Background)
+                  </span>
+                  <span className="text-[11px] text-slate-500">
+                    Gambar latar ini digunakan pada kartu pertandingan di halaman utama, halaman jadwal/riwayat, dan header detail pertandingan.
+                  </span>
+                </div>
+                <span className="text-[10px] text-blue-700 font-bold self-start sm:self-auto">Template Sistem</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+                {/* Preview Box */}
+                <div className="sm:col-span-5 relative aspect-[16/9] rounded-xl overflow-hidden border border-slate-200 group shadow-sm bg-slate-100">
+                  <img
+                    src={matchCardBg || '/stadium.webp'}
+                    alt="Match Card Background Preview"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent flex items-end p-3">
+                    <span className="px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[9px] font-bold uppercase tracking-wider">
+                      Pratinjau Kartu Laga
+                    </span>
+                  </div>
+                </div>
+
+                {/* Upload & Reset Controls */}
+                <div className="sm:col-span-7 space-y-2.5">
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Unggah gambar latar khusus (misal stadion terang untuk Mode Terang atau stadion gelap untuk Mode Gelap) agar kartu pertandingan tampil kontras dan sesuai tema klub Anda.
+                  </p>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <label className="py-2.5 px-4 rounded-xl blue-gradient-bg text-white text-xs font-bold uppercase tracking-wider cursor-pointer hover:shadow-lg transition-all flex items-center justify-center gap-2 shadow-sm">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>Ganti Latar Kartu Laga</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) handleFileUpload(file, 'wallpapers', (url) => setMatchCardBg(url));
+                        }}
+                      />
+                    </label>
+
+                    <button
+                      type="button"
+                      onClick={() => setMatchCardBg('/stadium.webp')}
+                      className="py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold uppercase transition-all cursor-pointer flex items-center gap-1.5 shadow-xs"
+                    >
+                      <span>Jadikan Template Sistem</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
           </div>
 
           {/* Action Save */}
@@ -1153,7 +1322,7 @@ export default function TeamManagementPage() {
               className="px-6 py-3 rounded-xl blue-gradient-bg text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-blue-500/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
-              {savingSettings ? 'Menyimpan...' : 'Simpan Wallpaper'}
+              {savingSettings ? 'Menyimpan...' : 'Simpan Tema & Wallpaper'}
             </button>
           </div>
         </div>
