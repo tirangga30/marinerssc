@@ -432,7 +432,7 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
           });
 
           const seasonAssistedCountEvents = (player.assistedEvents || []).filter((e: any) => {
-            if (e.type === 'sub') return false;
+            if (e.type === 'sub' || e.type === 'gk_sub' || e.type === 'opponent_goal') return false;
             if (e.match?.status && e.match.status !== 'finished') return false;
             if (e.match?.seasonName && e.match.seasonName !== selectedSeason) return false;
             return true;
@@ -1284,8 +1284,8 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                         <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
                           <span
                             style={rankBadgeStyle}
-                            className={`w-7 h-7 rounded-lg font-mono text-xs font-black flex items-center justify-center shrink-0 ${
-                              rank > 2 ? 'bg-slate-200/80 text-slate-600' : ''
+                            className={`w-7 h-7 rounded-full font-mono text-xs font-black flex items-center justify-center shrink-0 ${
+                              rank > 2 ? 'bg-transparent text-slate-500' : ''
                             }`}
                           >
                             {rank + 1}

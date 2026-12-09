@@ -73,15 +73,17 @@ const PITCH_POSITIONS = [
 const isMatchTimeEvent = (type: string) => ['kickoff_2', 'halftime', 'fulltime'].includes(type);
 
 const EVENT_TYPES = [
-  { value: 'goal',        label: 'Gol',                 color: '#22c55e' },
-  { value: 'yellow_card', label: 'Kartu Kuning',        color: '#eab308' },
-  { value: 'red_card',    label: 'Kartu Merah',         color: '#ef4444' },
-  { value: 'sub',         label: 'Pergantian',          color: '#38bdf8' },
-  { value: 'own_goal',    label: 'Gol Bunuh Diri',      color: '#f97316' },
-  { value: 'penalty',     label: 'Penalti',             color: '#a855f7' },
-  { value: 'halftime',    label: 'Halftime',            color: '#38bdf8' },
-  { value: 'kickoff_2',   label: 'Kickoff Babak 2',     color: '#06b6d4' },
-  { value: 'fulltime',    label: 'Fulltime',            color: '#38bdf8' },
+  { value: 'goal',          label: 'Gol',                 color: '#22c55e' },
+  { value: 'opponent_goal', label: 'Gol Lawan',           color: '#ef4444' },
+  { value: 'yellow_card',   label: 'Kartu Kuning',        color: '#eab308' },
+  { value: 'red_card',      label: 'Kartu Merah',         color: '#ef4444' },
+  { value: 'sub',           label: 'Pergantian',          color: '#38bdf8' },
+  { value: 'gk_sub',        label: 'Ganti Kiper',         color: '#14b8a6' },
+  { value: 'own_goal',      label: 'Gol Bunuh Diri',      color: '#f97316' },
+  { value: 'penalty',       label: 'Penalti',             color: '#a855f7' },
+  { value: 'halftime',      label: 'Halftime',            color: '#38bdf8' },
+  { value: 'kickoff_2',     label: 'Kickoff Babak 2',     color: '#06b6d4' },
+  { value: 'fulltime',      label: 'Fulltime',            color: '#38bdf8' },
 ];
 
 const EventIcon = ({ type }: { type: string }) => {
@@ -90,6 +92,9 @@ const EventIcon = ({ type }: { type: string }) => {
   }
   if (type === 'goal') {
     return <i className="fa-regular fa-futbol text-amber-400 shrink-0 inline-block align-middle" />;
+  }
+  if (type === 'opponent_goal') {
+    return <i className="fa-regular fa-futbol text-rose-500 shrink-0 inline-block align-middle" />;
   }
   if (type === 'own_goal') {
     return <i className="fa-regular fa-futbol text-red-500 shrink-0 inline-block align-middle" />;
@@ -106,6 +111,9 @@ const EventIcon = ({ type }: { type: string }) => {
   }
   if (type === 'sub') {
     return <i className="fa-solid fa-right-left text-sky-400 shrink-0 inline-block align-middle" />;
+  }
+  if (type === 'gk_sub') {
+    return <img src="/gk_gloves.png" alt="Kiper" className="w-3.5 h-3.5 object-contain shrink-0 inline-block align-middle" />;
   }
   if (type === 'yellow_card') {
     return <span className="w-2.5 h-3.5 bg-amber-400 rounded-[1px] inline-block shrink-0 align-middle shadow-xs border border-amber-300/40" title="Kartu Kuning" />;
@@ -662,13 +670,21 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
 
   const addEvent = () => {
     const isTimeEv = isMatchTimeEvent(newEvent.type);
-    if (!isTimeEv && !newEvent.playerId) {
+    const isOpponentGoal = newEvent.type === 'opponent_goal';
+    if (!isTimeEv && !isOpponentGoal && !newEvent.playerId) {
       alert('Pilih pemain untuk event ini');
       return;
     }
 
+    if (newEvent.type === 'gk_sub' && !newEvent.assistPlayerId) {
+      alert('Pilih kiper yang digantikan untuk event pergantian kiper');
+      return;
+    }
+
     let targetPlayerId = newEvent.playerId;
-    if (!targetPlayerId && isTimeEv) {
+    if (isOpponentGoal) {
+      targetPlayerId = 'unknown-player';
+    } else if (!targetPlayerId && isTimeEv) {
       targetPlayerId = players[0]?.id || '';
     }
 
@@ -694,7 +710,12 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
       }
     }
 
-    if (newEvent.type === 'goal' || newEvent.type === 'penalty' || newEvent.type === 'own_goal') {
+    if (
+      newEvent.type === 'goal' ||
+      newEvent.type === 'penalty' ||
+      newEvent.type === 'own_goal' ||
+      newEvent.type === 'opponent_goal'
+    ) {
       const isHome = matchData?.isHome;
       const teamScoreStr = isHome ? matchDetails.homeScore : matchDetails.awayScore;
       const opponentScoreStr = isHome ? matchDetails.awayScore : matchDetails.homeScore;
@@ -709,10 +730,12 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
         }
       }
 
-      if (newEvent.type === 'own_goal') {
-        const currentOwnGoals = eventsList.filter(e => e.type === 'own_goal').length;
-        if (currentOwnGoals >= opponentScore) {
-          alert('Gagal! Jumlah gol bunuh diri melebihi skor lawan yang diinputkan.');
+      if (newEvent.type === 'own_goal' || newEvent.type === 'opponent_goal') {
+        const currentOpponentGoals = eventsList.filter(
+          e => e.type === 'own_goal' || e.type === 'opponent_goal'
+        ).length;
+        if (currentOpponentGoals >= opponentScore) {
+          alert('Gagal! Jumlah gol lawan melebihi skor lawan yang diinputkan.');
           return;
         }
       }
@@ -722,14 +745,17 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
       setMatchDetails((prev) => ({ ...prev, status: 'finished' }));
     }
 
+    const keepAssist = finalType === 'goal' || finalType === 'sub' || finalType === 'gk_sub';
+    const keepDescription = finalType !== 'sub' && finalType !== 'gk_sub' && finalType !== 'opponent_goal';
+
     setEventsList((prev) => [
       ...prev,
       {
         playerId: targetPlayerId,
-        assistPlayerId: newEvent.assistPlayerId || undefined,
+        assistPlayerId: keepAssist ? (newEvent.assistPlayerId || undefined) : undefined,
         type: finalType,
         minute: parseInt(newEvent.minute) || 0,
-        description: newEvent.description,
+        description: keepDescription ? newEvent.description : '',
         createdAt: new Date(),
       },
     ]);
@@ -1759,17 +1785,21 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
                 </div>
 
                 {/* Player selectors */}
-                {!isMatchTimeEvent(newEvent.type) && (
+                {!isMatchTimeEvent(newEvent.type) && newEvent.type !== 'opponent_goal' && (
                   <div>
                     <label className="text-[9px] font-bold text-slate-700 uppercase block mb-1">
-                      {newEvent.type === 'own_goal' ? 'Pemain yang Melakukan Gol Bunuh Diri *' : 'Pemain Utama *'}
+                      {newEvent.type === 'own_goal'
+                        ? 'Pemain yang Melakukan Gol Bunuh Diri *'
+                        : newEvent.type === 'gk_sub'
+                          ? 'Kiper Baru (Masuk Gawang) *'
+                          : 'Pemain Utama *'}
                     </label>
                     <select
                       value={newEvent.playerId}
                       onChange={(e) => setNewEvent({ ...newEvent, playerId: e.target.value })}
                       className="w-full p-2 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:border-blue-500 outline-none"
                     >
-                      <option value="">-- Pilih Pemain --</option>
+                      <option value="">{newEvent.type === 'gk_sub' ? '-- Pilih Kiper Baru --' : '-- Pilih Pemain --'}</option>
                       {(newEvent.type === 'goal' || newEvent.type === 'penalty' || newEvent.type === 'own_goal') && (
                         <option value="unknown-player">Tidak Diketahui</option>
                       )}
@@ -1797,15 +1827,17 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
                   </div>
                 )}
 
-                {newEvent.type === 'sub' && (
+                {(newEvent.type === 'sub' || newEvent.type === 'gk_sub') && (
                   <div>
-                    <label className="text-[9px] font-bold text-slate-700 uppercase block mb-1">Pemain yang Digantikan *</label>
+                    <label className="text-[9px] font-bold text-slate-700 uppercase block mb-1">
+                      {newEvent.type === 'gk_sub' ? 'Kiper Sebelumnya (Digantikan) *' : 'Pemain yang Digantikan *'}
+                    </label>
                     <select
                       value={newEvent.assistPlayerId}
                       onChange={(e) => setNewEvent({ ...newEvent, assistPlayerId: e.target.value })}
                       className="w-full p-2 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:border-blue-500 outline-none"
                     >
-                      <option value="">-- Pilih Pemain Keluar --</option>
+                      <option value="">{newEvent.type === 'gk_sub' ? '-- Pilih Kiper Keluar --' : '-- Pilih Pemain Keluar --'}</option>
                       {matchPlayers.filter(p => p.id !== newEvent.playerId).map((p) => (
                         <option key={p.id} value={p.id}>{p.number}. {p.name}</option>
                       ))}
@@ -1814,7 +1846,7 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
                 )}
 
                 <div className="grid grid-cols-3 gap-2">
-                  <div>
+                  <div className={newEvent.type === 'opponent_goal' || newEvent.type === 'sub' || newEvent.type === 'gk_sub' ? 'col-span-3' : ''}>
                     <label className="text-[9px] font-bold text-slate-700 uppercase block mb-1">Menit</label>
                     <input
                       type="number" min="1" max="999" value={newEvent.minute}
@@ -1822,7 +1854,7 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
                       className="w-full p-2 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:border-blue-500 outline-none text-center font-mono font-bold"
                     />
                   </div>
-                  {newEvent.type !== 'sub' && (
+                  {newEvent.type !== 'sub' && newEvent.type !== 'gk_sub' && newEvent.type !== 'opponent_goal' && (
                     <div className="col-span-2">
                       <label className="text-[9px] font-bold text-slate-700 uppercase block mb-1">Deskripsi</label>
                       <input
@@ -1881,7 +1913,7 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <EventIcon type={ev.type} />
-                            {!isMatchTimeEvent(ev.type) && (
+                            {!isMatchTimeEvent(ev.type) && ev.type !== 'opponent_goal' && (
                               <span className="text-xs font-black text-slate-900 uppercase">{playerObj?.name || '—'}</span>
                             )}
                             <span className="text-[8px] px-1.5 py-0.5 rounded font-bold uppercase"
@@ -1889,14 +1921,16 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
                               {evType?.label || ev.type}
                             </span>
                           </div>
-                          {ev.type === 'sub' && assistObj && (
+                          {(ev.type === 'sub' || ev.type === 'gk_sub') && assistObj && (
                             <p className="text-[9px] text-slate-600 mt-0.5 flex items-center gap-1">
                               <span className="text-emerald-700 font-bold">{getPlayerById(ev.playerId)?.name}</span>
                               <i className="fa-solid fa-right-left text-blue-600 text-[8px]" />
                               <span className="text-rose-700 font-bold">{assistObj.name}</span>
                             </p>
                           )}
-                          {ev.type !== 'sub' && assistObj && <p className="text-[9px] text-slate-600 mt-0.5">Assist: {assistObj.name}</p>}
+                          {ev.type !== 'sub' && ev.type !== 'gk_sub' && ev.type !== 'opponent_goal' && assistObj && (
+                            <p className="text-[9px] text-slate-600 mt-0.5">Assist: {assistObj.name}</p>
+                          )}
                           {ev.description && <p className="text-[9px] text-slate-500 italic truncate">{ev.description}</p>}
                         </div>
                         <button

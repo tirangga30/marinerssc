@@ -413,7 +413,7 @@ export default function TacticalPitch({
           >
             Formasi
           </span>
-          <span className="text-xs sm:text-sm font-black font-mono text-blue-600 px-3 py-1 rounded-full bg-white border border-slate-200 shadow-xs select-none">
+          <span className="text-xs sm:text-sm font-black font-mono text-blue-600 select-none">
             {currentFormation || 'Belum Tersedia'}
           </span>
         </div>
@@ -424,7 +424,7 @@ export default function TacticalPitch({
             type="button"
             onClick={handleShareLineupImage}
             disabled={sharingImage}
-            className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-600 border border-slate-200 shadow-xs transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 p-1 text-xs font-bold bg-transparent border-0 shadow-none text-slate-700 hover:text-blue-600 transition-colors cursor-pointer"
             title="Bagikan Gambar Line Up Langsung"
           >
             {sharingImage ? (
@@ -459,8 +459,16 @@ export default function TacticalPitch({
           } else {
             coords = positionCoordinates[lineup.pitchPosition] || { top: 50, left: 50 };
           }
-          const rawEvts = events.filter((e) => e.playerId === lineup.player.id);
-          const assistEvts = events.filter((e) => e.assistPlayerId === lineup.player.id && e.type !== 'sub');
+          const rawEvts = events.filter(
+            (e) => e.playerId === lineup.player.id && e.type !== 'gk_sub' && e.type !== 'opponent_goal'
+          );
+          const assistEvts = events.filter(
+            (e) =>
+              e.assistPlayerId === lineup.player.id &&
+              e.type !== 'sub' &&
+              e.type !== 'gk_sub' &&
+              e.type !== 'opponent_goal'
+          );
 
           const chronEvents = (events || [])
             .filter((e) => {

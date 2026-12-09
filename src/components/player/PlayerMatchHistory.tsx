@@ -246,7 +246,11 @@ export default function PlayerMatchHistory({
 
                 const evts = (player.events || []).filter((e: any) => e.matchId === match.id);
                 const assistEvts = (player.assistedEvents || []).filter(
-                  (e: any) => e.matchId === match.id && e.type !== 'sub'
+                  (e: any) =>
+                    e.matchId === match.id &&
+                    e.type !== 'sub' &&
+                    e.type !== 'gk_sub' &&
+                    e.type !== 'opponent_goal'
                 );
 
                 const ownGoals = evts.filter((e: any) => e.type === 'own_goal').length;

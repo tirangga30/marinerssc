@@ -277,15 +277,17 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
       subbedInCount[id] = (subbedInCount[id] || 0) + 1;
     });
 
-  const pitchEvents = match.events.map((e) => ({
-    id: e.id,
-    playerId: e.player?.id || '',
-    type: e.type,
-    assistPlayerId: e.assistPlayer?.id || undefined,
-    minute: e.minute,
-    player: e.player,
-    assistPlayer: e.assistPlayer,
-  }));
+  const pitchEvents = match.events
+    .filter((e) => e.type !== 'gk_sub' && e.type !== 'opponent_goal')
+    .map((e) => ({
+      id: e.id,
+      playerId: e.player?.id || '',
+      type: e.type,
+      assistPlayerId: e.assistPlayer?.id || undefined,
+      minute: e.minute,
+      player: e.player,
+      assistPlayer: e.assistPlayer,
+    }));
 
   const dur = match.duration || 60;
   const htMinute = Math.floor(dur / 2);
@@ -536,112 +538,199 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
                 </p>
               </div>
             ) : (
-              <div className="relative pl-5 sm:pl-7 border-l border-slate-200 space-y-4 max-w-3xl mx-auto">
-                {displayTimelineEvents.map((event) => (
-                  <div key={event.id} className="relative group">
-                    {/* Minute Badge */}
-                    <div className="absolute -left-[31px] sm:-left-[39px] top-0 w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white border border-slate-200 text-slate-700 text-[9px] sm:text-[10px] font-mono font-bold flex items-center justify-center shadow-xs">
-                      {event.minute}'
-                    </div>
-
-                    <div className="bg-slate-50 p-3 sm:p-4 rounded-xl border border-slate-200 space-y-1 hover:border-slate-300 transition-colors">
-                      <div className="flex items-center justify-between text-[10px] sm:text-xs font-bold">
-                        <span className="uppercase text-slate-500 flex items-center gap-1.5">
-                          {event.type === 'goal' && (
-                            <>
-                              <BallIcon size={14} /> GOL!
-                            </>
-                          )}
-                          {event.type === 'own_goal' && (
-                            <>
-                              <i className="fa-regular fa-futbol text-red-500 text-sm shrink-0" /> GOL BUNUH DIRI!
-                            </>
-                          )}
-                          {event.type === 'penalty' && (
-                            <>
-                              <span className="relative inline-flex items-center shrink-0 mr-1">
-                                <i className="fa-regular fa-futbol text-amber-500 text-xs" />
-                                <span className="absolute -top-1.5 -right-2 w-3 h-3 rounded-full bg-amber-400 text-slate-950 font-black text-[7px] flex items-center justify-center leading-none shadow-xs">
-                                  P
-                                </span>
-                              </span> GOL PENALTI!
-                            </>
-                          )}
-                          {event.type === 'yellow_card' && (
-                            <>
-                              <span className="w-2.5 h-3.5 bg-amber-400 rounded-[1px] inline-block shrink-0 shadow-xs border border-amber-300/40" /> Kartu Kuning
-                            </>
-                          )}
-                          {event.type === 'second_yellow' && (
-                            <>
-                              <span className="relative inline-flex items-center shrink-0 align-middle ml-1 mr-1.5" title="Kartu Kuning 2x (Kartu Merah)">
-                                <span className="w-2.5 h-3.5 bg-amber-500 rounded-[1px] border border-amber-600/50 shadow-xs" style={{ transform: 'translate(-2px, -1px)' }} />
-                                <span className="w-2.5 h-3.5 bg-red-600 rounded-[1px] border border-red-400/40 shadow-xs absolute top-0 left-0" />
-                              </span> Kartu Kuning 2x (Merah)
-                            </>
-                          )}
-                          {event.type === 'red_card' && (
-                            <>
-                              <span className="w-2.5 h-3.5 bg-red-600 rounded-[1px] inline-block shrink-0 shadow-xs border border-red-400/40" /> Kartu Merah
-                            </>
-                          )}
-                          {event.type === 'sub' && (
-                            <>
-                              <i className="fa-solid fa-right-left text-blue-600 shrink-0" /> Pergantian Pemain
-                            </>
-                          )}
-                          {event.type === 'kickoff_1' && (
-                            <span className="text-blue-600 flex items-center gap-1"><Play className="w-3 h-3 fill-blue-600" /> KICKOFF BABAK 1</span>
-                          )}
-                          {event.type === 'kickoff_2' && (
-                            <span className="text-blue-600 flex items-center gap-1"><Play className="w-3 h-3 fill-blue-600" /> KICKOFF BABAK 2</span>
-                          )}
-                          {event.type === 'halftime' && (
-                            <span className="text-blue-600 font-bold">HALF-TIME</span>
-                          )}
-                          {event.type === 'fulltime' && (
-                            <span className="text-blue-600 font-bold">FULL-TIME</span>
-                          )}
-                        </span>
-                      </div>
-
-                      {event.isSystem || ['kickoff_1', 'kickoff_2', 'halftime', 'fulltime'].includes(event.type) ? (
-                        <div className="text-xs sm:text-sm font-bold text-slate-900">
-                          {event.type === 'kickoff_1' && 'Kickoff Babak Pertama'}
-                          {event.type === 'kickoff_2' && 'Kickoff Babak Kedua'}
-                          {event.type === 'halftime' && 'Babak Pertama Berakhir'}
-                          {event.type === 'fulltime' && 'Pertandingan Selesai'}
-                        </div>
-                      ) : event.type === 'sub' ? (
-                        <div className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5 flex-wrap">
-                          <span className="text-emerald-600 font-bold">{event.player?.name}</span>
-                          <i className="fa-solid fa-right-left text-blue-600 text-[10px]" />
-                          {event.assistPlayer ? (
-                            <span className="text-rose-600 font-bold">{event.assistPlayer.name}</span>
-                          ) : null}
-                        </div>
-                      ) : (
-                        <div className="text-xs sm:text-sm font-bold text-slate-900">
-                          {event.player?.name || 'Tidak Diketahui'}
-                        </div>
-                      )}
-
-                      {!event.isSystem && event.type !== 'sub' && (event.assistPlayer || event.assistPlayerId === 'unknown-player') && (
-                        <div className="text-[10px] sm:text-xs text-slate-500 font-medium flex items-center gap-1">
-                          <span className="w-3.5 h-3.5 rounded-full bg-amber-100 border border-amber-300 text-amber-700 font-mono font-black text-[9px] inline-flex items-center justify-center">A</span>
-                          <span>Assist:</span>
-                          <span className="font-semibold text-slate-700">{event.assistPlayer?.name || 'Tidak Diketahui'}</span>
-                        </div>
-                      )}
-
-                      {event.description && (
-                        <div className="text-[10px] sm:text-xs text-slate-500 italic pt-1 border-t border-slate-200 mt-1">
-                          "{event.description}"
-                        </div>
-                      )}
-                    </div>
+              <div className="max-w-3xl mx-auto">
+                {/* Team Column Header: Tim Saya (Kiri) vs Lawan (Kanan) */}
+                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4 pb-3 mb-4 border-b border-slate-100">
+                  <div className="flex items-center justify-end gap-1.5 min-w-0">
+                    <span className="text-[10px] sm:text-xs font-black uppercase text-slate-800 truncate">
+                      {teamName || 'TEAM'}
+                    </span>
+                    <img
+                      src={teamLogo || '/defaultteam.webp'}
+                      alt={teamName || 'Team'}
+                      className="w-4 h-4 sm:w-5 sm:h-5 object-contain shrink-0"
+                    />
                   </div>
-                ))}
+                  <span className="text-[9px] font-bold uppercase text-slate-400 px-1 select-none">VS</span>
+                  <div className="flex items-center justify-start gap-1.5 min-w-0">
+                    <img
+                      src={match.opponentLogo || '/defaultteam.webp'}
+                      alt={match.opponentName || 'Lawan'}
+                      className="w-4 h-4 sm:w-5 sm:h-5 object-contain shrink-0"
+                    />
+                    <span className="text-[10px] sm:text-xs font-black uppercase text-slate-800 truncate">
+                      {match.opponentName}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Split Left / Right Timeline */}
+                <div className="relative space-y-3 sm:space-y-4 py-1">
+                  {/* Center Vertical Axis */}
+                  <div className="absolute left-1/2 top-0 bottom-0 w-px -translate-x-1/2 bg-slate-200 pointer-events-none" />
+
+                  {displayTimelineEvents.map((event) => {
+                    const isSystemEvent =
+                      Boolean(event.isSystem) ||
+                      ['kickoff_1', 'kickoff_2', 'halftime', 'fulltime'].includes(event.type);
+                    const isOpponentEvent = event.type === 'opponent_goal';
+
+                    if (isSystemEvent) {
+                      return (
+                        <div key={event.id} className="relative z-10 flex justify-center py-0.5">
+                          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-slate-200 shadow-2xs text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-blue-600">
+                            <span className="font-mono text-slate-500">{event.minute}'</span>
+                            <span className="text-slate-300">•</span>
+                            {event.type === 'kickoff_1' && (
+                              <span className="inline-flex items-center gap-1">
+                                <Play className="w-2.5 h-2.5 fill-blue-600" /> Kickoff Babak 1
+                              </span>
+                            )}
+                            {event.type === 'halftime' && <span>Half-Time</span>}
+                            {event.type === 'kickoff_2' && (
+                              <span className="inline-flex items-center gap-1">
+                                <Play className="w-2.5 h-2.5 fill-blue-600" /> Kickoff Babak 2
+                              </span>
+                            )}
+                            {event.type === 'fulltime' && <span>Full-Time</span>}
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    if (isOpponentEvent) {
+                      return (
+                        <div
+                          key={event.id}
+                          className="relative z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4"
+                        >
+                          <div />
+                          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white border border-slate-200 text-slate-700 text-[9px] sm:text-[10px] font-mono font-bold flex items-center justify-center shadow-xs shrink-0">
+                            {event.minute}'
+                          </div>
+                          <div className="bg-slate-50 px-2.5 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-slate-200 hover:border-slate-300 transition-colors flex items-center gap-1.5 justify-start min-w-0">
+                            <i className="fa-regular fa-futbol text-rose-500 text-xs sm:text-sm shrink-0" />
+                            <span className="text-[11px] sm:text-sm font-black uppercase text-slate-900 tracking-wide">
+                              GOL
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div
+                        key={event.id}
+                        className="relative z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4"
+                      >
+                        {/* Left Column: Event Tim Saya */}
+                        <div className="bg-slate-50 px-2.5 py-2 sm:px-3.5 sm:py-3 rounded-xl border border-slate-200 space-y-1 hover:border-slate-300 transition-colors text-right min-w-0">
+                          <div className="flex items-center justify-end text-[9px] sm:text-xs font-bold">
+                            <span className="uppercase text-slate-500 flex items-center justify-end gap-1.5 flex-wrap">
+                              {event.type === 'goal' && (
+                                <>
+                                  GOL! <BallIcon size={13} />
+                                </>
+                              )}
+                              {event.type === 'own_goal' && (
+                                <>
+                                  GOL BUNUH DIRI! <i className="fa-regular fa-futbol text-red-500 text-xs sm:text-sm shrink-0" />
+                                </>
+                              )}
+                              {event.type === 'penalty' && (
+                                <>
+                                  GOL PENALTI!
+                                  <span className="relative inline-flex items-center shrink-0 ml-0.5 mr-1">
+                                    <i className="fa-regular fa-futbol text-amber-500 text-xs" />
+                                    <span className="absolute -top-1.5 -right-2 w-3 h-3 rounded-full bg-amber-400 text-slate-950 font-black text-[7px] flex items-center justify-center leading-none shadow-xs">
+                                      P
+                                    </span>
+                                  </span>
+                                </>
+                              )}
+                              {event.type === 'yellow_card' && (
+                                <>
+                                  Kartu Kuning <span className="w-2.5 h-3.5 bg-amber-400 rounded-[1px] inline-block shrink-0 shadow-xs border border-amber-300/40" />
+                                </>
+                              )}
+                              {event.type === 'second_yellow' && (
+                                <>
+                                  Kartu Kuning 2x (Merah)
+                                  <span className="relative inline-flex items-center shrink-0 align-middle ml-1" title="Kartu Kuning 2x (Kartu Merah)">
+                                    <span className="w-2.5 h-3.5 bg-amber-500 rounded-[1px] border border-amber-600/50 shadow-xs" style={{ transform: 'translate(-2px, -1px)' }} />
+                                    <span className="w-2.5 h-3.5 bg-red-600 rounded-[1px] border border-red-400/40 shadow-xs absolute top-0 left-0" />
+                                  </span>
+                                </>
+                              )}
+                              {event.type === 'red_card' && (
+                                <>
+                                  Kartu Merah <span className="w-2.5 h-3.5 bg-red-600 rounded-[1px] inline-block shrink-0 shadow-xs border border-red-400/40" />
+                                </>
+                              )}
+                              {event.type === 'sub' && (
+                                <>
+                                  Pergantian Pemain <i className="fa-solid fa-right-left text-blue-600 shrink-0" />
+                                </>
+                              )}
+                              {event.type === 'gk_sub' && (
+                                <>
+                                  Pergantian Kiper
+                                  <img
+                                    src="/gk_gloves.png"
+                                    alt="Kiper"
+                                    className="w-3.5 h-3.5 object-contain shrink-0"
+                                  />
+                                </>
+                              )}
+                            </span>
+                          </div>
+
+                          {event.type === 'sub' || event.type === 'gk_sub' ? (
+                            <div className="text-[11px] sm:text-sm font-bold text-slate-900 flex items-center justify-end gap-1 sm:gap-1.5 flex-wrap leading-tight">
+                              <span className="text-emerald-600 font-bold">{event.player?.name}</span>
+                              <i className="fa-solid fa-right-left text-blue-600 text-[9px] sm:text-[10px]" />
+                              {event.assistPlayer ? (
+                                <span className="text-rose-600 font-bold">{event.assistPlayer.name}</span>
+                              ) : null}
+                            </div>
+                          ) : (
+                            <div className="text-[11px] sm:text-sm font-bold text-slate-900 break-words leading-tight">
+                              {event.player?.name || 'Tidak Diketahui'}
+                            </div>
+                          )}
+
+                          {event.type !== 'sub' &&
+                            event.type !== 'gk_sub' &&
+                            (event.assistPlayer || event.assistPlayerId === 'unknown-player') && (
+                              <div className="text-[9px] sm:text-xs text-slate-500 font-medium flex items-center justify-end gap-1 flex-wrap">
+                                <span className="w-3.5 h-3.5 rounded-full bg-amber-100 border border-amber-300 text-amber-700 font-mono font-black text-[8px] sm:text-[9px] inline-flex items-center justify-center shrink-0">
+                                  A
+                                </span>
+                                <span>Assist:</span>
+                                <span className="font-semibold text-slate-700">
+                                  {event.assistPlayer?.name || 'Tidak Diketahui'}
+                                </span>
+                              </div>
+                            )}
+
+                          {event.description && (
+                            <div className="text-[9px] sm:text-xs text-slate-500 italic pt-1 border-t border-slate-200 mt-1">
+                              "{event.description}"
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Center Minute Badge */}
+                        <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white border border-slate-200 text-slate-700 text-[9px] sm:text-[10px] font-mono font-bold flex items-center justify-center shadow-xs shrink-0">
+                          {event.minute}'
+                        </div>
+
+                        {/* Right Spacer */}
+                        <div />
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
             </div>

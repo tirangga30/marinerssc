@@ -214,7 +214,7 @@ export default async function StatsPage({
       }).length +
       (p.assistedEvents || []).filter((e: any) => {
         if (!seasonMatchIds.has(e.matchId)) return false;
-        return e.type !== 'sub';
+        return e.type !== 'sub' && e.type !== 'gk_sub' && e.type !== 'opponent_goal';
       }).length;
 
     // Kartu kuning di musim ini

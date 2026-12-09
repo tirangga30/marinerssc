@@ -74,7 +74,7 @@ export function computePlayerStats(
     }).length +
     (player.assistedEvents || []).filter((e: any) => {
       if (!seasonMatchIds.has(e.matchId)) return false;
-      return e.type !== 'sub';
+      return e.type !== 'sub' && e.type !== 'gk_sub' && e.type !== 'opponent_goal';
     }).length;
 
   // Hitung kartu kuning
@@ -385,13 +385,13 @@ export default function PlayerProfileView({
           {/* Top-Right: Status Pemain (Khusus Non-Aktif) & Member Tag */}
           <div className="absolute top-3 right-3 z-30 flex flex-col items-end gap-1.5">
             {isSquadInactive && (
-              <span className="px-2.5 py-0.5 rounded-lg bg-gradient-to-br from-rose-600/85 via-red-600/75 to-rose-900/75 text-white font-black text-[10px] uppercase tracking-wider shadow-md backdrop-blur-md">
+              <span className="px-2.5 py-0.5 rounded-lg bg-gradient-to-br from-rose-600/35 via-red-600/25 to-rose-900/30 text-white font-black text-[10px] uppercase tracking-wider shadow-sm backdrop-blur-md drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
                 INACTIVE
               </span>
             )}
             {member && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-br from-amber-400/90 to-amber-500/80 text-slate-950 font-black text-[9px] uppercase tracking-wider shadow-md backdrop-blur-md">
-                <Sparkles className="w-3 h-3 text-slate-950 fill-slate-950" />
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-br from-amber-400/35 via-amber-500/25 to-amber-700/30 text-white font-black text-[9px] uppercase tracking-wider shadow-sm backdrop-blur-md drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
+                <Sparkles className="w-3 h-3 text-amber-300 fill-amber-300" />
                 MEMBER
               </span>
             )}
@@ -562,13 +562,13 @@ export default function PlayerProfileView({
             {/* Top-Right: Status Pemain (Khusus Non-Aktif) & Member Tag */}
             <div className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-20 flex flex-col items-end gap-1.5">
               {isSquadInactive && (
-                <span className="px-3 py-1 rounded-lg bg-gradient-to-br from-rose-600/85 via-red-600/75 to-rose-900/75 text-white font-black text-xs uppercase tracking-wider shadow-md backdrop-blur-md">
+                <span className="px-3 py-1 rounded-lg bg-gradient-to-br from-rose-600/35 via-red-600/25 to-rose-900/30 text-white font-black text-xs uppercase tracking-wider shadow-sm backdrop-blur-md drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
                   INACTIVE
                 </span>
               )}
               {member && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-br from-amber-400/90 to-amber-500/80 text-slate-950 font-black text-[10px] sm:text-xs uppercase tracking-wider shadow-md backdrop-blur-md">
-                  <Sparkles className="w-3 h-3 text-slate-950 fill-slate-950" />
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-br from-amber-400/35 via-amber-500/25 to-amber-700/30 text-white font-black text-[10px] sm:text-xs uppercase tracking-wider shadow-sm backdrop-blur-md drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
+                  <Sparkles className="w-3 h-3 text-amber-300 fill-amber-300" />
                   MEMBER
                 </span>
               )}
