@@ -396,7 +396,6 @@ export default async function MatchesPage({
             <div>
               <ScrollReveal>
                 <div className="flex items-center gap-2 mb-3">
-                  <span className="w-1 h-5 rounded-full bg-blue-600 inline-block" />
                   <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
                     Laga Mendatang
                   </h2>
@@ -412,7 +411,6 @@ export default async function MatchesPage({
             <div>
               <ScrollReveal>
                 <div className="flex items-center gap-2 mb-3">
-                  <span className="w-1 h-5 rounded-full bg-emerald-600 inline-block" />
                   <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
                     Riwayat Pertandingan
                   </h2>

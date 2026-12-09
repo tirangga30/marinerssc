@@ -274,8 +274,7 @@ export default async function PlayersPage({
         return (
           <div key={pos} className="space-y-4 sm:space-y-6">
             <ScrollReveal>
-              <div className="flex items-center gap-2.5 border-b border-slate-200 pb-2.5">
-                <Shield className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600" />
+              <div className="flex items-center border-b border-slate-200 pb-2.5">
                 <h2 className="text-base sm:text-xl font-black uppercase text-slate-900 tracking-wide">
                   {positionLabels[pos]}
                 </h2>
@@ -319,7 +318,7 @@ export default async function PlayersPage({
 
                   {/* Bottom Info: Number alongside Name & Position (Compact box font size) */}
                   <div className="relative z-20 p-2.5 sm:p-4 flex items-center gap-2 sm:gap-3">
-                    <span className="text-3xl sm:text-5xl md:text-6xl font-black font-mono text-sky-400 leading-none shrink-0 drop-shadow-md">
+                    <span className="jersey-number-gradient text-3xl sm:text-5xl md:text-6xl font-black font-mono leading-none shrink-0 drop-shadow-md">
                       {player.number}
                     </span>
                     <div className="min-w-0 space-y-0.5">

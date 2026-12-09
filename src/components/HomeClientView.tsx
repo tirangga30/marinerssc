@@ -666,7 +666,6 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
           <section id="main-matches-section" className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 relative z-20">
             <ScrollReveal>
               <div className="mb-2.5 sm:mb-3.5 flex items-center gap-2">
-                <span className="w-1.5 h-4 sm:h-5 rounded-full bg-blue-600 inline-block" />
                 <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
                   {currentFeaturedStatus === 'live' ? 'LIVE' : currentFeaturedStatus === 'scheduled' ? 'UPCOMING' : 'LASTEST'}
                 </h2>
@@ -840,7 +839,6 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                 <ScrollReveal>
                   <div className="mb-2.5 sm:mb-3.5 flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="w-1.5 h-4 sm:h-5 rounded-full bg-blue-600 inline-block" />
                       <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
                         3 Pertandingan Terakhir
                       </h2>
@@ -991,7 +989,6 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
             <ScrollReveal>
               <div className="mb-2.5 sm:mb-3.5 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="w-1.5 h-4 sm:h-5 rounded-full bg-blue-600 inline-block" />
                   <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
                     Statistik Tim
                   </h2>
@@ -1166,7 +1163,6 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
             <ScrollReveal>
               <div className="mb-2.5 sm:mb-3.5 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="w-1.5 h-4 sm:h-5 rounded-full bg-blue-600 inline-block" />
                   <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
                     {currentTeamName} Players ({selectedSeason})
                   </h2>
@@ -1186,14 +1182,9 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                 return (
                   <div key={row.key} className="space-y-2 sm:space-y-3">
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-[10px] sm:text-xs font-black uppercase tracking-widest text-slate-700">
-                          {row.label}
-                        </h3>
-                        <span className="text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
-                          {row.players.length}
-                        </span>
-                      </div>
+                      <h3 className="text-[10px] sm:text-xs font-black uppercase tracking-widest text-slate-700">
+                        {row.label}
+                      </h3>
                     </div>
 
                     <div
@@ -1220,7 +1211,7 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                           <div className="absolute inset-x-0 bottom-0 h-[38%] sm:h-[34%] player-card-scrim pointer-events-none z-10" />
 
                           <div className="relative z-20 p-2.5 sm:p-4 flex items-center gap-2 sm:gap-3">
-                            <span className="text-3xl sm:text-5xl md:text-6xl font-black font-mono text-sky-400 leading-none shrink-0 drop-shadow-md">
+                            <span className="jersey-number-gradient text-3xl sm:text-5xl md:text-6xl font-black font-mono leading-none shrink-0 drop-shadow-md">
                               {player.number}
                             </span>
                             <div className="min-w-0 space-y-0.5">
@@ -1246,7 +1237,6 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
             <ScrollReveal>
               <div className="mb-2.5 sm:mb-3.5 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="w-1.5 h-4 sm:h-5 rounded-full bg-blue-600 inline-block" />
                   <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
                     TOP PERFORM ({selectedSeason})
                   </h2>
@@ -1338,7 +1328,6 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
             <ScrollReveal>
               <div className="mb-2.5 sm:mb-3.5 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="w-1.5 h-4 sm:h-5 rounded-full bg-blue-600 inline-block" />
                   <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
                     Berita Klub
                   </h2>
@@ -1403,7 +1392,6 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
             <ScrollReveal>
             {nextFunMatch && (
               <div className="mb-2.5 sm:mb-3.5 flex items-center gap-2">
-                <span className="w-1.5 h-4 sm:h-5 rounded-full bg-amber-500 inline-block" />
                 <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
                   {nextFunMatch.status === 'live' ? 'LIVE' : nextFunMatch.status === 'scheduled' ? 'UPCOMING' : 'LASTEST'}
                 </h2>
@@ -1520,7 +1508,6 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
             <section className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
               <ScrollReveal>
                 <div className="mb-3 sm:mb-5 flex items-center gap-2">
-                  <span className="w-1.5 h-5 rounded-full bg-amber-500 inline-block" />
                   <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
                     3 Pertandingan Terakhir
                   </h2>
@@ -1595,7 +1582,6 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
             <ScrollReveal>
               <div className="mb-2.5 sm:mb-3.5 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="w-1.5 h-4 sm:h-5 rounded-full bg-amber-500 inline-block" />
                   <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
                     Skuad Member Aktif
                   </h2>

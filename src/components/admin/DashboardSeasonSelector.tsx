@@ -224,17 +224,17 @@ export default function DashboardSeasonSelector({ seasons, selectedSeason }: Pro
                 }}
                 className={`p-3.5 rounded-xl text-left transition-all duration-200 cursor-pointer flex flex-col justify-between gap-3 border ${
                   isSelected
-                    ? 'bg-sky-500/20 border-sky-400 text-white shadow-lg shadow-sky-500/10 ring-2 ring-sky-400/30'
-                    : 'bg-slate-900/80 hover:bg-slate-800/80 border-slate-800 text-slate-300 hover:border-slate-700'
+                    ? 'bg-blue-50 border-blue-400 text-slate-900 shadow-md ring-2 ring-blue-400/30'
+                    : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-800 hover:border-blue-300'
                 }`}
               >
                 <div className="flex items-center justify-between w-full">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className={`text-base font-black truncate ${isSelected ? 'text-sky-300' : 'text-white'}`}>
+                    <span className={`text-base font-black truncate ${isSelected ? 'text-blue-600' : 'text-slate-900'}`}>
                       Musim {s.name}
                     </span>
                     {s.isCurrent && (
-                      <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40 shrink-0">
+                      <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 shrink-0">
                         Aktif Utama
                       </span>
                     )}
@@ -245,24 +245,24 @@ export default function DashboardSeasonSelector({ seasons, selectedSeason }: Pro
                     <button
                       type="button"
                       onClick={(e) => handleOpenEdit(s, e)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-sky-300 hover:bg-sky-500/20 transition-colors cursor-pointer"
+                      className="p-1.5 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
                       title={`Edit Musim ${s.name}`}
                     >
                       <Pencil className="w-3.5 h-3.5" />
                     </button>
 
                     {isSelected ? (
-                      <span className="w-5 h-5 rounded-full bg-sky-400 text-slate-950 flex items-center justify-center font-bold">
+                      <span className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold">
                         <Check className="w-3 h-3 stroke-[3]" />
                       </span>
                     ) : (
-                      <span className="text-[10px] text-slate-500 font-semibold px-1">Pilih</span>
+                      <span className="text-[10px] text-slate-500 font-bold px-1">Pilih</span>
                     )}
                   </div>
                 </div>
 
                 {/* Counts Breakdown */}
-                <div className="flex items-center gap-3 text-[11px] text-slate-300 pt-2 border-t border-white/5">
+                <div className="flex items-center gap-3 text-[11px] text-slate-600 pt-2 border-t border-slate-200">
                   <span className="flex items-center gap-1">
                     <Users className="w-3 h-3 text-sky-400" />
                     <b>{s._count?.players ?? 0}</b> Skuad

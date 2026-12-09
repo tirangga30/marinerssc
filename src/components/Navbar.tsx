@@ -201,10 +201,10 @@ export default function Navbar() {
                     key={link.name}
                     href={link.href}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`relative flex items-center px-6 py-3.5 text-sm sm:text-base transition-colors duration-150 border-l-4 select-none ${
+                    className={`relative flex items-center px-6 py-3.5 text-sm sm:text-base transition-colors duration-150 select-none ${
                       isActive
-                        ? 'bg-[#002952] text-white font-bold border-yellow-400'
-                        : 'bg-[#06152d] text-slate-300 hover:bg-[#002952]/60 hover:text-white font-medium border-transparent'
+                        ? 'bg-[#002952] text-white font-bold'
+                        : 'bg-[#06152d] text-slate-300 hover:bg-[#002952]/60 hover:text-white font-medium'
                     }`}
                   >
                     <span>{link.name}</span>
@@ -277,9 +277,7 @@ export default function Navbar() {
                   href={link.href}
                   className={`px-3 py-1.5 text-xs lg:text-sm font-bold transition-all duration-200 border-b-2 ${
                     isActive
-                      ? clubMode === 'community'
-                        ? 'text-amber-300 border-amber-400 font-extrabold'
-                        : 'text-white border-white font-extrabold'
+                      ? 'text-white border-white font-extrabold'
                       : 'text-blue-100/90 border-transparent hover:text-white hover:border-white/60'
                   }`}
                 >
@@ -351,10 +349,10 @@ export default function Navbar() {
                   key={link.name}
                   href={link.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`relative flex items-center px-6 py-3.5 text-sm sm:text-base transition-colors duration-150 border-l-4 select-none ${
+                  className={`relative flex items-center px-6 py-3.5 text-sm sm:text-base transition-colors duration-150 select-none ${
                     isActive
-                      ? 'bg-[#002952] text-white font-bold border-yellow-400'
-                      : 'bg-[#06152d] text-slate-300 hover:bg-[#002952]/60 hover:text-white font-medium border-transparent'
+                      ? 'bg-[#002952] text-white font-bold'
+                      : 'bg-[#06152d] text-slate-300 hover:bg-[#002952]/60 hover:text-white font-medium'
                   }`}
                 >
                   <span>{link.name}</span>

@@ -399,7 +399,7 @@ export default function PlayerProfileView({
 
           {/* Nomor, Nama & Posisi Pemain */}
           <div className="absolute left-3.5 sm:left-4 bottom-[58px] sm:bottom-[64px] z-20 flex items-center gap-3 sm:gap-3.5 max-w-[70%] sm:max-w-[65%]">
-            <span className="text-5xl sm:text-6xl font-black font-mono text-sky-400 leading-none shrink-0">
+            <span className="jersey-number-gradient text-5xl sm:text-6xl font-black font-mono leading-none shrink-0">
               {resolvedPlayer.number}
             </span>
 
@@ -576,7 +576,7 @@ export default function PlayerProfileView({
 
             {/* Bottom Info: Extra Large Number alongside Name & Position */}
             <div className="relative z-20 p-5 sm:p-8 md:p-6 flex items-center gap-4 sm:gap-6 md:gap-5">
-              <span className="text-5xl sm:text-7xl md:text-7xl lg:text-8xl font-black font-mono text-sky-400 leading-none shrink-0 drop-shadow-[0_4px_16px_rgba(0,0,0,0.9)]">
+              <span className="jersey-number-gradient text-5xl sm:text-7xl md:text-7xl lg:text-8xl font-black font-mono leading-none shrink-0 drop-shadow-[0_4px_16px_rgba(0,0,0,0.9)]">
                 {resolvedPlayer.number}
               </span>
               <div className="min-w-0 space-y-1 sm:space-y-1.5">

@@ -89,7 +89,10 @@ export default function LiveScoreDisplay({
         <p className="text-[9px] sm:text-[11px] text-slate-400 font-medium uppercase tracking-widest">BABAK 1</p>
         {isLiveEnabled ? (
           <>
-            <div className="text-xl sm:text-5xl font-black font-mono text-red-400 tracking-widest animate-pulse">
+            <div
+              className="text-xl sm:text-5xl font-black font-mono text-red-400 tracking-widest animate-pulse"
+              style={{ WebkitTextStroke: '0.65px rgba(0, 0, 0, 0.85)', paintOrder: 'stroke fill' }}
+            >
               {homeScore} : {awayScore}
             </div>
             <p className="text-[10px] sm:text-xs font-bold text-red-400 uppercase tracking-widest font-mono">00:00</p>
@@ -108,7 +111,10 @@ export default function LiveScoreDisplay({
       <p className="text-[9px] sm:text-[11px] text-slate-400 font-medium uppercase tracking-widest">{timeState.babak}</p>
       {isLiveEnabled ? (
         <>
-          <div className="text-xl sm:text-5xl font-black font-mono text-red-400 tracking-widest animate-pulse">
+          <div
+            className="text-xl sm:text-5xl font-black font-mono text-red-400 tracking-widest animate-pulse"
+            style={{ WebkitTextStroke: '0.65px rgba(0, 0, 0, 0.85)', paintOrder: 'stroke fill' }}
+          >
             {homeScore} : {awayScore}
           </div>
           <p className="text-[10px] sm:text-xs font-bold text-red-400 uppercase tracking-widest font-mono">{timeState.timeString}</p>

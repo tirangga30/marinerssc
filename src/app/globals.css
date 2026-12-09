@@ -136,7 +136,50 @@
   scrollbar-width: none;
 }
 
-/* Loading Shimmer & Spin Animations */
+/* Loading Shimmer, Spin & Simple 3-Dot Bounce Animations */
+@keyframes loadingDotBounce {
+  0%, 80%, 100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  40% {
+    transform: translateY(-10px);
+    opacity: 1;
+  }
+}
+
+.app-loading-overlay {
+  background-color: rgba(248, 250, 252, 0.96);
+}
+
+.app-loading-dot {
+  background-color: #2563eb;
+  animation: loadingDotBounce 1.05s infinite ease-in-out;
+}
+
+html[data-theme="dark"] .app-loading-overlay {
+  background-color: #070e1c !important;
+}
+
+html[data-theme="dark"] .app-loading-dot {
+  background-color: #38bdf8;
+}
+
+/* Deep Blue -> Light Blue Gradient for Player Jersey Numbers */
+.jersey-number-gradient {
+  background: linear-gradient(180deg, #1d4ed8 0%, #2563eb 42%, #38bdf8 82%, #7dd3fc 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: transparent !important;
+}
+
+/* Very Thin Black Outline for Match Card Scores */
+.match-score-value {
+  -webkit-text-stroke: 0.65px rgba(0, 0, 0, 0.85);
+  paint-order: stroke fill;
+}
+
 @keyframes shimmer {
   0% {
     transform: translateX(-100%);
@@ -709,13 +752,15 @@ html[data-theme="dark"] .blue-gradient-text {
   -webkit-text-fill-color: transparent;
 }
 
-/* Dark Mode: Solid pure white match score & individual player profile stat numbers */
+/* Dark Mode: Solid pure white match score (with very thin black outline) & individual player profile stat numbers */
 html[data-theme="dark"] .match-score-value {
   background: none !important;
   -webkit-background-clip: initial !important;
   background-clip: initial !important;
   -webkit-text-fill-color: #ffffff !important;
   color: #ffffff !important;
+  -webkit-text-stroke: 0.65px rgba(0, 0, 0, 0.9) !important;
+  paint-order: stroke fill;
 }
 
 html[data-theme="dark"] .player-profile-stat-value {
