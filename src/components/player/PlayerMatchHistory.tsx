@@ -207,18 +207,6 @@ export default function PlayerMatchHistory({
       </div>
 
       <div className="rounded-2xl overflow-hidden shadow-sm bg-white border border-slate-200">
-        {/* Catatan jika pemain sudah masuk skuad klub namun belum pernah bermain di lapangan */}
-        {!hasPlayedOnPitch && eligibleMatches.length > 0 && (
-          <div className="px-4 py-3 bg-amber-50/90 border-b border-amber-200/80 flex items-start sm:items-center gap-2.5 text-amber-900">
-            <div className="w-5 h-5 rounded-full bg-amber-200/90 flex items-center justify-center shrink-0 text-amber-800 text-xs font-black">
-              i
-            </div>
-            <p className="text-xs font-semibold leading-relaxed">
-              Pemain telah resmi masuk dalam skuad klub, namun belum melakoni penampilan perdana (menit bermain) di lapangan.
-            </p>
-          </div>
-        )}
-
         {filteredMatches.length === 0 ? (
           <div className="py-12 px-4 text-center space-y-2">
             <Shield className="w-9 h-9 mx-auto text-slate-300" />

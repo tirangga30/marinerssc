@@ -65,12 +65,12 @@ export default function PlayerPerformanceExpModal({
 
   return (
     <>
-      {/* ── Kredit Skor Circular Badge Trigger ── */}
+      {/* ── Kredit Skor Circular Badge Trigger (tanpa outline, cukup latar gradasi transparan) ── */}
       <button
         type="button"
         onClick={() => setIsOpen(true)}
         title="Klik untuk melihat rincian Kredit Skor dan kedisiplinan"
-        className={`w-11 h-11 sm:w-13 sm:h-13 rounded-full border-2 ${badgeColor.border} ${badgeColor.bg} backdrop-blur-md flex flex-col items-center justify-center shadow-lg transition-transform hover:scale-105 active:scale-95 cursor-pointer select-none`}
+        className={`w-11 h-11 sm:w-13 sm:h-13 rounded-full ${badgeColor.bg} backdrop-blur-md flex flex-col items-center justify-center shadow-lg transition-transform hover:scale-105 active:scale-95 cursor-pointer select-none`}
       >
         <span className="text-[7.5px] sm:text-[8.5px] font-black uppercase tracking-wider text-white/90 leading-none">
           KREDIT

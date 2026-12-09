@@ -385,12 +385,12 @@ export default function PlayerProfileView({
           {/* Top-Right: Status Pemain (Khusus Non-Aktif) & Member Tag */}
           <div className="absolute top-3 right-3 z-30 flex flex-col items-end gap-1.5">
             {isSquadInactive && (
-              <span className="px-2.5 py-0.5 rounded-lg border-2 border-rose-500 text-rose-500 bg-rose-500/15 font-black text-[10px] uppercase tracking-wider shadow-md backdrop-blur-md">
+              <span className="px-2.5 py-0.5 rounded-lg bg-gradient-to-br from-rose-600/85 via-red-600/75 to-rose-900/75 text-white font-black text-[10px] uppercase tracking-wider shadow-md backdrop-blur-md">
                 INACTIVE
               </span>
             )}
             {member && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-black text-[9px] uppercase tracking-wider shadow-md border border-amber-300">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-br from-amber-400/90 to-amber-500/80 text-slate-950 font-black text-[9px] uppercase tracking-wider shadow-md backdrop-blur-md">
                 <Sparkles className="w-3 h-3 text-slate-950 fill-slate-950" />
                 MEMBER
               </span>
@@ -562,12 +562,12 @@ export default function PlayerProfileView({
             {/* Top-Right: Status Pemain (Khusus Non-Aktif) & Member Tag */}
             <div className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-20 flex flex-col items-end gap-1.5">
               {isSquadInactive && (
-                <span className="px-3 py-1 rounded-lg border-2 border-rose-500 text-rose-500 bg-rose-500/15 font-black text-xs uppercase tracking-wider shadow-md backdrop-blur-md">
+                <span className="px-3 py-1 rounded-lg bg-gradient-to-br from-rose-600/85 via-red-600/75 to-rose-900/75 text-white font-black text-xs uppercase tracking-wider shadow-md backdrop-blur-md">
                   INACTIVE
                 </span>
               )}
               {member && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400 text-slate-950 font-black text-[10px] sm:text-xs uppercase tracking-wider shadow-md border border-amber-300">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-br from-amber-400/90 to-amber-500/80 text-slate-950 font-black text-[10px] sm:text-xs uppercase tracking-wider shadow-md backdrop-blur-md">
                   <Sparkles className="w-3 h-3 text-slate-950 fill-slate-950" />
                   MEMBER
                 </span>

@@ -1022,7 +1022,7 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                   </p>
                 </div>
 
-                {/* 7 White Cards */}
+                {/* 7 Frosted Glass Cards */}
                 <div className="grid grid-cols-7 gap-2 lg:gap-3">
                   {[
                     { label: 'MENANG', value: currentWins },
@@ -1035,12 +1035,12 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                   ].map((s) => (
                     <div
                       key={s.label}
-                      className="bg-[#f1f8fe]/95 backdrop-blur-xs rounded-2xl py-3.5 px-2 flex flex-col items-center justify-center text-center shadow-md shadow-blue-950/20 border border-white/90 transition-transform duration-200 hover:scale-[1.03]"
+                      className="stats-frosted-card rounded-2xl py-3.5 px-2 flex flex-col items-center justify-center text-center shadow-lg transition-transform duration-200 hover:scale-[1.03]"
                     >
-                      <span className="text-xl lg:text-3xl font-black text-slate-900 tracking-tight leading-none font-sans">
+                      <span className="text-xl lg:text-3xl font-black text-white tracking-tight leading-none font-sans drop-shadow-xs">
                         {s.value}
                       </span>
-                      <span className="text-[9px] lg:text-[10px] font-extrabold uppercase tracking-wider text-slate-600 mt-1.5 leading-tight truncate w-full text-center">
+                      <span className="text-[9px] lg:text-[10px] font-extrabold uppercase tracking-wider text-white/80 mt-1.5 leading-tight truncate w-full text-center">
                         {s.label}
                       </span>
                     </div>
@@ -1068,84 +1068,84 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                 </p>
               </div>
 
-              {/* Sisi Kanan: Card Statistik (Digeser ke Kanan agar Orang TIDAK Tertimpa & Tanpa Icon) */}
+              {/* Sisi Kanan: Card Statistik Kaca Buram (Frosted Glass) */}
               <div className="absolute top-2 bottom-2 right-2 left-[47%] z-20 flex items-center justify-center">
-                <div className="w-full h-full bg-white/95 backdrop-blur-xs rounded-xl p-2 sm:p-2.5 shadow-md border border-slate-100/90 flex flex-col justify-center gap-1.5 sm:gap-2">
+                <div className="stats-frosted-card w-full h-full rounded-xl p-2 sm:p-2.5 shadow-lg flex flex-col justify-center gap-1.5 sm:gap-2">
 
-                  {/* Row 1: 3 Items (Menang, Seri, Kalah) - Tanpa Icon */}
+                  {/* Row 1: 3 Items (Menang, Seri, Kalah) */}
                   <div className="grid grid-cols-3 gap-1 text-center items-center">
                     {/* Menang */}
                     <div className="flex flex-col items-center justify-center">
-                      <span className="text-[11px] sm:text-base font-black text-slate-900 leading-tight">
+                      <span className="text-[11px] sm:text-base font-black text-white leading-tight drop-shadow-xs">
                         {currentWins}
                       </span>
-                      <span className="text-[7px] sm:text-[9px] text-slate-500 font-bold capitalize mt-0.5">
+                      <span className="text-[7px] sm:text-[9px] text-white/80 font-bold capitalize mt-0.5">
                         Menang
                       </span>
                     </div>
 
                     {/* Seri */}
                     <div className="flex flex-col items-center justify-center">
-                      <span className="text-[11px] sm:text-base font-black text-slate-900 leading-tight">
+                      <span className="text-[11px] sm:text-base font-black text-white leading-tight drop-shadow-xs">
                         {currentDraws}
                       </span>
-                      <span className="text-[7px] sm:text-[9px] text-slate-500 font-bold capitalize mt-0.5">
+                      <span className="text-[7px] sm:text-[9px] text-white/80 font-bold capitalize mt-0.5">
                         Seri
                       </span>
                     </div>
 
                     {/* Kalah */}
                     <div className="flex flex-col items-center justify-center">
-                      <span className="text-[11px] sm:text-base font-black text-slate-900 leading-tight">
+                      <span className="text-[11px] sm:text-base font-black text-white leading-tight drop-shadow-xs">
                         {currentLosses}
                       </span>
-                      <span className="text-[7px] sm:text-[9px] text-slate-500 font-bold capitalize mt-0.5">
+                      <span className="text-[7px] sm:text-[9px] text-white/80 font-bold capitalize mt-0.5">
                         Kalah
                       </span>
                     </div>
                   </div>
 
                   {/* Garis pemisah tipis */}
-                  <div className="w-full h-[1px] bg-slate-100/90" />
+                  <div className="w-full h-[1px] bg-white/25" />
 
-                  {/* Row 2: 4 Items (Main, Win Rate, Gol, Kebobolan) - Tanpa Icon */}
+                  {/* Row 2: 4 Items (Main, Win Rate, Gol, Kebobolan) */}
                   <div className="grid grid-cols-4 gap-0.5 text-center items-center">
                     {/* Main */}
                     <div className="flex flex-col items-center justify-center">
-                      <span className="text-[11px] sm:text-base font-black text-slate-900 leading-tight">
+                      <span className="text-[11px] sm:text-base font-black text-white leading-tight drop-shadow-xs">
                         {currentTotalFinished}
                       </span>
-                      <span className="text-[6.5px] sm:text-[8px] text-slate-500 font-bold capitalize mt-0.5 truncate max-w-full">
+                      <span className="text-[6.5px] sm:text-[8px] text-white/80 font-bold capitalize mt-0.5 truncate max-w-full">
                         Main
                       </span>
                     </div>
 
                     {/* Win Rate */}
                     <div className="flex flex-col items-center justify-center">
-                      <span className="text-[11px] sm:text-base font-black text-slate-900 leading-tight">
+                      <span className="text-[11px] sm:text-base font-black text-white leading-tight drop-shadow-xs">
                         {currentWinRate}%
                       </span>
-                      <span className="text-[6.5px] sm:text-[8px] text-slate-500 font-bold capitalize mt-0.5 truncate max-w-full">
+                      <span className="text-[6.5px] sm:text-[8px] text-white/80 font-bold capitalize mt-0.5 truncate max-w-full">
                         Win Rate
                       </span>
                     </div>
 
                     {/* Gol */}
                     <div className="flex flex-col items-center justify-center">
-                      <span className="text-[11px] sm:text-base font-black text-slate-900 leading-tight">
+                      <span className="text-[11px] sm:text-base font-black text-white leading-tight drop-shadow-xs">
                         {currentTotalGoals}
                       </span>
-                      <span className="text-[6.5px] sm:text-[8px] text-slate-500 font-bold capitalize mt-0.5 truncate max-w-full">
+                      <span className="text-[6.5px] sm:text-[8px] text-white/80 font-bold capitalize mt-0.5 truncate max-w-full">
                         Gol
                       </span>
                     </div>
 
                     {/* Kebobolan */}
                     <div className="flex flex-col items-center justify-center">
-                      <span className="text-[11px] sm:text-base font-black text-slate-900 leading-tight">
+                      <span className="text-[11px] sm:text-base font-black text-white leading-tight drop-shadow-xs">
                         {currentConcededGoals}
                       </span>
-                      <span className="text-[6.5px] sm:text-[8px] text-slate-500 font-bold capitalize mt-0.5 truncate max-w-full">
+                      <span className="text-[6.5px] sm:text-[8px] text-white/80 font-bold capitalize mt-0.5 truncate max-w-full">
                         Kebobolan
                       </span>
                     </div>
@@ -1251,75 +1251,93 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
             </ScrollReveal>
 
             <ScrollReveal delay={60}>
-              <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
               <div className="space-y-2">
-                {performancePlayers.map((player: any, rank: number) => (
-                  <Link
-                    key={player.id}
-                    href={`/players/${player.slug}`}
-                    className="flex items-center justify-between p-2.5 sm:p-3 rounded-xl bg-slate-50 hover:bg-blue-50/60 border border-slate-200/80 hover:border-blue-300 transition-colors group"
-                  >
-                    <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
-                      <span
-                        className={`w-6 h-6 rounded-full font-mono text-xs font-black flex items-center justify-center shrink-0 ${
-                          rank === 0
-                            ? 'bg-blue-600 text-white shadow-xs'
-                            : rank === 1
-                            ? 'bg-slate-300 text-slate-800'
-                            : rank === 2
-                            ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                            : 'bg-slate-200 text-slate-700'
-                        }`}
+                <div className="divide-y divide-slate-200 border-t border-b border-slate-200">
+                  {performancePlayers.map((player: any, rank: number) => {
+                    const rankBadgeStyle: React.CSSProperties | undefined =
+                      rank === 0
+                        ? {
+                            background: 'linear-gradient(135deg, #fde047 0%, #f59e0b 55%, #b45309 100%)',
+                            color: '#1e1b08',
+                            boxShadow: '0 2px 12px rgba(245, 158, 11, 0.45)',
+                          }
+                        : rank === 1
+                        ? {
+                            background: 'linear-gradient(135deg, #f8fafc 0%, #cbd5e1 55%, #64748b 100%)',
+                            color: '#0f172a',
+                            boxShadow: '0 2px 10px rgba(148, 163, 184, 0.4)',
+                          }
+                        : rank === 2
+                        ? {
+                            background: 'linear-gradient(135deg, #fdba74 0%, #ea580c 55%, #9a3412 100%)',
+                            color: '#ffffff',
+                            boxShadow: '0 2px 10px rgba(234, 88, 12, 0.38)',
+                          }
+                        : undefined;
+
+                    return (
+                      <Link
+                        key={player.id}
+                        href={`/players/${player.slug}`}
+                        className="flex items-center justify-between py-2.5 sm:py-3 px-1 hover:bg-slate-50/40 transition-colors group"
                       >
-                        {rank + 1}
-                      </span>
-                      <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden border border-slate-200 shrink-0 bg-slate-100">
-                        <img
-                          src={(player.photoUrl && player.photoUrl !== '/playertemplate.webp') ? player.photoUrl : playerDefaultPhoto}
-                          alt={player.name}
-                          className="w-full h-full object-cover object-top scale-[1.35] origin-top"
-                        />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5 truncate">
-                          <span className="text-blue-600 font-mono font-black">{player.number}</span>
-                          <span className="truncate group-hover:text-blue-600 transition-colors">
-                            {formatBoxDisplayName(player.name)}
+                        <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+                          <span
+                            style={rankBadgeStyle}
+                            className={`w-7 h-7 rounded-lg font-mono text-xs font-black flex items-center justify-center shrink-0 ${
+                              rank > 2 ? 'bg-slate-200/80 text-slate-600' : ''
+                            }`}
+                          >
+                            {rank + 1}
                           </span>
-                        </p>
-                        <div className="flex items-center gap-2 mt-0.5">
-                          <span className="text-[8px] sm:text-[9px] text-slate-500 font-bold uppercase tracking-wider">
-                            {normalizePos(player.position)}
+                          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden border border-slate-200 shrink-0 bg-slate-100">
+                            <img
+                              src={(player.photoUrl && player.photoUrl !== '/playertemplate.webp') ? player.photoUrl : playerDefaultPhoto}
+                              alt={player.name}
+                              className="w-full h-full object-cover object-top scale-[1.35] origin-top"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5 truncate">
+                              <span className="text-blue-600 font-mono font-black">{player.number}</span>
+                              <span className="truncate group-hover:text-blue-600 transition-colors">
+                                {formatBoxDisplayName(player.name)}
+                              </span>
+                            </p>
+                            <div className="flex items-center gap-2 mt-0.5">
+                              <span className="text-[8px] sm:text-[9px] text-slate-500 font-bold uppercase tracking-wider">
+                                {normalizePos(player.position)}
+                              </span>
+                              <span className="text-[8px] sm:text-[9px] text-slate-400 font-medium truncate">
+                                • {player.goals} Gol • {player.assists} Ast • {player.appearances} Main
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="text-right shrink-0 pl-2">
+                          <span className="text-base sm:text-xl font-black font-mono text-blue-600 leading-none">
+                            {player.points}
                           </span>
-                          <span className="text-[8px] sm:text-[9px] text-slate-400 font-medium truncate">
-                            • {player.goals} Gol • {player.assists} Ast • {player.appearances} Main
+                          <span className="text-[9px] sm:text-[10px] text-slate-500 block font-bold leading-none mt-0.5">
+                            POIN
                           </span>
                         </div>
-                      </div>
+                      </Link>
+                    );
+                  })}
+
+                  {performancePlayers.length === 0 && (
+                    <div className="py-6 text-center text-xs text-slate-400">
+                      Belum ada data performa pemain untuk Musim {selectedSeason}.
                     </div>
+                  )}
+                </div>
 
-                    <div className="text-right shrink-0 pl-2">
-                      <span className="text-base sm:text-xl font-black font-mono text-blue-600 leading-none">
-                        {player.points}
-                      </span>
-                      <span className="text-[9px] sm:text-[10px] text-slate-500 block font-bold leading-none mt-0.5">
-                        POIN
-                      </span>
-                    </div>
-                  </Link>
-                ))}
-
-                {performancePlayers.length === 0 && (
-                  <div className="py-6 text-center text-xs text-slate-400">
-                    Belum ada data performa pemain untuk Musim {selectedSeason}.
-                  </div>
-                )}
+                <div className="pt-1 text-[9px] sm:text-[10px] text-slate-500 text-left font-medium">
+                  * Poin = Gol (+5), Assist (+3), Tampil (+1), Tampil Tanpa Konfirmasi (0), Kartu Kuning (-1), Kartu Merah (-3)
+                </div>
               </div>
-
-              <div className="pt-2 text-[9px] sm:text-[10px] text-slate-500 text-left font-medium border-t border-slate-100">
-                * Poin = Gol (+5), Assist (+3), Tampil (+1), Tampil Tanpa Konfirmasi (0), Kartu Kuning (-1), Kartu Merah (-3)
-              </div>
-            </div>
             </ScrollReveal>
           </section>
 
@@ -1342,13 +1360,13 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
             </ScrollReveal>
 
             <div
-              className="flex overflow-x-auto snap-x snap-mandatory gap-2 sm:gap-5 pb-1 no-scrollbar scroll-smooth"
+              className="-mx-2 sm:mx-0 flex overflow-x-auto snap-x snap-mandatory gap-0 sm:gap-5 pb-1 no-scrollbar scroll-smooth"
             >
               {articles.slice(0, 10).map((article: any) => (
                 <Link
                   key={article.id}
                   href={`/articles/${article.slug}`}
-                  className="group relative aspect-[4/5] w-[calc((100%-16px)/3)] sm:w-[calc((100%-40px)/3)] shrink-0 snap-start rounded-xl sm:rounded-2xl overflow-hidden border border-slate-200 hover:border-blue-400 shadow-sm hover:shadow-md transition-all flex flex-col justify-end bg-slate-900"
+                  className="group relative aspect-[4/5] w-[calc(100%/3)] sm:w-[calc((100%-40px)/3)] shrink-0 snap-start rounded-none sm:rounded-2xl overflow-hidden border-0 sm:border sm:border-slate-200 sm:hover:border-blue-400 shadow-none sm:shadow-sm sm:hover:shadow-md transition-all flex flex-col justify-end bg-slate-900"
                 >
                   {/* Article Thumbnail Image */}
                   <img

@@ -58,7 +58,7 @@ export function getExpBadgeColor(creditScore: number): PlayerPerformanceResult['
     // <= 70 (turun >= 30 poin dari 100) : MERAH
     return {
       border: 'border-rose-500/90',
-      bg: 'bg-gradient-to-t from-rose-600/50 via-rose-500/25 to-rose-400/10',
+      bg: 'bg-gradient-to-br from-rose-600/85 via-rose-500/70 to-rose-900/75',
       text: 'text-white',
       ring: 'ring-rose-500/30',
       level: 'red',
@@ -68,7 +68,7 @@ export function getExpBadgeColor(creditScore: number): PlayerPerformanceResult['
     // 71 sampai 85 (turun 15 - 29 poin) : ORANYE
     return {
       border: 'border-orange-500/90',
-      bg: 'bg-gradient-to-t from-orange-600/45 via-orange-500/20 to-orange-400/5',
+      bg: 'bg-gradient-to-br from-orange-600/80 via-orange-500/65 to-orange-900/70',
       text: 'text-white',
       ring: 'ring-orange-500/30',
       level: 'orange',
@@ -78,7 +78,7 @@ export function getExpBadgeColor(creditScore: number): PlayerPerformanceResult['
     // 86 sampai 99 (turun 1 - 14 poin, sedang dalam pemulihan menuju 100) : KUNING
     return {
       border: 'border-yellow-400/90',
-      bg: 'bg-gradient-to-t from-yellow-500/45 via-yellow-400/20 to-yellow-300/5',
+      bg: 'bg-gradient-to-br from-amber-500/80 via-yellow-500/65 to-amber-800/70',
       text: 'text-white',
       ring: 'ring-yellow-400/30',
       level: 'yellow',
@@ -87,7 +87,7 @@ export function getExpBadgeColor(creditScore: number): PlayerPerformanceResult['
   // 100 : HIJAU (Kredit Skor penuh)
   return {
     border: 'border-emerald-400/90',
-    bg: 'bg-gradient-to-t from-emerald-600/45 via-emerald-500/20 to-emerald-400/5',
+    bg: 'bg-gradient-to-br from-emerald-600/80 via-emerald-500/65 to-emerald-900/70',
     text: 'text-white',
     ring: 'ring-emerald-400/30',
     level: 'normal',

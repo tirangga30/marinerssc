@@ -180,6 +180,14 @@ html[data-theme="dark"] .app-loading-dot {
   paint-order: stroke fill;
 }
 
+/* Frosted Glass Card for Homepage Team Stats over Background Photo */
+.stats-frosted-card {
+  background: rgba(15, 23, 42, 0.34) !important;
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+}
+
 @keyframes shimmer {
   0% {
     transform: translateX(-100%);
