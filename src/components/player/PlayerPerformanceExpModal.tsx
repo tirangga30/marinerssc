@@ -99,7 +99,7 @@ export default function PlayerPerformanceExpModal({
                     Kredit Skor & Kedisiplinan
                   </h3>
                   {isIndiscipline && (
-                    <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black uppercase border border-rose-300">
+                    <span className="text-rose-600 text-[10px] font-black uppercase tracking-wider">
                       INDISCIPLINE
                     </span>
                   )}
@@ -148,12 +148,12 @@ export default function PlayerPerformanceExpModal({
                   Status Skuad
                 </span>
                 <span
-                  className={`text-xs font-black uppercase px-2.5 py-1 rounded-lg inline-block mt-1 border ${
+                  className={`text-xs sm:text-sm font-black uppercase inline-block mt-1 ${
                     status?.toUpperCase() === 'INACTIVE' || isIndiscipline
-                      ? 'bg-rose-50 text-rose-700 border-rose-300'
+                      ? 'text-rose-600'
                       : status?.toUpperCase() === 'LOAN'
-                      ? 'bg-amber-50 text-amber-700 border-amber-300'
-                      : 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                      ? 'text-amber-600'
+                      : 'text-emerald-600'
                   }`}
                 >
                   {status}
@@ -221,12 +221,12 @@ export default function PlayerPerformanceExpModal({
 
                         <div className="shrink-0 self-center">
                           <span
-                            className={`px-2.5 py-1 rounded-lg text-xs font-black font-mono border ${
+                            className={`text-xs sm:text-sm font-black font-mono ${
                               isPositive
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                                ? 'text-emerald-600'
                                 : isNegative
-                                ? 'bg-rose-50 text-rose-700 border-rose-300'
-                                : 'bg-slate-100 text-slate-600 border-slate-200'
+                                ? 'text-rose-600'
+                                : 'text-slate-500'
                             }`}
                           >
                             {formatPoints(act.points)}

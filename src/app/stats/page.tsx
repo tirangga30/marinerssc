@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { prisma } from '@/lib/db';
 import { unstable_cache } from 'next/cache';
-import { Trophy, Award, Flame, Shield, Activity, Users, BarChart3 } from 'lucide-react';
+import { Users } from 'lucide-react';
 import { resolvePlayerForSeason } from '@/lib/seasonPlayer';
 import SeasonSubNav from '@/components/SeasonSubNav';
 import { calculatePlayerPerformance } from '@/lib/performancePoints';
@@ -282,6 +282,28 @@ export default async function StatsPage({
   ];
 
   const seasonParam = selectedSeason && selectedSeason !== 'all' ? `&season=${encodeURIComponent(selectedSeason)}` : '';
+  const displaySeasonLabel = selectedSeason === 'all' ? 'Semua Musim' : selectedSeason;
+
+  const getRankBadgeStyle = (rank: number): React.CSSProperties | undefined =>
+    rank === 0
+      ? {
+          background: 'linear-gradient(135deg, #fde047 0%, #f59e0b 55%, #b45309 100%)',
+          color: '#1e1b08',
+          boxShadow: '0 2px 12px rgba(245, 158, 11, 0.45)',
+        }
+      : rank === 1
+      ? {
+          background: 'linear-gradient(135deg, #f8fafc 0%, #cbd5e1 55%, #64748b 100%)',
+          color: '#0f172a',
+          boxShadow: '0 2px 10px rgba(148, 163, 184, 0.4)',
+        }
+      : rank === 2
+      ? {
+          background: 'linear-gradient(135deg, #fdba74 0%, #ea580c 55%, #9a3412 100%)',
+          color: '#ffffff',
+          boxShadow: '0 2px 10px rgba(234, 88, 12, 0.38)',
+        }
+      : undefined;
 
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6 sm:space-y-8">
@@ -317,7 +339,7 @@ export default async function StatsPage({
 
       {allPlayers.length === 0 && (
         <ScrollReveal>
-          <div className="bg-white p-12 rounded-2xl border border-slate-200 text-center space-y-3 shadow-sm">
+          <div className="py-12 text-center space-y-3 border-t border-b border-slate-200">
             <Users className="w-10 h-10 text-slate-400 mx-auto" />
             <p className="text-sm font-bold text-slate-500">
               Belum ada data statistik pemain di {selectedSeason === 'all' ? 'Semua Musim' : `Musim ${selectedSeason}` }.
@@ -326,151 +348,175 @@ export default async function StatsPage({
         </ScrollReveal>
       )}
 
-      {/* ── 1. TABEL STATISTIK TIM (Tampil di "SEMUA" di atas Performa & di tab "STATISTIK TIM") ── */}
+      {/* ── 1. STATISTIK TIM (Tanpa box luar, cukup sub box kaca per statistik, judul tanpa ikon) ── */}
       {(activeTab === 'all' || activeTab === 'team') && (
         <ScrollReveal>
-          <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <div className="flex items-center gap-2">
-              <Trophy className="w-5 h-5 text-blue-600" />
-              <h2 className="text-base sm:text-lg font-black uppercase text-slate-900">
-                Statistik Tim
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
+                STATISTIK TIM ({displaySeasonLabel})
               </h2>
+              <span className="text-[10px] sm:text-xs font-bold text-slate-500">
+                {totalPlayed} Laga Resmi
+              </span>
             </div>
-            <span className="text-xs font-bold text-slate-500">
-              {selectedSeason === 'all' ? 'Semua Musim' : `Musim ${selectedSeason}`}
-            </span>
-          </div>
 
-          <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-9 gap-2 sm:gap-3">
-            {[
-              { label: 'WIN RATE', value: `${winRate}%`, color: 'text-blue-600' },
-              { label: 'MAIN', value: totalPlayed, color: 'text-slate-900' },
-              { label: 'MENANG', value: totalWins, color: 'text-emerald-600' },
-              { label: 'SERI', value: totalDraws, color: 'text-amber-500' },
-              { label: 'KALAH', value: totalLosses, color: 'text-red-500' },
-              { label: 'GOL', value: totalGoals, color: 'text-blue-600' },
-              { label: 'KEBOBOLAN', value: totalConceded, color: 'text-slate-700' },
-              { label: 'SELISIH GOL', value: goalDiff > 0 ? `+${goalDiff}` : goalDiff, color: goalDiff >= 0 ? 'text-blue-600' : 'text-red-500' },
-              { label: 'NIRBOBOL', value: cleanSheets, color: 'text-emerald-600' },
-            ].map((stat) => (
-              <div
-                key={stat.label}
-                className="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 sm:p-3 flex flex-col items-center justify-center text-center hover:bg-blue-50/60 hover:border-blue-300 transition-colors"
-              >
-                <span className={`text-lg sm:text-xl font-black font-mono leading-none ${stat.color}`}>
-                  {stat.value}
-                </span>
-                <span className="text-[9px] sm:text-[10px] font-bold text-slate-500 uppercase tracking-wider mt-1.5 leading-tight">
-                  {stat.label}
-                </span>
-              </div>
-            ))}
-          </div>
-          <div className="pt-2 text-[10px] text-slate-500 text-left font-medium">
-            Dihitung dari {totalPlayed} laga resmi di {selectedSeason === 'all' ? 'Semua Musim' : `Musim ${selectedSeason}` }
-          </div>
+            <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-9 gap-2 sm:gap-3">
+              {[
+                { label: 'WIN RATE', value: `${winRate}%`, color: 'text-blue-600' },
+                { label: 'MAIN', value: totalPlayed, color: 'text-slate-900' },
+                { label: 'MENANG', value: totalWins, color: 'text-emerald-600' },
+                { label: 'SERI', value: totalDraws, color: 'text-amber-500' },
+                { label: 'KALAH', value: totalLosses, color: 'text-red-500' },
+                { label: 'GOL', value: totalGoals, color: 'text-blue-600' },
+                { label: 'KEBOBOLAN', value: totalConceded, color: 'text-slate-700' },
+                { label: 'SELISIH GOL', value: goalDiff > 0 ? `+${goalDiff}` : goalDiff, color: goalDiff >= 0 ? 'text-blue-600' : 'text-red-500' },
+                { label: 'NIRBOBOL', value: cleanSheets, color: 'text-emerald-600' },
+              ].map((stat) => (
+                <div
+                  key={stat.label}
+                  className="stats-tile-glass rounded-xl sm:rounded-2xl p-3 sm:p-3.5 flex flex-col items-center justify-center text-center transition-transform duration-200 hover:scale-[1.03]"
+                >
+                  <span className={`text-lg sm:text-xl font-black font-mono leading-none ${stat.color}`}>
+                    {stat.value}
+                  </span>
+                  <span className="text-[9px] sm:text-[10px] font-bold text-slate-500 uppercase tracking-wider mt-1.5 leading-tight">
+                    {stat.label}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="pt-0.5 text-[9px] sm:text-[10px] text-slate-500 text-left font-medium">
+              Dihitung dari {totalPlayed} laga resmi di {selectedSeason === 'all' ? 'Semua Musim' : `Musim ${selectedSeason}`}
+            </div>
           </div>
         </ScrollReveal>
       )}
 
-      {/* ── 2. TOP PERFORMA (Tampil di "SEMUA" di bawah Tim & di tab "TOP PERFORMA") ── */}
+      {/* ── 2. TOP PERFORMA (Gaya identik dengan Beranda: tanpa box & sub-box, garis pembatas, judul tanpa ikon) ── */}
       {(activeTab === 'all' || activeTab === 'performance') && (
         <ScrollReveal delay={60}>
-          <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-          <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-            <Activity className="w-5 h-5 text-blue-600" />
-            <h2 className="text-base sm:text-lg font-black uppercase text-slate-900">Top Performa</h2>
-          </div>
-
           <div className="space-y-2.5">
-            {performancePlayers.map((player, rank) => (
-              <Link
-                key={player.id}
-                href={`/players/${player.slug}`}
-                className="flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-blue-50/60 border border-slate-200/80 hover:border-blue-300 transition-colors"
-              >
-                <div className="flex items-center gap-3">
-                  <span className={`w-6 h-6 rounded-full font-mono text-xs font-black flex items-center justify-center shrink-0 ${rank === 0 ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-200 text-slate-700'}`}>
-                    {rank + 1}
-                  </span>
-                  {/* Photo avatar sama dengan ukuran di line up: w-8 h-8 */}
-                  <div className="w-8 h-8 rounded-full overflow-hidden border border-slate-200 shrink-0 bg-slate-100">
-                    <img
-                      src={(player.photoUrl && player.photoUrl !== '/playertemplate.webp') ? player.photoUrl : playerDefaultPhoto}
-                      alt={player.name}
-                      className="w-full h-full object-cover object-top scale-[1.35] origin-top"
-                    />
+            <div className="flex items-center justify-between">
+              <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
+                TOP PERFORM ({displaySeasonLabel})
+              </h2>
+            </div>
+
+            <div className="divide-y divide-slate-200 border-t border-b border-slate-200">
+              {performancePlayers.map((player, rank) => (
+                <Link
+                  key={player.id}
+                  href={`/players/${player.slug}`}
+                  className="flex items-center justify-between py-2.5 sm:py-3 px-1 hover:bg-slate-50/40 transition-colors group"
+                >
+                  <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+                    <span
+                      style={getRankBadgeStyle(rank)}
+                      className={`w-7 h-7 rounded-full font-mono text-xs font-black flex items-center justify-center shrink-0 ${
+                        rank > 2 ? 'bg-transparent text-slate-500' : ''
+                      }`}
+                    >
+                      {rank + 1}
+                    </span>
+                    <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden border border-slate-200 shrink-0 bg-slate-100">
+                      <img
+                        src={(player.photoUrl && player.photoUrl !== '/playertemplate.webp') ? player.photoUrl : playerDefaultPhoto}
+                        alt={player.name}
+                        className="w-full h-full object-cover object-top scale-[1.35] origin-top"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5 truncate">
+                        <span className="text-blue-600 font-mono font-black">{player.number}</span>
+                        <span className="truncate group-hover:text-blue-600 transition-colors">{player.name}</span>
+                      </p>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        <span className="text-[8px] sm:text-[9px] text-slate-500 font-bold uppercase tracking-wider">
+                          {formatPosition(player.position)}
+                        </span>
+                        <span className="text-[8px] sm:text-[9px] text-slate-400 font-medium truncate">
+                          • {player.goals} Gol • {player.assists} Ast • {player.appearances} Main
+                        </span>
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                      <span className="text-blue-600 font-mono font-black">{player.number}</span>
-                      <span>{player.name}</span>
-                    </p>
-                    <p className="text-[9px] sm:text-[10px] text-slate-500 font-medium mt-0.5">{formatPosition(player.position)}</p>
+                  <div className="text-right shrink-0 pl-2">
+                    <span className="text-base sm:text-xl font-black font-mono text-blue-600 leading-none">
+                      {player.points}
+                    </span>
+                    <span className="text-[9px] sm:text-[10px] text-slate-500 block font-bold leading-none mt-0.5">
+                      POIN
+                    </span>
                   </div>
-                </div>
-                <div className="text-right">
-                  <span className="text-lg sm:text-xl font-black font-mono text-blue-600">{player.points}</span>
-                  <span className="text-[10px] text-slate-500 block font-bold">POIN</span>
-                </div>
-              </Link>
-            ))}
-          </div>
-          <div className="pt-2 text-[10px] text-slate-500 text-left font-medium">
-            * Poin = Gol (+5), Assist (+3), Tampil (+1), Tampil Tanpa Konfirmasi (0), Kartu Kuning (-1), Kartu Merah (-3)
-          </div>
+                </Link>
+              ))}
+            </div>
+            <div className="pt-0.5 text-[9px] sm:text-[10px] text-slate-500 text-left font-medium">
+              * Poin = Gol (+5), Assist (+3), Tampil (+1), Tampil Tanpa Konfirmasi (0), Kartu Kuning (-1), Kartu Merah (-3)
+            </div>
           </div>
         </ScrollReveal>
       )}
 
-      {/* ── 3. GRID TABLES (TOP SKORER, TOP ASSIST, TOP PENAMPILAN) ── */}
+      {/* ── 3. GRID TABLES (TOP SKORER, TOP ASSIST, TOP PENAMPILAN — identik dengan Beranda) ── */}
       {(activeTab === 'all' || activeTab === 'scorers' || activeTab === 'assists' || activeTab === 'appearances') && (
-        <div className={activeTab === 'all' ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8" : "max-w-2xl"}>
+        <div className={activeTab === 'all' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8' : 'max-w-3xl'}>
           
           {/* Table 1: Top Scorers */}
           {(activeTab === 'all' || activeTab === 'scorers') && (
             <ScrollReveal className="h-full" delay={0}>
-              <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4 h-full">
-              <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-                <Flame className="w-5 h-5 text-blue-600" />
-                <h2 className="text-base sm:text-lg font-black uppercase text-slate-900">Top Skorer</h2>
-              </div>
+              <div className="space-y-2.5 h-full">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
+                    TOP SKORER ({displaySeasonLabel})
+                  </h2>
+                </div>
 
-              <div className="space-y-2.5">
-                {topScorers.map((player, rank) => (
-                  <Link
-                    key={player.id}
-                    href={`/players/${player.slug}`}
-                    className="flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-blue-50/60 border border-slate-200/80 hover:border-blue-300 transition-colors"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className={`w-6 h-6 rounded-full font-mono text-xs font-black flex items-center justify-center shrink-0 ${rank === 0 ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-200 text-slate-700'}`}>
-                        {rank + 1}
-                      </span>
-                      {/* Photo avatar sama dengan ukuran di line up: w-8 h-8 */}
-                      <div className="w-8 h-8 rounded-full overflow-hidden border border-slate-200 shrink-0 bg-slate-100">
-                        <img
-                          src={(player.photoUrl && player.photoUrl !== '/playertemplate.webp') ? player.photoUrl : playerDefaultPhoto}
-                          alt={player.name}
-                          className="w-full h-full object-cover object-top scale-[1.35] origin-top"
-                        />
+                <div className="divide-y divide-slate-200 border-t border-b border-slate-200">
+                  {topScorers.map((player, rank) => (
+                    <Link
+                      key={player.id}
+                      href={`/players/${player.slug}`}
+                      className="flex items-center justify-between py-2.5 sm:py-3 px-1 hover:bg-slate-50/40 transition-colors group"
+                    >
+                      <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+                        <span
+                          style={getRankBadgeStyle(rank)}
+                          className={`w-7 h-7 rounded-full font-mono text-xs font-black flex items-center justify-center shrink-0 ${
+                            rank > 2 ? 'bg-transparent text-slate-500' : ''
+                          }`}
+                        >
+                          {rank + 1}
+                        </span>
+                        <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden border border-slate-200 shrink-0 bg-slate-100">
+                          <img
+                            src={(player.photoUrl && player.photoUrl !== '/playertemplate.webp') ? player.photoUrl : playerDefaultPhoto}
+                            alt={player.name}
+                            className="w-full h-full object-cover object-top scale-[1.35] origin-top"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5 truncate">
+                            <span className="text-blue-600 font-mono font-black">{player.number}</span>
+                            <span className="truncate group-hover:text-blue-600 transition-colors">{player.name}</span>
+                          </p>
+                          <p className="text-[8px] sm:text-[9px] text-slate-500 font-bold uppercase tracking-wider mt-0.5">
+                            {formatPosition(player.position)}
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                          <span className="text-blue-600 font-mono font-black">{player.number}</span>
-                          <span>{player.name}</span>
-                        </p>
-                        <p className="text-[9px] sm:text-[10px] text-slate-500 font-medium mt-0.5">{formatPosition(player.position)}</p>
+                      <div className="text-right shrink-0 pl-2">
+                        <span className="text-base sm:text-xl font-black font-mono text-blue-600 leading-none">
+                          {player.goals}
+                        </span>
+                        <span className="text-[9px] sm:text-[10px] text-slate-500 block font-bold leading-none mt-0.5">
+                          GOL
+                        </span>
                       </div>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-base sm:text-lg font-black font-mono text-blue-600">{player.goals}</span>
-                      <span className="text-[10px] text-slate-500 block font-bold">GOL</span>
-                    </div>
-                  </Link>
-                ))}
-              </div>
+                    </Link>
+                  ))}
+                </div>
               </div>
             </ScrollReveal>
           )}
@@ -478,46 +524,57 @@ export default async function StatsPage({
           {/* Table 2: Top Assists */}
           {(activeTab === 'all' || activeTab === 'assists') && (
             <ScrollReveal className="h-full" delay={80}>
-              <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4 h-full">
-              <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-                <Award className="w-5 h-5 text-blue-600" />
-                <h2 className="text-base sm:text-lg font-black uppercase text-slate-900">Top Assist</h2>
-              </div>
+              <div className="space-y-2.5 h-full">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
+                    TOP ASSIST ({displaySeasonLabel})
+                  </h2>
+                </div>
 
-              <div className="space-y-2.5">
-                {topAssists.map((player, rank) => (
-                  <Link
-                    key={player.id}
-                    href={`/players/${player.slug}`}
-                    className="flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-blue-50/60 border border-slate-200/80 hover:border-blue-300 transition-colors"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className={`w-6 h-6 rounded-full font-mono text-xs font-black flex items-center justify-center shrink-0 ${rank === 0 ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-200 text-slate-700'}`}>
-                        {rank + 1}
-                      </span>
-                      {/* Photo avatar sama dengan ukuran di line up: w-8 h-8 */}
-                      <div className="w-8 h-8 rounded-full overflow-hidden border border-slate-200 shrink-0 bg-slate-100">
-                        <img
-                          src={(player.photoUrl && player.photoUrl !== '/playertemplate.webp') ? player.photoUrl : playerDefaultPhoto}
-                          alt={player.name}
-                          className="w-full h-full object-cover object-top scale-[1.35] origin-top"
-                        />
+                <div className="divide-y divide-slate-200 border-t border-b border-slate-200">
+                  {topAssists.map((player, rank) => (
+                    <Link
+                      key={player.id}
+                      href={`/players/${player.slug}`}
+                      className="flex items-center justify-between py-2.5 sm:py-3 px-1 hover:bg-slate-50/40 transition-colors group"
+                    >
+                      <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+                        <span
+                          style={getRankBadgeStyle(rank)}
+                          className={`w-7 h-7 rounded-full font-mono text-xs font-black flex items-center justify-center shrink-0 ${
+                            rank > 2 ? 'bg-transparent text-slate-500' : ''
+                          }`}
+                        >
+                          {rank + 1}
+                        </span>
+                        <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden border border-slate-200 shrink-0 bg-slate-100">
+                          <img
+                            src={(player.photoUrl && player.photoUrl !== '/playertemplate.webp') ? player.photoUrl : playerDefaultPhoto}
+                            alt={player.name}
+                            className="w-full h-full object-cover object-top scale-[1.35] origin-top"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5 truncate">
+                            <span className="text-blue-600 font-mono font-black">{player.number}</span>
+                            <span className="truncate group-hover:text-blue-600 transition-colors">{player.name}</span>
+                          </p>
+                          <p className="text-[8px] sm:text-[9px] text-slate-500 font-bold uppercase tracking-wider mt-0.5">
+                            {formatPosition(player.position)}
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                          <span className="text-blue-600 font-mono font-black">{player.number}</span>
-                          <span>{player.name}</span>
-                        </p>
-                        <p className="text-[9px] sm:text-[10px] text-slate-500 font-medium mt-0.5">{formatPosition(player.position)}</p>
+                      <div className="text-right shrink-0 pl-2">
+                        <span className="text-base sm:text-xl font-black font-mono text-blue-600 leading-none">
+                          {player.assists}
+                        </span>
+                        <span className="text-[9px] sm:text-[10px] text-slate-500 block font-bold leading-none mt-0.5">
+                          ASSIST
+                        </span>
                       </div>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-base sm:text-lg font-black font-mono text-blue-600">{player.assists}</span>
-                      <span className="text-[10px] text-slate-500 block font-bold">ASSIST</span>
-                    </div>
-                  </Link>
-                ))}
-              </div>
+                    </Link>
+                  ))}
+                </div>
               </div>
             </ScrollReveal>
           )}
@@ -525,46 +582,57 @@ export default async function StatsPage({
           {/* Table 3: Appearances */}
           {(activeTab === 'all' || activeTab === 'appearances') && (
             <ScrollReveal className="h-full" delay={160}>
-              <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4 h-full">
-              <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-                <Shield className="w-5 h-5 text-blue-600" />
-                <h2 className="text-base sm:text-lg font-black uppercase text-slate-900">Top Penampilan</h2>
-              </div>
+              <div className="space-y-2.5 h-full">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
+                    TOP PENAMPILAN ({displaySeasonLabel})
+                  </h2>
+                </div>
 
-              <div className="space-y-2.5">
-                {topAppearances.map((player, rank) => (
-                  <Link
-                    key={player.id}
-                    href={`/players/${player.slug}`}
-                    className="flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-blue-50/60 border border-slate-200/80 hover:border-blue-300 transition-colors"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className={`w-6 h-6 rounded-full font-mono text-xs font-black flex items-center justify-center shrink-0 ${rank === 0 ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-200 text-slate-700'}`}>
-                        {rank + 1}
-                      </span>
-                      {/* Photo avatar sama dengan ukuran di line up: w-8 h-8 */}
-                      <div className="w-8 h-8 rounded-full overflow-hidden border border-slate-200 shrink-0 bg-slate-100">
-                        <img
-                          src={(player.photoUrl && player.photoUrl !== '/playertemplate.webp') ? player.photoUrl : playerDefaultPhoto}
-                          alt={player.name}
-                          className="w-full h-full object-cover object-top scale-[1.35] origin-top"
-                        />
+                <div className="divide-y divide-slate-200 border-t border-b border-slate-200">
+                  {topAppearances.map((player, rank) => (
+                    <Link
+                      key={player.id}
+                      href={`/players/${player.slug}`}
+                      className="flex items-center justify-between py-2.5 sm:py-3 px-1 hover:bg-slate-50/40 transition-colors group"
+                    >
+                      <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+                        <span
+                          style={getRankBadgeStyle(rank)}
+                          className={`w-7 h-7 rounded-full font-mono text-xs font-black flex items-center justify-center shrink-0 ${
+                            rank > 2 ? 'bg-transparent text-slate-500' : ''
+                          }`}
+                        >
+                          {rank + 1}
+                        </span>
+                        <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden border border-slate-200 shrink-0 bg-slate-100">
+                          <img
+                            src={(player.photoUrl && player.photoUrl !== '/playertemplate.webp') ? player.photoUrl : playerDefaultPhoto}
+                            alt={player.name}
+                            className="w-full h-full object-cover object-top scale-[1.35] origin-top"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5 truncate">
+                            <span className="text-blue-600 font-mono font-black">{player.number}</span>
+                            <span className="truncate group-hover:text-blue-600 transition-colors">{player.name}</span>
+                          </p>
+                          <p className="text-[8px] sm:text-[9px] text-slate-500 font-bold uppercase tracking-wider mt-0.5">
+                            {formatPosition(player.position)}
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                          <span className="text-blue-600 font-mono font-black">{player.number}</span>
-                          <span>{player.name}</span>
-                        </p>
-                        <p className="text-[9px] sm:text-[10px] text-slate-500 font-medium mt-0.5">{formatPosition(player.position)}</p>
+                      <div className="text-right shrink-0 pl-2">
+                        <span className="text-base sm:text-xl font-black font-mono text-blue-600 leading-none">
+                          {player.appearances}
+                        </span>
+                        <span className="text-[9px] sm:text-[10px] text-slate-500 block font-bold leading-none mt-0.5">
+                          MAIN
+                        </span>
                       </div>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-base sm:text-lg font-black font-mono text-blue-600">{player.appearances}</span>
-                      <span className="text-[10px] text-slate-500 block font-bold">MAIN</span>
-                    </div>
-                  </Link>
-                ))}
-              </div>
+                    </Link>
+                  ))}
+                </div>
               </div>
             </ScrollReveal>
           )}

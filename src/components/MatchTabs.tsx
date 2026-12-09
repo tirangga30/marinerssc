@@ -539,31 +539,6 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
               </div>
             ) : (
               <div className="max-w-3xl mx-auto">
-                {/* Team Column Header: Tim Saya (Kiri) vs Lawan (Kanan) */}
-                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4 pb-3 mb-4 border-b border-slate-100">
-                  <div className="flex items-center justify-end gap-1.5 min-w-0">
-                    <span className="text-[10px] sm:text-xs font-black uppercase text-slate-800 truncate">
-                      {teamName || 'TEAM'}
-                    </span>
-                    <img
-                      src={teamLogo || '/defaultteam.webp'}
-                      alt={teamName || 'Team'}
-                      className="w-4 h-4 sm:w-5 sm:h-5 object-contain shrink-0"
-                    />
-                  </div>
-                  <span className="text-[9px] font-bold uppercase text-slate-400 px-1 select-none">VS</span>
-                  <div className="flex items-center justify-start gap-1.5 min-w-0">
-                    <img
-                      src={match.opponentLogo || '/defaultteam.webp'}
-                      alt={match.opponentName || 'Lawan'}
-                      className="w-4 h-4 sm:w-5 sm:h-5 object-contain shrink-0"
-                    />
-                    <span className="text-[10px] sm:text-xs font-black uppercase text-slate-800 truncate">
-                      {match.opponentName}
-                    </span>
-                  </div>
-                </div>
-
                 {/* Split Left / Right Timeline */}
                 <div className="relative space-y-3 sm:space-y-4 py-1">
                   {/* Center Vertical Axis */}
