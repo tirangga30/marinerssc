@@ -2,6 +2,8 @@ export interface SeasonPlayerOverride {
   photoUrl?: string;
   number?: number;
   enrolledAt?: string; // ISO timestamp (or YYYY-MM-DD) when player joined/was pulled into this season
+  inactiveSince?: string; // stored under _meta when player becomes Inactive
+  injuredSince?: string; // stored under _meta when player becomes Injured/Cedera
 }
 
 export type PlayerSeasonDataMap = Record<string, SeasonPlayerOverride>;
@@ -18,6 +20,39 @@ export function toWibDateKey(d: Date | string | null | undefined): string | null
 }
 
 /**
+ * Extracts the 4-digit season year for a match (from seasonName, season.name, or matchDate).
+ */
+export function getMatchSeasonYear(
+  match: { seasonName?: string | null; season?: { name?: string | null } | null; matchDate?: Date | string | null } | null | undefined
+): number {
+  if (!match) return 0;
+  const rawSeason = String(match.seasonName || match.season?.name || '').trim();
+  const yearMatch = rawSeason.match(/\d{4}/)?.[0];
+  if (yearMatch) return parseInt(yearMatch, 10);
+  if (match.matchDate) {
+    const d = new Date(match.matchDate);
+    if (!isNaN(d.getTime())) return d.getFullYear();
+  }
+  return 0;
+}
+
+/**
+ * Reads status-transition timestamps (`inactiveSince`, `injuredSince`) from `player.seasonData._meta`.
+ */
+export function getPlayerStatusMeta(player: { seasonData?: any } | null | undefined): {
+  inactiveSince?: string;
+  injuredSince?: string;
+} {
+  if (!player) return {};
+  const seasonMap = parsePlayerSeasonData(player.seasonData);
+  const meta = seasonMap['_meta'];
+  return {
+    inactiveSince: meta?.inactiveSince,
+    injuredSince: meta?.injuredSince,
+  };
+}
+
+/**
  * Finds the per-season override entry matching a match's season name or 4-digit year.
  * Strictly scoped to the same season/year (does not cross-map 2026 <-> 2027).
  */
@@ -27,7 +62,7 @@ export function getMatchSeasonOverride(
 ): SeasonPlayerOverride | undefined {
   if (!player || !match) return undefined;
   const seasonMap = parsePlayerSeasonData(player.seasonData);
-  const keys = Object.keys(seasonMap);
+  const keys = Object.keys(seasonMap).filter((k) => k !== '_meta');
   if (keys.length === 0) return undefined;
 
   const rawSeason = String(match.seasonName || match.season?.name || '').trim();
@@ -63,7 +98,7 @@ export function getMatchSeasonOverride(
  * - Returns `true` if neither `enrolledAt` nor `joinDate` is present.
  */
 export function isMatchOnOrAfterEnrollment(
-  player: { joinDate?: Date | string | null; seasonData?: any } | null | undefined,
+  player: { name?: string | null; slug?: string | null; joinDate?: Date | string | null; seasonData?: any } | null | undefined,
   match: { seasonName?: string | null; season?: { name?: string | null } | null; matchDate?: Date | string | null } | null | undefined
 ): boolean {
   if (!player || !match || !match.matchDate) return true;
@@ -74,19 +109,35 @@ export function isMatchOnOrAfterEnrollment(
   const matchWibDate = toWibDateKey(match.matchDate);
 
   const seasonOverride = getMatchSeasonOverride(player, match);
-  if (seasonOverride?.enrolledAt) {
-    const enrolledRaw = String(seasonOverride.enrolledAt).trim();
-    if (enrolledRaw) {
-      if (enrolledRaw.includes('T') || enrolledRaw.includes(':')) {
-        const enrolledMs = new Date(enrolledRaw).getTime();
-        if (!isNaN(enrolledMs)) {
-          return matchDateMs >= enrolledMs;
-        }
+  let effectiveEnrolledAt = seasonOverride?.enrolledAt ? String(seasonOverride.enrolledAt).trim() : '';
+
+  // Legacy fallback for Kaka who was pulled into Season 2026 on 2026-12-09 before per-season enrolledAt tracking existed
+  if (!effectiveEnrolledAt) {
+    const matchSeasonYear = getMatchSeasonYear(match);
+    if (matchSeasonYear === 2026) {
+      const pName = String(player.name || '').trim().toLowerCase();
+      const pSlug = String(player.slug || '').trim().toLowerCase();
+      const isKaka =
+        pName === 'kaka' ||
+        pSlug === 'kaka' ||
+        /\bkaka\b/.test(pName) ||
+        /(^|-)kaka($|-)/.test(pSlug);
+      if (isKaka) {
+        effectiveEnrolledAt = '2026-12-09T11:30:00.000Z';
       }
-      const enrolledWib = toWibDateKey(enrolledRaw);
-      if (enrolledWib && matchWibDate) {
-        return matchWibDate >= enrolledWib;
+    }
+  }
+
+  if (effectiveEnrolledAt) {
+    if (effectiveEnrolledAt.includes('T') || effectiveEnrolledAt.includes(':')) {
+      const enrolledMs = new Date(effectiveEnrolledAt).getTime();
+      if (!isNaN(enrolledMs)) {
+        return matchDateMs >= enrolledMs;
       }
+    }
+    const enrolledWib = toWibDateKey(effectiveEnrolledAt);
+    if (enrolledWib && matchWibDate) {
+      return matchWibDate >= enrolledWib;
     }
   }
 
@@ -96,6 +147,79 @@ export function isMatchOnOrAfterEnrollment(
   }
 
   return true;
+}
+
+/**
+ * Resolves the display status for a match where a player was NOT in the lineup.
+ * - Season 2025 (and earlier) NEVER displays "Inactive".
+ * - Explicit per-match reasons (`declineReason`) always take priority over current live status.
+ * - Live "Inactive" / "Cedera" fallback ONLY applies to season >= 2026 matches that occurred
+ *   on or after `inactiveSince` / `injuredSince` (when the player was actually Inactive/Injured).
+ */
+export function resolveNonSquadMatchStatus(
+  player: { status?: string | null; seasonData?: any } | null | undefined,
+  match: { seasonName?: string | null; season?: { name?: string | null } | null; matchDate?: Date | string | null } | null | undefined,
+  attendance?: {
+    status?: string | null;
+    declineReason?: string | null;
+    invitedAt?: Date | string | null;
+    declinedAt?: Date | string | null;
+  } | null
+): string {
+  const matchSeasonYear = getMatchSeasonYear(match);
+  const isPre2026Season = matchSeasonYear > 0 && matchSeasonYear <= 2025;
+
+  if (attendance?.declineReason?.trim()) {
+    const reason = attendance.declineReason.trim();
+    const reasonLower = reason.toLowerCase();
+    if (reasonLower === 'tidak masuk skuad' || reasonLower === 'tidak terdaftar') {
+      return 'Tidak terdaftar';
+    }
+    if (isPre2026Season && (reasonLower === 'inactive' || reasonLower === 'nonaktif')) {
+      return 'Tidak terdaftar';
+    }
+    return reason;
+  }
+
+  if (
+    attendance &&
+    (attendance.status === 'INVITED' ||
+      attendance.status === 'CONFIRMED' ||
+      Boolean(attendance.invitedAt) ||
+      Boolean(attendance.declinedAt))
+  ) {
+    return 'Tidak terdaftar';
+  }
+
+  if (isPre2026Season) {
+    return 'Tidak terdaftar';
+  }
+
+  const pStatus = (player?.status || '').toLowerCase().trim();
+  const matchDateMs = match?.matchDate ? new Date(match.matchDate).getTime() : NaN;
+  const meta = getPlayerStatusMeta(player);
+
+  if (pStatus === 'inactive') {
+    if (meta.inactiveSince) {
+      const sinceMs = new Date(meta.inactiveSince).getTime();
+      if (!isNaN(sinceMs) && !isNaN(matchDateMs) && matchDateMs < sinceMs) {
+        return 'Tidak terdaftar';
+      }
+    }
+    return 'Inactive';
+  }
+
+  if (pStatus === 'injured' || pStatus === 'cedera') {
+    if (meta.injuredSince) {
+      const sinceMs = new Date(meta.injuredSince).getTime();
+      if (!isNaN(sinceMs) && !isNaN(matchDateMs) && matchDateMs < sinceMs) {
+        return 'Tidak terdaftar';
+      }
+    }
+    return 'Cedera';
+  }
+
+  return 'Tidak terdaftar';
 }
 
 /**

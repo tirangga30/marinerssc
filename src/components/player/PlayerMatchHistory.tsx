@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { Shield, ChevronDown, ChevronUp, Trophy } from 'lucide-react';
 import { useSystemSetting } from '@/context/SystemSettingContext';
-import { isMatchOnOrAfterEnrollment, toWibDateKey } from '@/lib/seasonPlayer';
+import { isMatchOnOrAfterEnrollment, resolveNonSquadMatchStatus, toWibDateKey } from '@/lib/seasonPlayer';
 
 /* FontAwesome soccer ball icon */
 const BallIcon = ({ size = 16 }: { size?: number }) => (
@@ -254,31 +254,7 @@ export default function PlayerMatchHistory({
                 const isNotInSquad = !lineup;
 
                 const attendance = (match.attendances || []).find((a: any) => a.playerId === player.id);
-                const pStatus = (player.status || '').toLowerCase().trim();
-                const isPlayerInactive = pStatus === 'inactive';
-                const isPlayerInjured = pStatus === 'injured' || pStatus === 'cedera';
-
-                let nonSquadStatus = 'Tidak terdaftar';
-                if (attendance?.declineReason?.trim()) {
-                  const reason = attendance.declineReason.trim();
-                  if (reason.toLowerCase() === 'tidak masuk skuad' || reason.toLowerCase() === 'tidak terdaftar') {
-                    nonSquadStatus = 'Tidak terdaftar';
-                  } else {
-                    nonSquadStatus = reason;
-                  }
-                } else if (
-                  attendance &&
-                  (attendance.status === 'INVITED' ||
-                    attendance.status === 'CONFIRMED' ||
-                    Boolean(attendance.invitedAt) ||
-                    Boolean(attendance.declinedAt))
-                ) {
-                  nonSquadStatus = 'Tidak terdaftar';
-                } else if (isPlayerInactive) {
-                  nonSquadStatus = 'Inactive';
-                } else if (isPlayerInjured) {
-                  nonSquadStatus = 'Cedera';
-                }
+                const nonSquadStatus = resolveNonSquadMatchStatus(player, match, attendance);
 
                 const evts = (player.events || []).filter((e: any) => e.matchId === match.id);
                 const assistEvts = (player.assistedEvents || []).filter(

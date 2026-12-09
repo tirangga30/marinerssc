@@ -9,7 +9,7 @@ import {
   UserCheck, Upload, Loader2, Play, Users, UserPlus, UserX
 } from 'lucide-react';
 import { formatWibDate, formatWibTime } from '@/lib/date';
-import { resolvePlayerForSeason } from '@/lib/seasonPlayer';
+import { resolvePlayerForSeason, resolveNonSquadMatchStatus } from '@/lib/seasonPlayer';
 import { useSystemSetting } from '@/context/SystemSettingContext';
 
 interface Player {
@@ -1960,14 +1960,10 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
                 <div className="space-y-3">
                   {nonSquadPlayers.map((p) => {
                     const currentReason = nonSquadReasons[p.id] || '';
-                    const pStatusLower = (p.status || '').trim().toLowerCase();
-                    const defaultFallbackStatus =
-                      pStatusLower === 'inactive'
-                        ? 'Inactive'
-                        : pStatusLower === 'injured' || pStatusLower === 'cedera'
-                        ? 'Cedera'
-                        : 'Tidak terdaftar';
-                    const displayStatus = currentReason.trim() || defaultFallbackStatus;
+                    const attRec = matchAttendances.find((a) => a.playerId === p.id);
+                    const displayStatus = currentReason.trim()
+                      ? currentReason.trim()
+                      : resolveNonSquadMatchStatus(p, matchData, attRec);
 
                     return (
                       <div

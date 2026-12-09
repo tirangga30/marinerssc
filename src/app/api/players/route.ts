@@ -352,15 +352,25 @@ export async function POST(req: Request) {
         appearances: parseInt(data.appearances || 0),
         yellowCards: parseInt(data.yellowCards || 0),
         redCards: parseInt(data.redCards || 0),
-        seasonData: targetSeason
-          ? JSON.stringify({
-              [targetSeason.name]: {
-                photoUrl: finalPhotoUrl,
-                number: finalNumber,
-                ...(!data.joinDate && !data.isGuest ? { enrolledAt: new Date().toISOString() } : {}),
-              },
-            })
-          : "{}",
+        seasonData: (() => {
+          const initialStatusLower = String(data.status || 'Active').trim().toLowerCase();
+          const nowIso = new Date().toISOString();
+          const statusSinceIso = data.joinDate ? new Date(data.joinDate).toISOString() : nowIso;
+          const sd: Record<string, any> = {};
+          if (targetSeason) {
+            sd[targetSeason.name] = {
+              photoUrl: finalPhotoUrl,
+              number: finalNumber,
+              ...(!data.joinDate && !data.isGuest ? { enrolledAt: nowIso } : {}),
+            };
+          }
+          if (!data.isGuest && initialStatusLower === 'inactive') {
+            sd._meta = { inactiveSince: statusSinceIso };
+          } else if (!data.isGuest && (initialStatusLower === 'injured' || initialStatusLower === 'cedera')) {
+            sd._meta = { injuredSince: statusSinceIso };
+          }
+          return JSON.stringify(sd);
+        })(),
       },
     });
 

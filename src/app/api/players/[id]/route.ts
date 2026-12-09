@@ -4,7 +4,12 @@ import { getAdminSession } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
 import { cleanupUnusedUploads } from '@/lib/cleanup';
 import { renamePlayerPhotoFile } from '@/lib/fileNaming';
-import { parsePlayerSeasonData, isMatchOnOrAfterEnrollment } from '@/lib/seasonPlayer';
+import {
+  parsePlayerSeasonData,
+  isMatchOnOrAfterEnrollment,
+  getMatchSeasonYear,
+  getPlayerStatusMeta,
+} from '@/lib/seasonPlayer';
 
 export async function GET(
   req: Request,
@@ -216,6 +221,20 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       }
     }
 
+    const normalizePlayerStatus = (s?: string | null) => {
+      const lower = (s || '').trim().toLowerCase();
+      if (lower === 'inactive') return 'inactive';
+      if (lower === 'injured' || lower === 'cedera') return 'injured';
+      return 'active';
+    };
+
+    const prevStatusNorm = normalizePlayerStatus(existingPlayer.status);
+    const nextStatusNorm =
+      data.status !== undefined ? normalizePlayerStatus(data.status) : prevStatusNorm;
+    const statusChanged = data.status !== undefined && !isLoanPlayer && prevStatusNorm !== nextStatusNorm;
+    const prevMeta = getPlayerStatusMeta(existingPlayer);
+    const statusTransitionNowIso = new Date().toISOString();
+
     if (targetSeason) {
       const seasonMap = parsePlayerSeasonData(existingPlayer.seasonData);
 
@@ -241,9 +260,24 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
         photoUrl: targetPhotoUrl,
         number: targetNumber,
         ...(!wasAlreadyInTargetSeason && !isLoanPlayer && !prevSeasonOverride.enrolledAt
-          ? { enrolledAt: new Date().toISOString() }
+          ? { enrolledAt: statusTransitionNowIso }
           : {}),
       };
+
+      if (statusChanged) {
+        const nextMeta = { ...(seasonMap['_meta'] || {}) };
+        if (nextStatusNorm === 'inactive') {
+          nextMeta.inactiveSince = statusTransitionNowIso;
+        } else if (prevStatusNorm === 'inactive') {
+          delete nextMeta.inactiveSince;
+        }
+        if (nextStatusNorm === 'injured') {
+          nextMeta.injuredSince = statusTransitionNowIso;
+        } else if (prevStatusNorm === 'injured') {
+          delete nextMeta.injuredSince;
+        }
+        seasonMap['_meta'] = nextMeta;
+      }
 
       updateData.seasonData = JSON.stringify(seasonMap);
 
@@ -256,6 +290,23 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     } else {
       updateData.photoUrl = targetPhotoUrl;
       updateData.number = targetNumber;
+
+      if (statusChanged) {
+        const seasonMap = parsePlayerSeasonData(existingPlayer.seasonData);
+        const nextMeta = { ...(seasonMap['_meta'] || {}) };
+        if (nextStatusNorm === 'inactive') {
+          nextMeta.inactiveSince = statusTransitionNowIso;
+        } else if (prevStatusNorm === 'inactive') {
+          delete nextMeta.inactiveSince;
+        }
+        if (nextStatusNorm === 'injured') {
+          nextMeta.injuredSince = statusTransitionNowIso;
+        } else if (prevStatusNorm === 'injured') {
+          delete nextMeta.injuredSince;
+        }
+        seasonMap['_meta'] = nextMeta;
+        updateData.seasonData = JSON.stringify(seasonMap);
+      }
     }
 
     const player = await prisma.player.update({
@@ -268,129 +319,157 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
 
     // Freeze historical per-match status when player status toggles (Active <-> Inactive <-> Injured)
     // so past match history rows never retroactively flip between "Inactive" and "Tidak terdaftar".
-    if (data.status !== undefined && !player.isGuest) {
-      const normalizePlayerStatus = (s?: string | null) => {
-        const lower = (s || '').trim().toLowerCase();
-        if (lower === 'inactive') return 'inactive';
-        if (lower === 'injured' || lower === 'cedera') return 'injured';
-        return 'active';
-      };
+    // Season 2025 (and earlier) NEVER gets "Inactive" snapshotted.
+    if (statusChanged) {
+      const snapshotLabel =
+        prevStatusNorm === 'inactive'
+          ? 'Inactive'
+          : prevStatusNorm === 'injured'
+          ? 'Cedera'
+          : 'Tidak terdaftar';
 
-      const prevStatusNorm = normalizePlayerStatus(existingPlayer.status);
-      const nextStatusNorm = normalizePlayerStatus(player.status);
+      const enrolledSeasonNames = new Set(
+        (existingPlayer.seasons || [])
+          .map((s) => (s.name || '').trim().toLowerCase())
+          .filter(Boolean)
+      );
+      const enrolledSeasonYears = new Set(
+        (existingPlayer.seasons || [])
+          .map((s) => s.year?.toString() || s.name?.match(/\d{4}/)?.[0])
+          .filter(Boolean)
+      );
+      const hasSeasons = enrolledSeasonNames.size > 0 || enrolledSeasonYears.size > 0;
 
-      if (prevStatusNorm !== nextStatusNorm) {
-        const snapshotLabel =
-          prevStatusNorm === 'inactive'
-            ? 'Inactive'
-            : prevStatusNorm === 'injured'
-            ? 'Cedera'
-            : 'Tidak terdaftar';
+      const prevInactiveSinceMs = prevMeta.inactiveSince ? new Date(prevMeta.inactiveSince).getTime() : NaN;
+      const prevInjuredSinceMs = prevMeta.injuredSince ? new Date(prevMeta.injuredSince).getTime() : NaN;
 
-        const enrolledSeasonNames = new Set(
-          (existingPlayer.seasons || [])
-            .map((s) => (s.name || '').trim().toLowerCase())
-            .filter(Boolean)
-        );
-        const enrolledSeasonYears = new Set(
-          (existingPlayer.seasons || [])
-            .map((s) => s.year?.toString() || s.name?.match(/\d{4}/)?.[0])
-            .filter(Boolean)
-        );
-        const hasSeasons = enrolledSeasonNames.size > 0 || enrolledSeasonYears.size > 0;
-
-        const now = new Date();
-        const pastMatches = await prisma.footballMatch.findMany({
-          where: {
-            OR: [{ status: 'finished' }, { matchDate: { lte: now } }],
+      const now = new Date();
+      const pastMatches = await prisma.footballMatch.findMany({
+        where: {
+          OR: [{ status: 'finished' }, { matchDate: { lte: now } }],
+        },
+        select: {
+          id: true,
+          matchDate: true,
+          seasonName: true,
+          status: true,
+          lineups: {
+            where: { playerId: id },
+            select: { id: true },
           },
-          select: {
-            id: true,
-            matchDate: true,
-            seasonName: true,
-            status: true,
-            lineups: {
-              where: { playerId: id },
-              select: { id: true },
-            },
-            attendances: {
-              where: { playerId: id },
-              select: { id: true, status: true, declineReason: true },
-            },
+          attendances: {
+            where: { playerId: id },
+            select: { id: true, status: true, declineReason: true, invitedAt: true, declinedAt: true },
           },
-        });
+        },
+      });
 
-        for (const m of pastMatches) {
-          if (m.lineups.length > 0) continue;
+      for (const m of pastMatches) {
+        if (m.lineups.length > 0) continue;
 
-          if (hasSeasons) {
-            const mSeason = (m.seasonName || '').trim().toLowerCase();
-            const mYear =
-              m.seasonName?.match(/\d{4}/)?.[0] ||
-              (m.matchDate ? new Date(m.matchDate).getFullYear().toString() : '');
-            if (!enrolledSeasonNames.has(mSeason) && !enrolledSeasonYears.has(mYear)) {
-              continue;
-            }
-          }
+        const matchSeasonYear = getMatchSeasonYear(m);
+        const isPre2026Season = matchSeasonYear > 0 && matchSeasonYear <= 2025;
+        const matchDateMs = m.matchDate ? new Date(m.matchDate).getTime() : NaN;
 
-          if (!isMatchOnOrAfterEnrollment(existingPlayer, m)) continue;
-
+        // Clean up any accidental auto-snapshot "Inactive" on 2025 or earlier matches
+        if (isPre2026Season) {
           const existingAtt = m.attendances[0];
-          if (existingAtt?.declineReason?.trim()) continue;
+          if (
+            existingAtt &&
+            existingAtt.declineReason?.trim().toLowerCase() === 'inactive' &&
+            !existingAtt.invitedAt &&
+            !existingAtt.declinedAt
+          ) {
+            await prisma.matchAttendance.delete({ where: { id: existingAtt.id } });
+          }
+          continue;
+        }
 
-          if (existingAtt) {
-            // Preserve existing attendance records when player was previously active
-            // (so Kredit Skor discipline penalties on INVITED/CONFIRMED/late DECLINED stay intact)
-            if (prevStatusNorm === 'inactive' || prevStatusNorm === 'injured') {
-              await prisma.matchAttendance.update({
-                where: { id: existingAtt.id },
-                data: {
-                  status: 'DECLINED',
-                  declineReason: snapshotLabel,
-                  isLateDecline: false,
-                },
-              });
-            }
-          } else {
-            await prisma.matchAttendance.create({
+        if (hasSeasons) {
+          const mSeason = (m.seasonName || '').trim().toLowerCase();
+          const mYear =
+            m.seasonName?.match(/\d{4}/)?.[0] ||
+            (m.matchDate ? new Date(m.matchDate).getFullYear().toString() : '');
+          if (!enrolledSeasonNames.has(mSeason) && !enrolledSeasonYears.has(mYear)) {
+            continue;
+          }
+        }
+
+        if (!isMatchOnOrAfterEnrollment(existingPlayer, m)) continue;
+
+        // Only snapshot "Inactive"/"Cedera" for matches that actually occurred while the player held that status
+        if (
+          prevStatusNorm === 'inactive' &&
+          !isNaN(prevInactiveSinceMs) &&
+          !isNaN(matchDateMs) &&
+          matchDateMs < prevInactiveSinceMs
+        ) {
+          continue;
+        }
+        if (
+          prevStatusNorm === 'injured' &&
+          !isNaN(prevInjuredSinceMs) &&
+          !isNaN(matchDateMs) &&
+          matchDateMs < prevInjuredSinceMs
+        ) {
+          continue;
+        }
+
+        const existingAtt = m.attendances[0];
+        if (existingAtt?.declineReason?.trim()) continue;
+
+        if (existingAtt) {
+          // Preserve existing attendance records when player was previously active
+          // (so Kredit Skor discipline penalties on INVITED/CONFIRMED/late DECLINED stay intact)
+          if (prevStatusNorm === 'inactive' || prevStatusNorm === 'injured') {
+            await prisma.matchAttendance.update({
+              where: { id: existingAtt.id },
               data: {
-                matchId: m.id,
-                playerId: id,
-                playerName: existingPlayer.name,
-                playerType: 'SQUAD',
                 status: 'DECLINED',
                 declineReason: snapshotLabel,
                 isLateDecline: false,
               },
             });
           }
-        }
-
-        // If reactivating, clear any auto-snapshot rows on future matches that haven't started yet
-        if (prevStatusNorm === 'inactive' && nextStatusNorm === 'active') {
-          const futureMatches = await prisma.footballMatch.findMany({
-            where: {
-              status: { not: 'finished' },
-              matchDate: { gt: now },
+        } else {
+          await prisma.matchAttendance.create({
+            data: {
+              matchId: m.id,
+              playerId: id,
+              playerName: existingPlayer.name,
+              playerType: 'SQUAD',
+              status: 'DECLINED',
+              declineReason: snapshotLabel,
+              isLateDecline: false,
             },
-            select: { id: true },
           });
-          if (futureMatches.length > 0) {
-            await prisma.matchAttendance.deleteMany({
-              where: {
-                playerId: id,
-                matchId: { in: futureMatches.map((fm) => fm.id) },
-                status: 'DECLINED',
-                declineReason: 'Inactive',
-                invitedAt: null,
-                declinedAt: null,
-              },
-            });
-          }
         }
-
-        revalidatePath('/matches');
       }
+
+      // If reactivating, clear any auto-snapshot rows on future matches that haven't started yet
+      if (prevStatusNorm === 'inactive' && nextStatusNorm === 'active') {
+        const futureMatches = await prisma.footballMatch.findMany({
+          where: {
+            status: { not: 'finished' },
+            matchDate: { gt: now },
+          },
+          select: { id: true },
+        });
+        if (futureMatches.length > 0) {
+          await prisma.matchAttendance.deleteMany({
+            where: {
+              playerId: id,
+              matchId: { in: futureMatches.map((fm) => fm.id) },
+              status: 'DECLINED',
+              declineReason: 'Inactive',
+              invitedAt: null,
+              declinedAt: null,
+            },
+          });
+        }
+      }
+
+      revalidatePath('/matches');
     }
 
     // Automatically remove replaced unreferenced files from disk

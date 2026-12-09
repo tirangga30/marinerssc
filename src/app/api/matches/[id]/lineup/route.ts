@@ -4,7 +4,11 @@ import { getAdminSession } from '@/lib/auth';
 import { recalculateAllPlayerStats } from '@/lib/stats';
 import { revalidateMatchAndStatsCaches } from '@/lib/articleCache';
 import { ensureDbColumns } from '@/lib/dbMigrations';
-import { isMatchOnOrAfterEnrollment } from '@/lib/seasonPlayer';
+import {
+  isMatchOnOrAfterEnrollment,
+  getMatchSeasonYear,
+  getPlayerStatusMeta,
+} from '@/lib/seasonPlayer';
 
 function parseNullableInt(val: any): number | null {
   if (val === null || val === undefined || val === '') return null;
@@ -216,7 +220,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       matchForSnapshot?.status === 'finished' ||
       (matchForSnapshot?.matchDate ? new Date(matchForSnapshot.matchDate).getTime() <= Date.now() : false);
 
-    if (matchForSnapshot && isMatchPastOrFinished) {
+    const matchSeasonYear = getMatchSeasonYear(matchForSnapshot);
+    const isPre2026Season = matchSeasonYear > 0 && matchSeasonYear <= 2025;
+    const matchDateMs = matchForSnapshot?.matchDate ? new Date(matchForSnapshot.matchDate).getTime() : NaN;
+
+    if (matchForSnapshot && isMatchPastOrFinished && !isPre2026Season) {
       const mSeason = (matchForSnapshot.seasonName || '').trim().toLowerCase();
       const mYear =
         matchForSnapshot.seasonName?.match(/\d{4}/)?.[0] ||
@@ -231,6 +239,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         select: {
           id: true,
           name: true,
+          slug: true,
           status: true,
           joinDate: true,
           seasonData: true,
@@ -263,11 +272,19 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
           if (!isMatchOnOrAfterEnrollment(p, matchForSnapshot)) continue;
 
+          const pStatusLower = (p.status || '').trim().toLowerCase();
+          const isInactive = pStatusLower === 'inactive';
+          const meta = getPlayerStatusMeta(p);
+          const sinceIso = isInactive ? meta.inactiveSince : meta.injuredSince;
+          if (sinceIso && !isNaN(matchDateMs)) {
+            const sinceMs = new Date(sinceIso).getTime();
+            if (!isNaN(sinceMs) && matchDateMs < sinceMs) continue;
+          }
+
           const existingAtt = attByPlayer.get(p.id);
           if (existingAtt?.declineReason?.trim()) continue;
 
-          const pStatusLower = (p.status || '').trim().toLowerCase();
-          const snapshotReason = pStatusLower === 'inactive' ? 'Inactive' : 'Cedera';
+          const snapshotReason = isInactive ? 'Inactive' : 'Cedera';
 
           if (existingAtt) {
             await prisma.matchAttendance.update({
