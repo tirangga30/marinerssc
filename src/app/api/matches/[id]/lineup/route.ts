@@ -4,6 +4,7 @@ import { getAdminSession } from '@/lib/auth';
 import { recalculateAllPlayerStats } from '@/lib/stats';
 import { revalidateMatchAndStatsCaches } from '@/lib/articleCache';
 import { ensureDbColumns } from '@/lib/dbMigrations';
+import { isMatchOnOrAfterEnrollment } from '@/lib/seasonPlayer';
 
 function parseNullableInt(val: any): number | null {
   if (val === null || val === undefined || val === '') return null;
@@ -148,6 +149,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     // Handle non-squad player reasons in MatchAttendance
     const activePlayerIds = new Set(Array.isArray(lineups) ? lineups.map((l: any) => l.playerId) : []);
+    const explicitlyHandledNonSquadIds = new Set<string>();
 
     if (nonSquadReasons && typeof nonSquadReasons === 'object') {
       for (const [pId, reasonVal] of Object.entries(nonSquadReasons)) {
@@ -158,36 +160,134 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
           where: { matchId, playerId: pId },
         });
 
-        if (reason && reason !== 'Tidak terdaftar' && reason !== 'Tidak masuk skuad') {
-          if (existing) {
+        if (!reason) {
+          if (existing && existing.declineReason) {
             await prisma.matchAttendance.update({
               where: { id: existing.id },
               data: {
                 status: 'DECLINED',
-                declineReason: reason,
+                declineReason: 'Tidak terdaftar',
+              },
+            });
+            explicitlyHandledNonSquadIds.add(pId);
+          }
+          continue;
+        }
+        explicitlyHandledNonSquadIds.add(pId);
+
+        const normalizedReason =
+          reason === 'Tidak terdaftar' || reason === 'Tidak masuk skuad'
+            ? 'Tidak terdaftar'
+            : reason;
+
+        if (existing) {
+          await prisma.matchAttendance.update({
+            where: { id: existing.id },
+            data: {
+              status: 'DECLINED',
+              declineReason: normalizedReason,
+            },
+          });
+        } else {
+          const pRec = await prisma.player.findUnique({ where: { id: pId } });
+          await prisma.matchAttendance.create({
+            data: {
+              matchId,
+              playerId: pId,
+              playerName: pRec?.name || 'Player',
+              playerType: 'SQUAD',
+              status: 'DECLINED',
+              declineReason: normalizedReason,
+              isLateDecline: false,
+            },
+          });
+        }
+      }
+    }
+
+    // Snapshot per-match "Inactive" / "Cedera" status for past/finished matches
+    // so toggling a player back to Active later never overwrites this match's status.
+    const matchForSnapshot = await prisma.footballMatch.findUnique({
+      where: { id: matchId },
+      select: { id: true, status: true, matchDate: true, seasonName: true },
+    });
+    const isMatchPastOrFinished =
+      status === 'finished' ||
+      matchForSnapshot?.status === 'finished' ||
+      (matchForSnapshot?.matchDate ? new Date(matchForSnapshot.matchDate).getTime() <= Date.now() : false);
+
+    if (matchForSnapshot && isMatchPastOrFinished) {
+      const mSeason = (matchForSnapshot.seasonName || '').trim().toLowerCase();
+      const mYear =
+        matchForSnapshot.seasonName?.match(/\d{4}/)?.[0] ||
+        (matchForSnapshot.matchDate ? new Date(matchForSnapshot.matchDate).getFullYear().toString() : '');
+
+      const inactiveOrInjuredPlayers = await prisma.player.findMany({
+        where: {
+          isGuest: false,
+          NOT: { id: 'unknown-player' },
+          status: { in: ['Inactive', 'inactive', 'INACTIVE', 'Injured', 'injured', 'Cedera', 'cedera'] },
+        },
+        select: {
+          id: true,
+          name: true,
+          status: true,
+          joinDate: true,
+          seasonData: true,
+          seasons: { select: { name: true, year: true } },
+        },
+      });
+
+      if (inactiveOrInjuredPlayers.length > 0) {
+        const existingMatchAtts = await prisma.matchAttendance.findMany({
+          where: {
+            matchId,
+            playerId: { in: inactiveOrInjuredPlayers.map((p) => p.id) },
+          },
+          select: { id: true, playerId: true, declineReason: true },
+        });
+        const attByPlayer = new Map(existingMatchAtts.map((a) => [a.playerId, a]));
+
+        for (const p of inactiveOrInjuredPlayers) {
+          if (activePlayerIds.has(p.id) || explicitlyHandledNonSquadIds.has(p.id)) continue;
+
+          const hasSeasons = p.seasons.length > 0;
+          if (hasSeasons) {
+            const inSeason = p.seasons.some((s) => {
+              const sName = (s.name || '').trim().toLowerCase();
+              const sYear = s.year?.toString() || s.name?.match(/\d{4}/)?.[0] || '';
+              return (mSeason && sName === mSeason) || (mYear && sYear === mYear);
+            });
+            if (!inSeason) continue;
+          }
+
+          if (!isMatchOnOrAfterEnrollment(p, matchForSnapshot)) continue;
+
+          const existingAtt = attByPlayer.get(p.id);
+          if (existingAtt?.declineReason?.trim()) continue;
+
+          const pStatusLower = (p.status || '').trim().toLowerCase();
+          const snapshotReason = pStatusLower === 'inactive' ? 'Inactive' : 'Cedera';
+
+          if (existingAtt) {
+            await prisma.matchAttendance.update({
+              where: { id: existingAtt.id },
+              data: {
+                status: 'DECLINED',
+                declineReason: snapshotReason,
+                isLateDecline: false,
               },
             });
           } else {
-            const pRec = await prisma.player.findUnique({ where: { id: pId } });
             await prisma.matchAttendance.create({
               data: {
                 matchId,
-                playerId: pId,
-                playerName: pRec?.name || 'Player',
+                playerId: p.id,
+                playerName: p.name,
                 playerType: 'SQUAD',
                 status: 'DECLINED',
-                declineReason: reason,
-              },
-            });
-          }
-        } else {
-          // If reset to "Tidak terdaftar" or empty
-          if (existing) {
-            await prisma.matchAttendance.update({
-              where: { id: existing.id },
-              data: {
-                status: 'DECLINED',
-                declineReason: (reason === 'Tidak terdaftar' || reason === 'Tidak masuk skuad') ? 'Tidak terdaftar' : null,
+                declineReason: snapshotReason,
+                isLateDecline: false,
               },
             });
           }
@@ -195,13 +295,26 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       }
     }
 
-    // For active squad players in the lineup who previously declined, mark as manual confirm so they stay 0 EXP pts
+    // For active squad players in the lineup:
+    // 1) Remove auto status-snapshot rows (no invite/decline timestamp) so they don't get flagged unconfirmed
+    // 2) If they previously declined a real invite, mark as manual confirm so they stay 0 recovery pts
     if (activePlayerIds.size > 0) {
+      const activeIdsArr = Array.from(activePlayerIds);
+      await prisma.matchAttendance.deleteMany({
+        where: {
+          matchId,
+          playerId: { in: activeIdsArr },
+          status: 'DECLINED',
+          invitedAt: null,
+          declinedAt: null,
+        },
+      });
       await prisma.matchAttendance.updateMany({
         where: {
           matchId,
-          playerId: { in: Array.from(activePlayerIds) },
+          playerId: { in: activeIdsArr },
           status: 'DECLINED',
+          OR: [{ invitedAt: { not: null } }, { declinedAt: { not: null } }],
         },
         data: {
           status: 'CONFIRMED',

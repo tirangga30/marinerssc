@@ -357,6 +357,7 @@ export async function POST(req: Request) {
               [targetSeason.name]: {
                 photoUrl: finalPhotoUrl,
                 number: finalNumber,
+                ...(!data.joinDate && !data.isGuest ? { enrolledAt: new Date().toISOString() } : {}),
               },
             })
           : "{}",

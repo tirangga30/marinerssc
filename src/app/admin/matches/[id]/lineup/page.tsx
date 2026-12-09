@@ -18,6 +18,7 @@ interface Player {
   number: number;
   position: string;
   photoUrl: string;
+  status?: string;
   isGuest: boolean;
   guestMatchId?: string | null;
   seasonData?: any;
@@ -836,7 +837,13 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
     }
   }, [isCommunityEnabled, rosterTab]);
 
-  const hasAttendanceSystem = matchAttendances.length > 0;
+  const hasAttendanceSystem = matchAttendances.some(
+    (a) =>
+      a.status === 'CONFIRMED' ||
+      a.status === 'INVITED' ||
+      Boolean(a.invitedAt) ||
+      Boolean(a.declinedAt)
+  );
   const confirmedPlayerIds = new Set(
     matchAttendances
       .filter((a) => a.status === 'CONFIRMED' && Boolean(a.playerId))
@@ -1953,7 +1960,14 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
                 <div className="space-y-3">
                   {nonSquadPlayers.map((p) => {
                     const currentReason = nonSquadReasons[p.id] || '';
-                    const displayStatus = currentReason.trim() || 'Tidak terdaftar';
+                    const pStatusLower = (p.status || '').trim().toLowerCase();
+                    const defaultFallbackStatus =
+                      pStatusLower === 'inactive'
+                        ? 'Inactive'
+                        : pStatusLower === 'injured' || pStatusLower === 'cedera'
+                        ? 'Cedera'
+                        : 'Tidak terdaftar';
+                    const displayStatus = currentReason.trim() || defaultFallbackStatus;
 
                     return (
                       <div
@@ -2000,6 +2014,7 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
                         <div className="flex items-center gap-1.5 flex-wrap pt-1">
                           {[
                             'Tidak terdaftar',
+                            'Inactive',
                             'Cedera',
                             'Akumulasi Kartu',
                             'Izin',
@@ -2008,8 +2023,8 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
                           ].map((preset) => {
                             const isSelected =
                               preset === 'Tidak terdaftar'
-                                ? !currentReason || currentReason === 'Tidak terdaftar' || currentReason === 'Tidak masuk skuad'
-                                : currentReason === preset;
+                                ? displayStatus === 'Tidak terdaftar'
+                                : displayStatus === preset;
 
                             return (
                               <button
@@ -2018,7 +2033,7 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
                                 onClick={() => {
                                   setNonSquadReasons((prev) => ({
                                     ...prev,
-                                    [p.id]: preset === 'Tidak terdaftar' ? '' : preset,
+                                    [p.id]: preset,
                                   }));
                                 }}
                                 className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer border ${
@@ -2038,7 +2053,7 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
                           <input
                             type="text"
                             placeholder="Atau ketik keterangan bebas jika lainnya..."
-                            value={currentReason}
+                            value={currentReason === 'Tidak terdaftar' ? '' : currentReason}
                             onChange={(e) => {
                               const val = e.target.value;
                               setNonSquadReasons((prev) => ({

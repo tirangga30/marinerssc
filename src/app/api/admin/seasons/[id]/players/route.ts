@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getAdminSession } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
+import { parsePlayerSeasonData } from '@/lib/seasonPlayer';
 
 export async function GET(
   _req: Request,
@@ -73,6 +74,22 @@ export async function POST(
       return NextResponse.json({ error: 'Data playerIds tidak valid' }, { status: 400 });
     }
 
+    const existingSeason = await prisma.season.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        name: true,
+        players: { select: { id: true } },
+      },
+    });
+
+    if (!existingSeason) {
+      return NextResponse.json({ error: 'Musim tidak ditemukan' }, { status: 404 });
+    }
+
+    const existingPlayerIds = new Set(existingSeason.players.map((p) => p.id));
+    const newlyAddedIds = new Set(playerIds.filter((pid: string) => !existingPlayerIds.has(pid)));
+
     // If any loan/guest players are enrolled into the official season squad, promote them (isGuest: false)
     if (playerIds.length > 0) {
       await prisma.player.updateMany({
@@ -84,7 +101,7 @@ export async function POST(
     // Validate that no two enrolled players share the same jersey number in this season
     const playersToEnroll = await prisma.player.findMany({
       where: { id: { in: playerIds } },
-      select: { id: true, name: true, number: true },
+      select: { id: true, name: true, number: true, slug: true, seasonData: true },
     });
 
     const seenNumbers = new Map<number, string>();
@@ -111,6 +128,30 @@ export async function POST(
         _count: { select: { players: true } },
       },
     });
+
+    // Record per-season enrollment timestamp for players newly pulled into this season
+    // so earlier matches in this season (before they were pulled) are excluded while
+    // preserving their previous seasons' match history intact.
+    if (newlyAddedIds.size > 0) {
+      const enrolledAtIso = new Date().toISOString();
+      const newlyAddedPlayers = playersToEnroll.filter((p) => newlyAddedIds.has(p.id));
+      await Promise.all(
+        newlyAddedPlayers.map(async (p) => {
+          const seasonMap = parsePlayerSeasonData(p.seasonData);
+          seasonMap[existingSeason.name] = {
+            ...(seasonMap[existingSeason.name] || {}),
+            enrolledAt: enrolledAtIso,
+          };
+          await prisma.player.update({
+            where: { id: p.id },
+            data: { seasonData: JSON.stringify(seasonMap) },
+          });
+          if (p.slug) {
+            revalidatePath(`/players/${p.slug}`);
+          }
+        })
+      );
+    }
 
     revalidatePath('/');
     revalidatePath('/players');

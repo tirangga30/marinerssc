@@ -1,3 +1,5 @@
+import { isMatchOnOrAfterEnrollment, toWibDateKey } from './seasonPlayer';
+
 export const CREDIT_SCORE_MAX = 100;
 export const CREDIT_SCORE_MIN = 0;
 export const INDISCIPLINE_CREDIT_THRESHOLD = 70; // <= 70 (berkurang >= 30 poin dari 100)
@@ -177,17 +179,8 @@ export function calculatePlayerPerformance(
   let penaltiesCount = 0;
   let statsMatchPoints = 0;
 
-  const toWibDateKey = (d: Date | string | null | undefined): string | null => {
-    if (!d) return null;
-    const dateObj = new Date(d);
-    if (isNaN(dateObj.getTime())) return null;
-    const wibMs = dateObj.getTime() + 7 * 3600 * 1000;
-    return new Date(wibMs).toISOString().slice(0, 10);
-  };
-
   const playerId = player.id;
   const isLoan = Boolean(player.isGuest);
-  const joinWibDate = toWibDateKey(player.joinDate);
   const playerNameLower = (player.name || '').toLowerCase();
   const playerSlugLower = (player.slug || '').toLowerCase();
   const playerStatusLower = (player.status || '').toLowerCase().trim();
@@ -220,9 +213,8 @@ export function calculatePlayerPerformance(
     // Discipline rules apply starting season 2026 onwards (formerly 2027)
     const isDisciplineSeason = matchSeasonYear >= 2026;
 
-    // Discipline rules DO NOT apply to loan players, inactive or injured players, OR matches before joinDate
-    const isAfterJoinDate =
-      joinWibDate === null || (matchWibDate !== null && matchWibDate >= joinWibDate);
+    // Discipline rules DO NOT apply to loan players, inactive or injured players, OR matches before enrollment/joinDate
+    const isAfterJoinDate = isMatchOnOrAfterEnrollment(player, match);
     const isDisciplineEligible =
       isDisciplineSeason &&
       !isLoan &&
@@ -254,9 +246,11 @@ export function calculatePlayerPerformance(
     // 1. Lineup appearance & attendance interaction
     const attStatus = attendance?.status;
     const isManualConfirm = Boolean(attendance?.isManualConfirm);
+    const isRealDecline =
+      attStatus === 'DECLINED' && (Boolean(attendance?.invitedAt) || Boolean(attendance?.declinedAt));
     const wasInvited =
       Boolean(attendance) &&
-      (Boolean(attendance.invitedAt) || attStatus === 'INVITED' || attStatus === 'CONFIRMED' || attStatus === 'DECLINED');
+      (Boolean(attendance.invitedAt) || attStatus === 'INVITED' || attStatus === 'CONFIRMED' || isRealDecline);
 
     // Special match detection: STRICTLY Matchday 1 vs Cikuya (NOT Matchday 10/11 or Matchday 4 vs Cikuya)
     const normalizedOpponent = (match.opponentName || '').trim().toLowerCase();

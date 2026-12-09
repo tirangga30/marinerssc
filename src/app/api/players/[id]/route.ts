@@ -4,7 +4,7 @@ import { getAdminSession } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
 import { cleanupUnusedUploads } from '@/lib/cleanup';
 import { renamePlayerPhotoFile } from '@/lib/fileNaming';
-import { parsePlayerSeasonData } from '@/lib/seasonPlayer';
+import { parsePlayerSeasonData, isMatchOnOrAfterEnrollment } from '@/lib/seasonPlayer';
 
 export async function GET(
   req: Request,
@@ -231,10 +231,18 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
         }
       });
 
-      // Set target season overrides
+      // Set target season overrides (preserve enrolledAt and any other existing keys)
+      const wasAlreadyInTargetSeason = existingPlayer.seasons.some(
+        (s) => s.name === targetSeason || s.id === targetSeason
+      );
+      const prevSeasonOverride = seasonMap[targetSeason] || {};
       seasonMap[targetSeason] = {
+        ...prevSeasonOverride,
         photoUrl: targetPhotoUrl,
         number: targetNumber,
+        ...(!wasAlreadyInTargetSeason && !isLoanPlayer && !prevSeasonOverride.enrolledAt
+          ? { enrolledAt: new Date().toISOString() }
+          : {}),
       };
 
       updateData.seasonData = JSON.stringify(seasonMap);
@@ -257,6 +265,133 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
         seasons: true,
       },
     });
+
+    // Freeze historical per-match status when player status toggles (Active <-> Inactive <-> Injured)
+    // so past match history rows never retroactively flip between "Inactive" and "Tidak terdaftar".
+    if (data.status !== undefined && !player.isGuest) {
+      const normalizePlayerStatus = (s?: string | null) => {
+        const lower = (s || '').trim().toLowerCase();
+        if (lower === 'inactive') return 'inactive';
+        if (lower === 'injured' || lower === 'cedera') return 'injured';
+        return 'active';
+      };
+
+      const prevStatusNorm = normalizePlayerStatus(existingPlayer.status);
+      const nextStatusNorm = normalizePlayerStatus(player.status);
+
+      if (prevStatusNorm !== nextStatusNorm) {
+        const snapshotLabel =
+          prevStatusNorm === 'inactive'
+            ? 'Inactive'
+            : prevStatusNorm === 'injured'
+            ? 'Cedera'
+            : 'Tidak terdaftar';
+
+        const enrolledSeasonNames = new Set(
+          (existingPlayer.seasons || [])
+            .map((s) => (s.name || '').trim().toLowerCase())
+            .filter(Boolean)
+        );
+        const enrolledSeasonYears = new Set(
+          (existingPlayer.seasons || [])
+            .map((s) => s.year?.toString() || s.name?.match(/\d{4}/)?.[0])
+            .filter(Boolean)
+        );
+        const hasSeasons = enrolledSeasonNames.size > 0 || enrolledSeasonYears.size > 0;
+
+        const now = new Date();
+        const pastMatches = await prisma.footballMatch.findMany({
+          where: {
+            OR: [{ status: 'finished' }, { matchDate: { lte: now } }],
+          },
+          select: {
+            id: true,
+            matchDate: true,
+            seasonName: true,
+            status: true,
+            lineups: {
+              where: { playerId: id },
+              select: { id: true },
+            },
+            attendances: {
+              where: { playerId: id },
+              select: { id: true, status: true, declineReason: true },
+            },
+          },
+        });
+
+        for (const m of pastMatches) {
+          if (m.lineups.length > 0) continue;
+
+          if (hasSeasons) {
+            const mSeason = (m.seasonName || '').trim().toLowerCase();
+            const mYear =
+              m.seasonName?.match(/\d{4}/)?.[0] ||
+              (m.matchDate ? new Date(m.matchDate).getFullYear().toString() : '');
+            if (!enrolledSeasonNames.has(mSeason) && !enrolledSeasonYears.has(mYear)) {
+              continue;
+            }
+          }
+
+          if (!isMatchOnOrAfterEnrollment(existingPlayer, m)) continue;
+
+          const existingAtt = m.attendances[0];
+          if (existingAtt?.declineReason?.trim()) continue;
+
+          if (existingAtt) {
+            // Preserve existing attendance records when player was previously active
+            // (so Kredit Skor discipline penalties on INVITED/CONFIRMED/late DECLINED stay intact)
+            if (prevStatusNorm === 'inactive' || prevStatusNorm === 'injured') {
+              await prisma.matchAttendance.update({
+                where: { id: existingAtt.id },
+                data: {
+                  status: 'DECLINED',
+                  declineReason: snapshotLabel,
+                  isLateDecline: false,
+                },
+              });
+            }
+          } else {
+            await prisma.matchAttendance.create({
+              data: {
+                matchId: m.id,
+                playerId: id,
+                playerName: existingPlayer.name,
+                playerType: 'SQUAD',
+                status: 'DECLINED',
+                declineReason: snapshotLabel,
+                isLateDecline: false,
+              },
+            });
+          }
+        }
+
+        // If reactivating, clear any auto-snapshot rows on future matches that haven't started yet
+        if (prevStatusNorm === 'inactive' && nextStatusNorm === 'active') {
+          const futureMatches = await prisma.footballMatch.findMany({
+            where: {
+              status: { not: 'finished' },
+              matchDate: { gt: now },
+            },
+            select: { id: true },
+          });
+          if (futureMatches.length > 0) {
+            await prisma.matchAttendance.deleteMany({
+              where: {
+                playerId: id,
+                matchId: { in: futureMatches.map((fm) => fm.id) },
+                status: 'DECLINED',
+                declineReason: 'Inactive',
+                invitedAt: null,
+                declinedAt: null,
+              },
+            });
+          }
+        }
+
+        revalidatePath('/matches');
+      }
+    }
 
     // Automatically remove replaced unreferenced files from disk
     await cleanupUnusedUploads();

@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { Shield, ChevronDown, ChevronUp, Trophy } from 'lucide-react';
 import { useSystemSetting } from '@/context/SystemSettingContext';
+import { isMatchOnOrAfterEnrollment, toWibDateKey } from '@/lib/seasonPlayer';
 
 /* FontAwesome soccer ball icon */
 const BallIcon = ({ size = 16 }: { size?: number }) => (
@@ -93,18 +94,13 @@ export default function PlayerMatchHistory({
   );
   const hasSeasonEnrollment = playerSeasonNames.size > 0 || playerSeasonYears.size > 0;
 
-  const toWibDateKey = (d: Date | string | null | undefined): string | null => {
-    if (!d) return null;
-    const dateObj = new Date(d);
-    if (isNaN(dateObj.getTime())) return null;
-    const wibMs = dateObj.getTime() + 7 * 3600 * 1000;
-    return new Date(wibMs).toISOString().slice(0, 10);
-  };
   const joinWibDate = toWibDateKey(player.joinDate);
 
-  // Saring riwayat laga sejak pemain bergabung:
+  // Saring riwayat laga sejak pemain bergabung (termasuk per-musim saat pemain lama ditarik ke musim baru):
   // - Pemain di lineup -> selalu muncul
   // - Pemain yang tidak ditarik ke musim baru JANGAN tampilkan laga/musim barunya
+  // - Pemain yang ditarik di tengah musim baru hanya melihat laga musim baru sejak tanggal ditarik,
+  //   tanpa menghilangkan riwayat musim sebelumnya.
   const eligibleMatches = matches.filter((m: any) => {
     // 1. Jika pemain masuk dalam lineup laga ini
     const inLineup = (m.lineups || []).some((l: any) => l.playerId === player.id);
@@ -116,20 +112,17 @@ export default function PlayerMatchHistory({
       (m.matchDate ? new Date(m.matchDate).getFullYear().toString() : '');
 
     const isEnrolledInSeason = playerSeasonNames.has(mSeason) || playerSeasonYears.has(mYear);
-    const matchWibDate = toWibDateKey(m.matchDate);
 
     // 2. Jika pemain terdaftar dalam musim tertentu: HANYA boleh melihat laga musim yang diikutinya
+    //    dan sejak tanggal enrollment musim tersebut (atau joinDate global jika tidak ada override)
     if (hasSeasonEnrollment) {
       if (!isEnrolledInSeason) return false;
-      if (joinWibDate !== null) {
-        return matchWibDate !== null && matchWibDate >= joinWibDate;
-      }
-      return true;
+      return isMatchOnOrAfterEnrollment(player, m);
     }
 
-    // 3. Jika belum terikat musim spesifik, gunakan joinDate jika ada
+    // 3. Jika belum terikat musim spesifik, gunakan per-season enrolledAt / joinDate jika ada
     if (joinWibDate !== null) {
-      return matchWibDate !== null && matchWibDate >= joinWibDate;
+      return isMatchOnOrAfterEnrollment(player, m);
     }
 
     // 4. Jika sudah pernah melakoni debut/lineup di tanggal tertentu
@@ -266,17 +259,25 @@ export default function PlayerMatchHistory({
                 const isPlayerInjured = pStatus === 'injured' || pStatus === 'cedera';
 
                 let nonSquadStatus = 'Tidak terdaftar';
-                if (isPlayerInactive) {
-                  nonSquadStatus = 'Inactive';
-                } else if (isPlayerInjured) {
-                  nonSquadStatus = 'Cedera';
-                } else if (attendance?.declineReason?.trim()) {
+                if (attendance?.declineReason?.trim()) {
                   const reason = attendance.declineReason.trim();
                   if (reason.toLowerCase() === 'tidak masuk skuad' || reason.toLowerCase() === 'tidak terdaftar') {
                     nonSquadStatus = 'Tidak terdaftar';
                   } else {
                     nonSquadStatus = reason;
                   }
+                } else if (
+                  attendance &&
+                  (attendance.status === 'INVITED' ||
+                    attendance.status === 'CONFIRMED' ||
+                    Boolean(attendance.invitedAt) ||
+                    Boolean(attendance.declinedAt))
+                ) {
+                  nonSquadStatus = 'Tidak terdaftar';
+                } else if (isPlayerInactive) {
+                  nonSquadStatus = 'Inactive';
+                } else if (isPlayerInjured) {
+                  nonSquadStatus = 'Cedera';
                 }
 
                 const evts = (player.events || []).filter((e: any) => e.matchId === match.id);

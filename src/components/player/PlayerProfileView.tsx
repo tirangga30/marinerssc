@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Shield, Sparkles, Calendar, Ruler, Weight } from 'lucide-react';
-import { resolvePlayerForSeason } from '@/lib/seasonPlayer';
+import { resolvePlayerForSeason, isMatchOnOrAfterEnrollment } from '@/lib/seasonPlayer';
 import PlayerMatchHistory from './PlayerMatchHistory';
 import PlayerPerformanceExpModal from './PlayerPerformanceExpModal';
 import { calculatePlayerPerformance } from '@/lib/performancePoints';
@@ -179,19 +179,15 @@ export default function PlayerProfileView({
     const isEnrolledInSeason = playerSeasonNames.has(mSeason) || playerSeasonYears.has(mYear);
 
     // 2. Jika pemain terdaftar dalam musim tertentu: HANYA boleh melihat laga musim yang diikutinya
+    //    dan sejak tanggal enrollment musim tersebut (atau joinDate global jika tidak ada override)
     if (hasSeasonEnrollment) {
       if (!isEnrolledInSeason) return false;
-      if (joinDateMs !== null && !isNaN(joinDateMs)) {
-        const mDateMs = new Date(m.matchDate).getTime();
-        return !isNaN(mDateMs) && mDateMs >= joinDateMs - 12 * 3600 * 1000;
-      }
-      return true;
+      return isMatchOnOrAfterEnrollment(player, m);
     }
 
     // 3. Jika belum terikat musim spesifik, gunakan joinDate jika ada
     if (joinDateMs !== null && !isNaN(joinDateMs)) {
-      const mDateMs = new Date(m.matchDate).getTime();
-      return !isNaN(mDateMs) && mDateMs >= joinDateMs - 12 * 3600 * 1000;
+      return isMatchOnOrAfterEnrollment(player, m);
     }
 
     // 4. Jika sudah pernah melakoni debut/lineup di tanggal tertentu
