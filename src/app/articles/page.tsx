@@ -113,7 +113,7 @@ export default async function ArticlesPage({
           searchParams={params}
         />
 
-        {/* Articles Grid - 3 COLUMNS SIDE-BY-SIDE ON MOBILE */}
+        {/* Articles Grid - Instagram-style 3-column Edge-to-Edge on Mobile (No Gap) */}
         {filteredArticles.length === 0 ? (
           <ScrollReveal>
             <div className="bg-white p-12 rounded-2xl border border-slate-200 text-center space-y-3 shadow-sm">
@@ -124,12 +124,12 @@ export default async function ArticlesPage({
             </div>
           </ScrollReveal>
         ) : (
-          <div className="grid grid-cols-3 md:grid-cols-3 gap-2 sm:gap-6">
+          <div className="-mx-3 sm:mx-0 grid grid-cols-3 md:grid-cols-3 gap-0 sm:gap-6">
             {filteredArticles.map((article, idx) => (
               <ScrollReveal key={article.id} delay={(idx % 3) * 70} className="w-full">
                 <Link
                   href={`/articles/${article.slug}`}
-                  className="group relative aspect-[4/5] w-full rounded-xl sm:rounded-2xl overflow-hidden border border-slate-200 hover:border-blue-400 shadow-sm hover:shadow-md transition-all flex flex-col justify-end bg-slate-900"
+                  className="group relative aspect-[4/5] w-full rounded-none sm:rounded-2xl overflow-hidden border-0 sm:border sm:border-slate-200 sm:hover:border-blue-400 shadow-none sm:shadow-sm sm:hover:shadow-md transition-all flex flex-col justify-end bg-slate-900"
                 >
                 {/* Article Thumbnail Image */}
                 <img

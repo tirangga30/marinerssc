@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import {
   ArrowLeft, Save, Plus, Edit, Trash2, CheckCircle2, Activity,
   Clock, Zap, Shield, Star, AlertCircle, GripVertical, X,
-  UserCheck, Upload, Loader2, Play, Users, UserPlus, UserX
+  UserCheck, Upload, Loader2, Play, Users, UserPlus, UserX, Lock, Unlock
 } from 'lucide-react';
 import { formatWibDate, formatWibTime } from '@/lib/date';
 import { resolvePlayerForSeason, resolveNonSquadMatchStatus } from '@/lib/seasonPlayer';
@@ -192,6 +192,39 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
     if (now < matchStartMs) return 1;
     let elapsed = Math.floor((now - matchStartMs) / 60000) + 1;
     return elapsed;
+  };
+
+  // Mobile Screen Lock & Touch Drag for Tactical Pitch
+  const [isPitchScrollLocked, setIsPitchScrollLocked] = useState(false);
+  const [touchDraggingPlayerId, setTouchDraggingPlayerId] = useState<string | null>(null);
+  const pitchRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!isPitchScrollLocked) return;
+    const prevOverflow = document.body.style.overflow;
+    const prevTouchAction = document.body.style.touchAction;
+    document.body.style.overflow = 'hidden';
+    document.body.style.touchAction = 'none';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.body.style.touchAction = prevTouchAction;
+    };
+  }, [isPitchScrollLocked]);
+
+  const handleStarterTouchMove = (playerId: string, e: React.TouchEvent) => {
+    const touch = e.touches[0];
+    const pitchEl = pitchRef.current;
+    if (!touch || !pitchEl) return;
+    if (isPitchScrollLocked || touchDraggingPlayerId === playerId) {
+      e.stopPropagation();
+    }
+    const rect = pitchEl.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x = Math.max(4, Math.min(96, ((touch.clientX - rect.left) / rect.width) * 100));
+    const y = Math.max(4, Math.min(96, ((touch.clientY - rect.top) / rect.height) * 100));
+    setStarters((prev) =>
+      prev.map((s) => (s.playerId === playerId ? { ...s, x, y } : s))
+    );
   };
 
   // Real-time Scoreboard live timer state for Admin Lineup Builder
@@ -1143,23 +1176,46 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
               {/* ── FOOTBALL PITCH (Direct White Lines - No Outer Box) ── */}
               <div>
                 {/* Pitch Header Controls */}
-                <div className="py-1 px-1 flex items-center gap-2 mb-2">
-                  <Shield className="w-3.5 h-3.5 text-blue-600" />
-                  <span className="text-xs font-black uppercase text-slate-900">Lapangan</span>
-                  <input
-                    type="text"
-                    placeholder="Formasi (2-3-2)"
-                    value={matchDetails.formation}
-                    onChange={(e) => setMatchDetails({ ...matchDetails, formation: e.target.value })}
-                    className="w-16 sm:w-20 bg-white border border-slate-300 text-slate-900 text-[10px] font-mono font-bold text-center rounded px-1 py-0.5 outline-none focus:border-blue-500 transition-colors ml-2"
-                  />
+                <div className="py-1 px-1 flex items-center justify-between gap-2 mb-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Shield className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                    <span className="text-xs font-black uppercase text-slate-900">Lapangan</span>
+                    <input
+                      type="text"
+                      placeholder="Formasi (2-3-2)"
+                      value={matchDetails.formation}
+                      onChange={(e) => setMatchDetails({ ...matchDetails, formation: e.target.value })}
+                      className="w-16 sm:w-20 bg-white border border-slate-300 text-slate-900 text-[10px] font-mono font-bold text-center rounded px-1 py-0.5 outline-none focus:border-blue-500 transition-colors ml-2"
+                    />
+                  </div>
+
+                  {/* Khusus Mobile: Tombol Gembok untuk Mengunci Pergerakan Layar saat Atur Lineup */}
+                  <button
+                    type="button"
+                    onClick={() => setIsPitchScrollLocked((prev) => !prev)}
+                    title={isPitchScrollLocked ? 'Buka Kunci Layar' : 'Kunci Pergerakan Layar'}
+                    aria-label={isPitchScrollLocked ? 'Buka Kunci Layar' : 'Kunci Pergerakan Layar'}
+                    className={`md:hidden inline-flex items-center justify-center w-8 h-7 rounded-lg border transition-all cursor-pointer shrink-0 ${
+                      isPitchScrollLocked
+                        ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-sm'
+                        : 'bg-white text-slate-600 border-slate-300 hover:border-blue-400'
+                    }`}
+                  >
+                    {isPitchScrollLocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                  </button>
                 </div>
 
                 {/* Pitch area — Modern Solid White-Grey Pitch */}
                 <div
-                  className="relative w-full select-none rounded-2xl overflow-hidden shadow-xs border-2 border-slate-300 bg-slate-100"
+                  ref={pitchRef}
+                  onContextMenu={(e) => e.preventDefault()}
+                  className={`relative w-full select-none rounded-2xl overflow-hidden shadow-xs border-2 transition-colors bg-slate-100 ${
+                    isPitchScrollLocked ? 'border-amber-400 touch-none' : 'border-slate-300'
+                  }`}
                   style={{
                     paddingBottom: '115%',
+                    WebkitTouchCallout: 'none',
+                    WebkitUserSelect: 'none',
                   }}
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={handleDropOnPitch}
@@ -1196,14 +1252,34 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
                         draggable
                         onDragStart={(e) => handleDragStart(player.id, true, e)}
                         onDragEnd={() => { setDragPlayerId(null); setDragFromPitch(false); }}
-                        className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-0.5 z-10 cursor-grab active:cursor-grabbing group"
-                        style={{ left: `${starter.x}%`, top: `${starter.y}%` }}
+                        onTouchStart={(e) => {
+                          e.stopPropagation();
+                          setTouchDraggingPlayerId(player.id);
+                        }}
+                        onTouchMove={(e) => handleStarterTouchMove(player.id, e)}
+                        onTouchEnd={() => setTouchDraggingPlayerId(null)}
+                        onContextMenu={(e) => e.preventDefault()}
+                        className={`absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-0.5 z-10 cursor-grab active:cursor-grabbing group select-none touch-none ${
+                          touchDraggingPlayerId === player.id ? 'scale-110 z-30' : ''
+                        }`}
+                        style={{
+                          left: `${starter.x}%`,
+                          top: `${starter.y}%`,
+                          WebkitTouchCallout: 'none',
+                          WebkitUserSelect: 'none',
+                        }}
                       >
                         {/* Token circle */}
                         <div
-                          className="w-10 h-10 rounded-full border-2 border-blue-500 bg-slate-900 shadow-lg shadow-blue-600/30 hover:scale-110 flex items-center justify-center transition-all overflow-hidden"
+                          className="w-10 h-10 rounded-full border-2 border-blue-500 bg-slate-900 shadow-lg shadow-blue-600/30 hover:scale-110 flex items-center justify-center transition-all overflow-hidden select-none"
                         >
-                          <img src={(player.photoUrl && player.photoUrl !== '/playertemplate.webp') ? player.photoUrl : defaultPlayerTemplate} alt={player.name} className="w-full h-full object-cover object-top scale-[1.35] origin-top" />
+                          <img
+                            src={(player.photoUrl && player.photoUrl !== '/playertemplate.webp') ? player.photoUrl : defaultPlayerTemplate}
+                            alt={player.name}
+                            draggable={false}
+                            className="w-full h-full object-cover object-top scale-[1.35] origin-top pointer-events-none select-none"
+                            style={{ WebkitTouchCallout: 'none', WebkitUserSelect: 'none' }}
+                          />
                         </div>
                         {/* Name chip with squad number on the left */}
                         <div className="mt-0.5 z-10 px-1 py-px rounded text-[7px] font-black leading-none whitespace-nowrap max-w-[64px] truncate bg-slate-950/90 text-sky-300 border border-sky-500/30 flex items-center gap-0.5">
@@ -1305,8 +1381,14 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
                           >
                             <GripVertical className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                             {/* Foto Pemain */}
-                            <div className="w-7 h-7 rounded-full overflow-hidden border border-slate-200 shrink-0 bg-slate-100">
-                              <img src={(p.photoUrl && p.photoUrl !== '/playertemplate.webp') ? p.photoUrl : defaultPlayerTemplate} alt={p.name} className="w-full h-full object-cover object-top" />
+                            <div className="w-7 h-7 rounded-full overflow-hidden border border-slate-200 shrink-0 bg-slate-100 pointer-events-none">
+                              <img
+                                src={(p.photoUrl && p.photoUrl !== '/playertemplate.webp') ? p.photoUrl : defaultPlayerTemplate}
+                                alt={p.name}
+                                draggable={false}
+                                className="w-full h-full object-cover object-top pointer-events-none select-none"
+                                style={{ WebkitTouchCallout: 'none' }}
+                              />
                             </div>
                             <span className="font-mono font-black text-xs text-blue-700 shrink-0 min-w-[20px] text-center">
                               {p.number}

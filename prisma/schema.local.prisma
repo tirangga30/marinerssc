@@ -141,6 +141,8 @@ model Article {
   images      String?
   content     String
   isHidden    Boolean  @default(false)
+  likes       Int      @default(0)
+  shares      Int      @default(0)
   publishedAt DateTime @default(now())
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -276,6 +278,7 @@ model SystemSetting {
   isCommunityEnabled Boolean  @default(true)
   playerCardBg       String   @default("/bgprofil2.jpeg")
   matchCardBg        String   @default("/stadium.webp")
+  teamStatsBg        String?  @default("")
   themeMode          String   @default("light")
   showHeroOverlay    Boolean  @default(false)
   heroTagline        String?  @default("SOCCER CLUB")
@@ -299,6 +302,14 @@ model HeroPoster {
   linkUrl   String?
   order     Int      @default(0)
   isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Venue {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  mapsUrl   String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }

@@ -133,7 +133,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       else if (p === 'MF' || p === 'MIDFIELDER' || p.includes('CM') || p.includes('CAM') || p.includes('CDM')) updateData.position = 'MIDFIELDER';
       else updateData.position = 'FORWARD';
     }
-    if (data.nationality !== undefined) updateData.nationality = data.nationality;
+    if (data.nationality !== undefined) updateData.nationality = typeof data.nationality === 'string' ? data.nationality.trim() : '';
     if (data.birthDate !== undefined) updateData.birthDate = data.birthDate ? new Date(data.birthDate) : null;
     if (data.joinDate !== undefined) updateData.joinDate = data.joinDate ? new Date(data.joinDate) : null;
     if (data.heightCm !== undefined) updateData.heightCm = data.heightCm ? parseInt(data.heightCm) : null;

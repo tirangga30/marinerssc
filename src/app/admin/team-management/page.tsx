@@ -8,7 +8,7 @@ import {
   Users, Image as ImageIcon, Sparkles, Check, AlertCircle,
   Eye, EyeOff, UserPlus, Trash2, Edit3, RefreshCw,
   QrCode, Smartphone, Radio, ExternalLink, XCircle,
-  Cake, Send, Clock, Sun, Moon
+  Cake, Send, Clock, Sun, Moon, MapPin, Plus
 } from 'lucide-react';
 
 export default function TeamManagementPage() {
@@ -22,7 +22,7 @@ export default function TeamManagementPage() {
   const [showPin, setShowPin] = useState(false);
 
   // Active Tab
-  const [activeTab, setActiveTab] = useState<'identity' | 'wallpapers' | 'whatsapp' | 'users' | 'security'>('identity');
+  const [activeTab, setActiveTab] = useState<'identity' | 'wallpapers' | 'venues' | 'whatsapp' | 'users' | 'security'>('identity');
 
   // Notification Toast
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
@@ -37,6 +37,7 @@ export default function TeamManagementPage() {
   const [adminWallpaper, setAdminWallpaper] = useState('/stadium.webp');
   const [playerCardBg, setPlayerCardBg] = useState('/bgprofil2.webp');
   const [matchCardBg, setMatchCardBg] = useState('/stadium.webp');
+  const [teamStatsBg, setTeamStatsBg] = useState('');
   const [themeMode, setThemeMode] = useState<'light' | 'dark'>('light');
   const [isCommunityEnabled, setIsCommunityEnabled] = useState(true);
   const [savingSettings, setSavingSettings] = useState(false);
@@ -64,6 +65,14 @@ export default function TeamManagementPage() {
 
   // Users State
   const [users, setUsers] = useState<any[]>([]);
+
+  // Venues State (Daftar Lapangan & Google Maps)
+  const [venues, setVenues] = useState<Array<{ id: string; name: string; mapsUrl: string | null }>>([]);
+  const [loadingVenues, setLoadingVenues] = useState(false);
+  const [venueNameInput, setVenueNameInput] = useState('');
+  const [venueMapsInput, setVenueMapsInput] = useState('');
+  const [editingVenueId, setEditingVenueId] = useState<string | null>(null);
+  const [savingVenue, setSavingVenue] = useState(false);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [showAddUserModal, setShowAddUserModal] = useState(false);
   const [editingUser, setEditingUser] = useState<any | null>(null);
@@ -91,6 +100,7 @@ export default function TeamManagementPage() {
         if (data.unlocked) {
           loadSettings();
           loadUsers();
+          loadVenues();
         }
       })
       .catch(() => setIsUnlocked(false));
@@ -128,6 +138,7 @@ export default function TeamManagementPage() {
           if (data.adminWallpaper) setAdminWallpaper(data.adminWallpaper);
           if (data.playerCardBg) setPlayerCardBg(data.playerCardBg);
           if (data.matchCardBg) setMatchCardBg(data.matchCardBg);
+          if (data.teamStatsBg !== undefined) setTeamStatsBg(data.teamStatsBg || '');
           if (data.themeMode) setThemeMode(data.themeMode === 'dark' ? 'dark' : 'light');
           if (data.isCommunityEnabled !== undefined) setIsCommunityEnabled(Boolean(data.isCommunityEnabled));
           if (data.whatsappMode) setWhatsappMode(data.whatsappMode === 'scan' ? 'scan' : 'disabled');
@@ -350,6 +361,7 @@ export default function TeamManagementPage() {
         setIsUnlocked(true);
         loadSettings();
         loadUsers();
+        loadVenues();
       }
     } catch {
       setPinError('Terjadi kesalahan jaringan');
@@ -389,6 +401,77 @@ export default function TeamManagementPage() {
     }
   };
 
+  const loadVenues = async () => {
+    setLoadingVenues(true);
+    try {
+      const res = await fetch('/api/venues', { cache: 'no-store' });
+      const data = await res.json();
+      if (Array.isArray(data?.venues)) {
+        setVenues(data.venues);
+      }
+    } catch (err) {
+      console.error('Error loading venues:', err);
+    } finally {
+      setLoadingVenues(false);
+    }
+  };
+
+  const handleSaveVenue = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!venueNameInput.trim()) {
+      showToast('error', 'Nama lapangan wajib diisi');
+      return;
+    }
+    setSavingVenue(true);
+    try {
+      const isEdit = Boolean(editingVenueId);
+      const res = await fetch('/api/venues', {
+        method: isEdit ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...(isEdit ? { id: editingVenueId } : {}),
+          name: venueNameInput.trim(),
+          mapsUrl: venueMapsInput.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast('error', data.error || 'Gagal menyimpan lapangan');
+      } else {
+        if (Array.isArray(data.venues)) setVenues(data.venues);
+        setVenueNameInput('');
+        setVenueMapsInput('');
+        setEditingVenueId(null);
+        showToast('success', isEdit ? 'Data lapangan berhasil diperbarui!' : 'Lapangan baru berhasil ditambahkan!');
+      }
+    } catch {
+      showToast('error', 'Terjadi kesalahan jaringan saat menyimpan lapangan');
+    } finally {
+      setSavingVenue(false);
+    }
+  };
+
+  const handleDeleteVenue = async (venue: { id: string; name: string }) => {
+    if (!confirm(`Hapus lapangan "${venue.name}" dari daftar pilihan?`)) return;
+    try {
+      const res = await fetch(`/api/venues?id=${encodeURIComponent(venue.id)}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast('error', data.error || 'Gagal menghapus lapangan');
+      } else {
+        if (Array.isArray(data.venues)) setVenues(data.venues);
+        if (editingVenueId === venue.id) {
+          setEditingVenueId(null);
+          setVenueNameInput('');
+          setVenueMapsInput('');
+        }
+        showToast('success', 'Lapangan berhasil dihapus');
+      }
+    } catch {
+      showToast('error', 'Terjadi kesalahan jaringan saat menghapus lapangan');
+    }
+  };
+
   // Save Settings (Identity or Wallpapers)
   const handleSaveSettings = async () => {
     setSavingSettings(true);
@@ -406,6 +489,7 @@ export default function TeamManagementPage() {
           adminWallpaper,
           playerCardBg,
           matchCardBg,
+          teamStatsBg,
           themeMode,
           isCommunityEnabled,
         }),
@@ -707,6 +791,21 @@ export default function TeamManagementPage() {
         >
           <ImageIcon className="w-3.5 h-3.5 text-blue-600" />
           <span>Wallpaper &amp; Tema</span>
+        </button>
+
+        <button
+          onClick={() => {
+            setActiveTab('venues');
+            loadVenues();
+          }}
+          className={`flex-1 min-w-[120px] py-2 sm:py-2.5 px-3 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
+            activeTab === 'venues'
+              ? 'blue-gradient-bg text-white shadow-md'
+              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+          }`}
+        >
+          <MapPin className="w-3.5 h-3.5 text-blue-600" />
+          <span>Lapangan ({venues.length})</span>
         </button>
 
         <button
@@ -1312,6 +1411,69 @@ export default function TeamManagementPage() {
               </div>
             </div>
 
+            {/* 5. Latar Statistik Tim Beranda (Team Stats Background) */}
+            <div className="md:col-span-2 p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-wider text-blue-700 block">
+                    Latar Statistik Tim Beranda (Team Stats Background)
+                  </span>
+                  <span className="text-[11px] text-slate-500">
+                    Gambar latar ini digunakan pada banner Statistik Tim di halaman beranda (desktop dan mobile).
+                  </span>
+                </div>
+                <span className="text-[10px] text-blue-700 font-bold self-start sm:self-auto">
+                  {teamStatsBg ? 'Kustom' : 'Template Sistem'}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+                {/* Preview Box */}
+                <div className="sm:col-span-5 relative aspect-[16/7] rounded-xl overflow-hidden border border-slate-200 group shadow-sm bg-slate-100">
+                  <img
+                    src={teamStatsBg || '/stattimnew.webp'}
+                    alt="Team Stats Background Preview"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent flex items-end p-3">
+                    <span className="px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[9px] font-bold uppercase tracking-wider">
+                      Pratinjau Statistik Tim
+                    </span>
+                  </div>
+                </div>
+
+                {/* Upload & Reset Controls */}
+                <div className="sm:col-span-7 space-y-2.5">
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Unggah foto/banner khusus untuk latar belakang kartu Statistik Tim di halaman beranda. Klik &ldquo;Jadikan Template Sistem&rdquo; untuk kembali ke desain bawaan.
+                  </p>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <label className="py-2.5 px-4 rounded-xl blue-gradient-bg text-white text-xs font-bold uppercase tracking-wider cursor-pointer hover:shadow-lg transition-all flex items-center justify-center gap-2 shadow-sm">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>Ganti Latar Statistik Tim</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) handleFileUpload(file, 'wallpapers', (url) => setTeamStatsBg(url));
+                        }}
+                      />
+                    </label>
+
+                    <button
+                      type="button"
+                      onClick={() => setTeamStatsBg('')}
+                      className="py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold uppercase transition-all cursor-pointer flex items-center gap-1.5 shadow-xs"
+                    >
+                      <span>Jadikan Template Sistem</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
           </div>
 
           {/* Action Save */}
@@ -1324,6 +1486,142 @@ export default function TeamManagementPage() {
               <Save className="w-4 h-4" />
               {savingSettings ? 'Menyimpan...' : 'Simpan Tema & Wallpaper'}
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* ══════════════════════════════════════════════════════════
+          TAB: KELOLA LAPANGAN (VENUE & GOOGLE MAPS)
+         ══════════════════════════════════════════════════════════ */}
+      {activeTab === 'venues' && (
+        <div className="bg-white p-5 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm space-y-6">
+          <div className="border-b border-slate-100 pb-4">
+            <h2 className="text-base sm:text-lg font-black uppercase text-slate-900 flex items-center gap-2">
+              <MapPin className="w-5 h-5 text-blue-600" />
+              Kelola Daftar Lapangan &amp; Link Google Maps
+            </h2>
+            <p className="text-xs text-slate-600 mt-0.5">
+              Lapangan di sini akan menjadi pilihan dropdown saat menambah/edit pertandingan. Jika link Google Maps diisi, nama lapangan di kartu pertandingan bisa diklik langsung ke Google Maps.
+            </p>
+          </div>
+
+          <form onSubmit={handleSaveVenue} className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-black uppercase tracking-wider text-blue-700">
+                {editingVenueId ? 'Edit Data Lapangan' : 'Tambah Lapangan Baru'}
+              </span>
+              {editingVenueId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingVenueId(null);
+                    setVenueNameInput('');
+                    setVenueMapsInput('');
+                  }}
+                  className="text-[11px] font-bold text-slate-500 hover:text-slate-900 cursor-pointer"
+                >
+                  Batal Edit
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              <div>
+                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-700 block mb-1">
+                  Nama Lapangan / Stadion
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={venueNameInput}
+                  onChange={(e) => setVenueNameInput(e.target.value)}
+                  placeholder="Contoh: BKR 182, Tawang"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 focus:border-blue-500 text-slate-900 text-xs font-semibold outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-700 block mb-1">
+                  Link Google Maps (Opsional)
+                </label>
+                <input
+                  type="url"
+                  value={venueMapsInput}
+                  onChange={(e) => setVenueMapsInput(e.target.value)}
+                  placeholder="https://maps.app.goo.gl/..."
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 focus:border-blue-500 text-slate-900 text-xs font-medium outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={savingVenue}
+                className="px-5 py-2.5 rounded-xl blue-gradient-bg text-white text-xs font-black uppercase tracking-wider shadow-md flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                {editingVenueId ? <Save className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+                <span>{savingVenue ? 'Menyimpan...' : editingVenueId ? 'Simpan Perubahan' : 'Tambah Lapangan'}</span>
+              </button>
+            </div>
+          </form>
+
+          <div className="space-y-2.5">
+            {loadingVenues ? (
+              <p className="text-xs text-slate-500 text-center py-6">Memuat daftar lapangan...</p>
+            ) : venues.length === 0 ? (
+              <p className="text-xs text-slate-500 text-center py-6">Belum ada data lapangan.</p>
+            ) : (
+              venues.map((v) => (
+                <div
+                  key={v.id}
+                  className="p-3.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-3 shadow-xs"
+                >
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <p className="text-xs sm:text-sm font-black text-slate-900 truncate flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                      <span className="truncate">{v.name}</span>
+                    </p>
+                    {v.mapsUrl ? (
+                      <a
+                        href={v.mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline truncate max-w-full"
+                      >
+                        <ExternalLink className="w-3 h-3 shrink-0" />
+                        <span className="truncate">{v.mapsUrl}</span>
+                      </a>
+                    ) : (
+                      <span className="text-[11px] text-slate-400">Belum ada link Google Maps</span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingVenueId(v.id);
+                        setVenueNameInput(v.name);
+                        setVenueMapsInput(v.mapsUrl || '');
+                      }}
+                      className="p-2 rounded-lg bg-slate-100 hover:bg-blue-600 text-slate-700 hover:text-white border border-slate-200 transition-colors cursor-pointer"
+                      title="Edit Lapangan"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteVenue(v)}
+                      className="p-2 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 transition-colors cursor-pointer"
+                      title="Hapus Lapangan"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
       )}

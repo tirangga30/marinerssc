@@ -280,18 +280,34 @@ export default function PlayerProfileView({
   const isSquadInactive = playerSquadStatus === 'INACTIVE' || performanceResult.isIndiscipline;
 
   // Biodata specs
+  const calculateAge = (birthDate: Date | string): number | null => {
+    const b = new Date(birthDate);
+    if (isNaN(b.getTime())) return null;
+    const now = new Date();
+    let age = now.getFullYear() - b.getUTCFullYear();
+    const mDiff = now.getMonth() - b.getUTCMonth();
+    if (mDiff < 0 || (mDiff === 0 && now.getDate() < b.getUTCDate())) {
+      age--;
+    }
+    return age >= 0 ? age : null;
+  };
+
   const birthDateValue = player.birthDate
-    ? new Date(player.birthDate).toLocaleDateString('id-ID', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      })
+    ? (() => {
+        const formatted = new Date(player.birthDate).toLocaleDateString('id-ID', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+        });
+        const age = calculateAge(player.birthDate);
+        return age !== null ? `${formatted} (${age})` : formatted;
+      })()
     : '—';
 
   const nationalityValue =
-    player.nationality && player.nationality.trim() !== '' && player.nationality !== '-'
-      ? player.nationality
-      : 'Indonesia';
+    player.nationality && player.nationality.trim() !== '' && player.nationality.trim() !== '-'
+      ? player.nationality.trim()
+      : '—';
 
   const debutValue = firstLineupDateMs
     ? new Date(firstLineupDateMs).toLocaleDateString('id-ID', {
@@ -311,7 +327,7 @@ export default function PlayerProfileView({
 
   const specs = [
     { label: 'Tanggal Lahir', value: birthDateValue },
-    { label: 'Warganegara', value: nationalityValue },
+    { label: 'Domisili', value: nationalityValue },
     { label: 'Tinggi Badan', value: player.heightCm ? `${player.heightCm} cm` : '—' },
     { label: 'Berat Badan', value: player.weightKg ? `${player.weightKg} kg` : '—' },
     { label: 'Debut Klub', value: debutValue },
@@ -417,7 +433,7 @@ export default function PlayerProfileView({
                 </div>
               </div>
 
-              {/* Warganegara */}
+              {/* Domisili */}
               <div className="flex items-center gap-1.5 min-w-0">
                 <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-white/10 flex items-center justify-center shrink-0">
                   <div className="w-3.5 h-2.5 rounded-xs overflow-hidden border border-white/20 flex flex-col shadow-xs shrink-0">
@@ -427,7 +443,7 @@ export default function PlayerProfileView({
                 </div>
                 <div className="min-w-0">
                   <p className="text-[6.5px] sm:text-[7.5px] font-medium text-slate-300 uppercase tracking-wider truncate leading-none">
-                    Warganegara
+                    Domisili
                   </p>
                   <p className="text-[8.5px] sm:text-[9.5px] font-black text-white truncate leading-tight mt-0.5">
                     {nationalityValue}
@@ -479,7 +495,7 @@ export default function PlayerProfileView({
               { label: 'MERAH', value: currentStats.redCards },
             ].map((s) => (
               <div key={s.label} className="flex flex-col items-center justify-center px-0.5 sm:px-1">
-                <span className="text-xl sm:text-2xl font-black font-mono text-[#0066cc] tracking-tight leading-none">
+                <span className="player-profile-stat-value text-xl sm:text-2xl font-black font-mono text-[#0066cc] tracking-tight leading-none">
                   {s.value}
                 </span>
                 <span className="text-[8.5px] sm:text-[9.5px] font-black uppercase tracking-wider text-slate-400 mt-1 leading-none">
@@ -592,7 +608,15 @@ export default function PlayerProfileView({
                     <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
                       {item.label}
                     </span>
-                    <span className="text-base font-extrabold text-slate-900">{item.value}</span>
+                    <span className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                      {item.label === 'Domisili' && (
+                        <span className="w-4 h-3 rounded-xs overflow-hidden border border-slate-300/60 flex flex-col shrink-0">
+                          <span className="h-1/2 w-full" style={{ backgroundColor: '#e70011' }} />
+                          <span className="h-1/2 w-full" style={{ backgroundColor: '#ffffff' }} />
+                        </span>
+                      )}
+                      <span>{item.value}</span>
+                    </span>
                   </div>
                 ))}
               </div>
@@ -610,7 +634,7 @@ export default function PlayerProfileView({
                 { label: 'MERAH', value: currentStats.redCards },
               ].map((s) => (
                 <div key={s.label} className="flex flex-col items-center justify-center px-1 sm:px-3 text-center">
-                  <span className="text-2xl sm:text-4xl font-black font-mono text-blue-600 tracking-tight">
+                  <span className="player-profile-stat-value text-2xl sm:text-4xl font-black font-mono text-blue-600 tracking-tight">
                     {s.value}
                   </span>
                   <span className="text-[9px] sm:text-[11px] font-extrabold uppercase tracking-widest text-slate-500 mt-1">

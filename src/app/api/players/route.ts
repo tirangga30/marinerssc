@@ -334,7 +334,7 @@ export async function POST(req: Request) {
           if (p === 'MF' || p === 'MIDFIELDER' || p.includes('CM') || p.includes('CAM') || p.includes('CDM')) return 'MIDFIELDER';
           return 'FORWARD';
         })(),
-        nationality: data.nationality || 'Indonesia',
+        nationality: typeof data.nationality === 'string' ? data.nationality.trim() : '',
         birthDate: data.birthDate ? new Date(data.birthDate) : null,
         joinDate: data.joinDate ? new Date(data.joinDate) : null,
         heightCm: data.heightCm ? parseInt(data.heightCm) : null,

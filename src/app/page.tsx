@@ -1,6 +1,7 @@
 import React from 'react';
 import { prisma } from '@/lib/db';
 import HomeClientView from '@/components/HomeClientView';
+import { getAllVenues, buildVenueMapsLookup } from '@/lib/venues';
 
 export const revalidate = 60;
 
@@ -71,6 +72,7 @@ export default async function HomePage() {
   let seasons: any[] = [];
   let heroPosters: any[] = [];
   let systemSetting: any = null;
+  let venueMaps: Record<string, string> = {};
 
   try {
     const [
@@ -83,6 +85,7 @@ export default async function HomePage() {
       rawSeasons,
       rawPosters,
       rawSetting,
+      rawVenues,
     ] = await Promise.all([
       prisma.footballMatch.findMany({
         select: {
@@ -114,7 +117,7 @@ export default async function HomePage() {
       prisma.article.findMany({
         where: { isHidden: false },
         orderBy: { publishedAt: 'desc' },
-        take: 3,
+        take: 10,
         select: {
           id: true,
           title: true,
@@ -222,6 +225,7 @@ export default async function HomePage() {
       prisma.systemSetting.findUnique({
         where: { id: 'default' },
       }).catch(() => null),
+      getAllVenues().catch(() => []),
     ]);
 
     let friendlyCounter = 0;
@@ -247,6 +251,7 @@ export default async function HomePage() {
     }));
     heroPosters = rawPosters || [];
     systemSetting = rawSetting || null;
+    venueMaps = buildVenueMapsLookup(rawVenues || []);
 
     funMatches = rawFunMatches;
     communityMembers = activeMembers;
@@ -370,6 +375,7 @@ export default async function HomePage() {
     allMatches: matchesWithStatus,
     allPlayers: featuredPlayers,
     defaultSelectedSeason: activeSeason,
+    venueMaps,
   };
 
   const communityData = {

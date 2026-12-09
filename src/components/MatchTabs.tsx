@@ -523,7 +523,6 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
           <ScrollReveal>
             <div className="bg-white p-4 sm:p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
             <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-              <Clock className="w-4 h-4 text-blue-600" />
               <h3 className="text-xs sm:text-sm font-black uppercase text-slate-900 tracking-wide">
                 Timeline Pertandingan
               </h3>

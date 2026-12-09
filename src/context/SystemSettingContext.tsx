@@ -12,6 +12,7 @@ export interface SystemSettingData {
   adminWallpaper: string;
   playerCardBg: string;
   matchCardBg: string;
+  teamStatsBg: string;
   themeMode: 'light' | 'dark';
   hasCustomPin?: boolean;
   isCommunityEnabled: boolean;
@@ -36,6 +37,7 @@ const defaultSettings: SystemSettingData = {
   adminWallpaper: '/stadium.webp',
   playerCardBg: '/bgprofil2.webp',
   matchCardBg: '/stadium.webp',
+  teamStatsBg: '',
   themeMode: 'light',
   hasCustomPin: false,
   isCommunityEnabled: true,
@@ -82,6 +84,7 @@ export function SystemSettingProvider({
           adminWallpaper: data.adminWallpaper || defaultSettings.adminWallpaper,
           playerCardBg: data.playerCardBg || defaultSettings.playerCardBg,
           matchCardBg: data.matchCardBg || defaultSettings.matchCardBg,
+          teamStatsBg: data.teamStatsBg || '',
           themeMode: data.themeMode === 'dark' ? 'dark' : 'light',
           hasCustomPin: Boolean(data.hasCustomPin),
           isCommunityEnabled: data.isCommunityEnabled !== false,

@@ -14,6 +14,8 @@ import { resolvePlayerForSeason } from '@/lib/seasonPlayer';
 import MatchShareButton from '@/components/MatchShareButton';
 import { ensureDbColumns } from '@/lib/dbMigrations';
 import { normalizeExternalUrl } from '@/lib/url';
+import { getAllVenues, buildVenueMapsLookup } from '@/lib/venues';
+import VenueLink from '@/components/VenueLink';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 60;
@@ -118,9 +120,10 @@ export default async function MatchDetailPage({
 
   let match: any = null;
   let systemSetting: any = null;
+  let venueMaps: Record<string, string> = {};
   try {
     await ensureDbColumns().catch(() => {});
-    const [fetchedMatch, fetchedSetting] = await Promise.all([
+    const [fetchedMatch, fetchedSetting, fetchedVenues] = await Promise.all([
       prisma.footballMatch.findUnique({
         where: { id },
         include: {
@@ -140,9 +143,11 @@ export default async function MatchDetailPage({
       (prisma as any).systemSetting.findUnique({
         where: { id: 'default' },
       }).catch(() => null),
+      getAllVenues().catch(() => []),
     ]);
     match = fetchedMatch;
     systemSetting = fetchedSetting;
+    venueMaps = buildVenueMapsLookup(fetchedVenues || []);
   } catch (error) {
     console.error('Database error in MatchDetailPage:', error);
   }
@@ -327,7 +332,7 @@ export default async function MatchDetailPage({
                     FULL TIME
                   </span>
                 </div>
-                <div className="text-2xl sm:text-5xl md:text-6xl font-black font-mono blue-gradient-text tracking-widest leading-none flex items-center justify-center my-0.5 sm:my-1">
+                <div className="text-2xl sm:text-5xl md:text-6xl font-black font-mono blue-gradient-text match-score-value tracking-widest leading-none flex items-center justify-center my-0.5 sm:my-1">
                   {match.homeScore ?? 0} : {match.awayScore ?? 0}
                 </div>
                 <div className="h-5 sm:h-6 shrink-0" aria-hidden="true" />
@@ -362,17 +367,18 @@ export default async function MatchDetailPage({
         <div className="flex items-center justify-between pt-2 sm:pt-2.5 border-t border-slate-200/90 text-[9px] sm:text-xs text-slate-500">
           {/* Ujung kiri bawah: Hari, Tanggal, Bulan, Tahun, Jam */}
           <span className="font-semibold text-slate-600 flex items-center gap-1.5 shrink-0">
-            <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             <span>
               {formatWibDate(match.matchDate, { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })} • {formatWibTime(match.matchDate)}
             </span>
           </span>
 
           {/* Ujung kanan bawah: Lokasi */}
-          <span className="font-medium text-slate-500 flex items-center gap-1 max-w-[45%] sm:max-w-[60%] truncate justify-end">
-            <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <span className="truncate">{match.venue || '—'}</span>
-          </span>
+          <VenueLink
+            venue={match.venue}
+            mapsUrl={match.venue ? venueMaps[String(match.venue).trim().toLowerCase()] || null : null}
+            insideLinkCard={false}
+            iconClassName="w-3.5 h-3.5"
+          />
         </div>
         </div>
       </div>

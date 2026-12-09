@@ -115,7 +115,7 @@ export default function AdminPlayersPage() {
     name: '',
     number: '',
     position: 'FORWARD',
-    nationality: 'Indonesia',
+    nationality: '',
     birthDate: '',
     joinDate: '',
     heightCm: '',
@@ -364,11 +364,14 @@ export default function AdminPlayersPage() {
       const isCurrentlyFeatured = isPlayerFeaturedInSeason(player);
       const newFeaturedState = !isCurrentlyFeatured;
 
-      // Limit maximum 6 featured players on homepage for the selected season
+      // Limit maximum 2 featured players per position (total max 8) on homepage for the selected season
       if (newFeaturedState) {
-        const currentSeasonFeaturedCount = seasonSquadPlayers.filter(isPlayerFeaturedInSeason).length;
-        if (currentSeasonFeaturedCount >= 6) {
-          alert(`Maksimal 6 pemain yang dapat ditambahkan ke Beranda Utama untuk Musim ${selectedSeason}.`);
+        const targetPos = normalizePos(player.position);
+        const samePosFeaturedCount = seasonSquadPlayers.filter(
+          (p) => isPlayerFeaturedInSeason(p) && normalizePos(p.position) === targetPos
+        ).length;
+        if (samePosFeaturedCount >= 2) {
+          alert(`Maksimal 2 pemain bintang untuk posisi ${targetPos} pada Musim ${selectedSeason} (total maks. 8 pemain).`);
           return;
         }
       }
@@ -453,8 +456,8 @@ export default function AdminPlayersPage() {
     setFormData({
       name: '',
       number: '',
-      position: 'FW',
-      nationality: 'Indonesia',
+      position: 'FORWARD',
+      nationality: '',
       birthDate: '',
       joinDate: '',
       heightCm: '',
@@ -480,7 +483,7 @@ export default function AdminPlayersPage() {
       name: player.name,
       number: player.number.toString(),
       position: player.position,
-      nationality: player.nationality,
+      nationality: player.nationality || '',
       birthDate: formatDateForInput(player.birthDate),
       joinDate: (player as any).joinDate ? formatDateForInput((player as any).joinDate) : '',
       heightCm: player.heightCm?.toString() || '',
@@ -618,7 +621,14 @@ export default function AdminPlayersPage() {
   };
 
   const featuredCount = seasonSquadPlayers.filter(isPlayerFeaturedInSeason).length;
-  const isLimitReached = featuredCount >= 6;
+  const isPositionLimitReached = (pos: string) => {
+    const norm = normalizePos(pos);
+    return (
+      seasonSquadPlayers.filter(
+        (p) => isPlayerFeaturedInSeason(p) && normalizePos(p.position) === norm
+      ).length >= 2
+    );
+  };
 
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-10 space-y-4 sm:space-y-8">
@@ -688,7 +698,7 @@ export default function AdminPlayersPage() {
           {/* Beranda Count */}
           <div className="flex items-center gap-2 justify-between sm:justify-end">
             <span className="text-[10px] sm:text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-300">
-              ★ Beranda: {featuredCount}/6
+              ★ Beranda: {featuredCount}/8 (Maks. 2/Posisi)
             </span>
           </div>
         </div>
@@ -801,20 +811,31 @@ export default function AdminPlayersPage() {
                       </button>
                     )}
 
-                    {activeTab === 'season_squad' && (
-                      <button
-                        onClick={() => toggleStar(player)}
-                        disabled={isLimitReached && !isPlayerFeaturedInSeason(player)}
-                        title={isPlayerFeaturedInSeason(player) ? 'Hapus dari Beranda' : 'Tampilkan di Beranda'}
-                        className={`p-1.5 rounded-lg border transition-all cursor-pointer ${
-                          isPlayerFeaturedInSeason(player)
-                            ? 'bg-amber-50 border-amber-400 text-amber-600 shadow-xs'
-                            : 'bg-slate-100 border-slate-200 text-slate-400'
-                        }`}
-                      >
-                        <Star className={`w-3.5 h-3.5 ${isPlayerFeaturedInSeason(player) ? 'fill-amber-500 text-amber-500' : ''}`} />
-                      </button>
-                    )}
+                    {activeTab === 'season_squad' && (() => {
+                      const posLimitReached = isPositionLimitReached(player.position);
+                      return (
+                        <button
+                          onClick={() => toggleStar(player)}
+                          disabled={posLimitReached && !isPlayerFeaturedInSeason(player)}
+                          title={
+                            isPlayerFeaturedInSeason(player)
+                              ? 'Hapus dari Bintang Beranda'
+                              : posLimitReached
+                              ? `Maksimal 2 Pemain Beranda posisi ${normalizePos(player.position)} Tercapai`
+                              : 'Jadikan 2 Pertama di Beranda'
+                          }
+                          className={`p-1.5 rounded-lg border transition-all cursor-pointer ${
+                            isPlayerFeaturedInSeason(player)
+                              ? 'bg-amber-50 border-amber-400 text-amber-600 shadow-xs'
+                              : posLimitReached
+                              ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed opacity-40'
+                              : 'bg-slate-100 border-slate-200 text-slate-400'
+                          }`}
+                        >
+                          <Star className={`w-3.5 h-3.5 ${isPlayerFeaturedInSeason(player) ? 'fill-amber-500 text-amber-500' : ''}`} />
+                        </button>
+                      );
+                    })()}
                     <button
                       onClick={() => openEditModal(player)}
                       className="p-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-blue-600 hover:text-white transition-colors border border-slate-200 cursor-pointer"
@@ -942,28 +963,31 @@ export default function AdminPlayersPage() {
 
                       {/* TOMBOL BINTANG BERANDA */}
                       <td className="p-3 text-center">
-                        {activeTab === 'season_squad' ? (
-                          <button
-                            onClick={() => toggleStar(player)}
-                            disabled={isLimitReached && !isPlayerFeaturedInSeason(player)}
-                            title={
-                              isPlayerFeaturedInSeason(player)
-                                ? 'Hapus dari Pemain Beranda'
-                                : isLimitReached
-                                ? `Maksimal 6 Pemain Beranda Musim ${selectedSeason} Tercapai`
-                                : 'Tampilkan di Pemain Beranda'
-                            }
-                            className={`p-2 rounded-xl border transition-all cursor-pointer ${
-                              isPlayerFeaturedInSeason(player)
-                                ? 'bg-amber-50 border-amber-300 text-amber-600 shadow-xs scale-105'
-                                : isLimitReached
-                                ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed opacity-40'
-                                : 'bg-slate-100 border-slate-200 text-slate-400 hover:text-amber-500 hover:border-amber-300'
-                            }`}
-                          >
-                            <Star className={`w-4 h-4 ${isPlayerFeaturedInSeason(player) ? 'fill-amber-500 text-amber-500' : ''}`} />
-                          </button>
-                        ) : (
+                        {activeTab === 'season_squad' ? (() => {
+                          const posLimitReached = isPositionLimitReached(player.position);
+                          return (
+                            <button
+                              onClick={() => toggleStar(player)}
+                              disabled={posLimitReached && !isPlayerFeaturedInSeason(player)}
+                              title={
+                                isPlayerFeaturedInSeason(player)
+                                  ? 'Hapus dari Bintang Beranda'
+                                  : posLimitReached
+                                  ? `Maksimal 2 Pemain Beranda untuk posisi ${normalizePos(player.position)} Musim ${selectedSeason} Tercapai`
+                                  : 'Jadikan 2 Pertama di Beranda'
+                              }
+                              className={`p-2 rounded-xl border transition-all cursor-pointer ${
+                                isPlayerFeaturedInSeason(player)
+                                  ? 'bg-amber-50 border-amber-300 text-amber-600 shadow-xs scale-105'
+                                  : posLimitReached
+                                  ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed opacity-40'
+                                  : 'bg-slate-100 border-slate-200 text-slate-400 hover:text-amber-500 hover:border-amber-300'
+                              }`}
+                            >
+                              <Star className={`w-4 h-4 ${isPlayerFeaturedInSeason(player) ? 'fill-amber-500 text-amber-500' : ''}`} />
+                            </button>
+                          );
+                        })() : (
                           <span className="text-slate-400 text-xs">-</span>
                         )}
                       </td>
@@ -1282,9 +1306,10 @@ export default function AdminPlayersPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="font-bold text-slate-700 uppercase block mb-1">Kewarganegaraan</label>
+                  <label className="font-bold text-slate-700 uppercase block mb-1">Domisili</label>
                   <input
                     type="text"
+                    placeholder="Contoh: Tasikmalaya"
                     value={formData.nationality}
                     onChange={(e) => setFormData({ ...formData, nationality: e.target.value })}
                     className="w-full p-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 focus:border-blue-500 outline-none"

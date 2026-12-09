@@ -110,21 +110,41 @@
   width: 8px;
   height: 8px;
 }
+
 ::-webkit-scrollbar-track {
   background: #f1f5f9;
 }
+
 ::-webkit-scrollbar-thumb {
   background: #cbd5e1;
   border-radius: 4px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
 
+/* Hidden Scrollbar Utility for Horizontal Sliders */
+.no-scrollbar::-webkit-scrollbar,
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar,
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 /* Loading Shimmer & Spin Animations */
 @keyframes shimmer {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(200%); }
+  0% {
+    transform: translateX(-100%);
+  }
+
+  100% {
+    transform: translateX(200%);
+  }
 }
 
 .animate-shimmer {
@@ -132,8 +152,13 @@
 }
 
 @keyframes spinReverse {
-  0% { transform: rotate(360deg); }
-  100% { transform: rotate(0deg); }
+  0% {
+    transform: rotate(360deg);
+  }
+
+  100% {
+    transform: rotate(0deg);
+  }
 }
 
 .animate-spin-reverse {
@@ -164,7 +189,9 @@ select option {
 }
 
 /* Prevent mobile/touch browser auto-zoom when focusing inputs with font-size < 16px */
-@media (max-width: 1024px), (hover: none) and (pointer: coarse) {
+@media (max-width: 1024px),
+(hover: none) and (pointer: coarse) {
+
   input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="range"]):not([type="file"]):not([type="color"]),
   select,
   textarea {
@@ -322,21 +349,24 @@ select option {
 
 /* Deep & Silky-Smooth Easing Scrim for Player Cards */
 .player-card-scrim {
-  background: linear-gradient(
-    to top,
-    rgba(0, 0, 0, 0.98) 0%,
-    rgba(0, 0, 0, 0.92) 20%,
-    rgba(0, 0, 0, 0.72) 45%,
-    rgba(0, 0, 0, 0.42) 68%,
-    rgba(0, 0, 0, 0.16) 86%,
-    rgba(0, 0, 0, 0) 100%
-  );
+  background: linear-gradient(to top,
+      rgba(0, 0, 0, 0.98) 0%,
+      rgba(0, 0, 0, 0.92) 20%,
+      rgba(0, 0, 0, 0.72) 45%,
+      rgba(0, 0, 0, 0.42) 68%,
+      rgba(0, 0, 0, 0.16) 86%,
+      rgba(0, 0, 0, 0) 100%);
 }
 
 /* Smooth Fade-In Animation (Opacity only — safe for modals & dropdowns) */
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 .animate-fadeIn {
@@ -369,6 +399,7 @@ select option {
   .animate-fadeIn {
     animation: none;
   }
+
   .scroll-reveal,
   .scroll-reveal-visible,
   .scroll-reveal-settled {
@@ -461,11 +492,6 @@ html[data-theme="dark"] .bg-white\/80 {
   background-color: rgba(15, 23, 42, 0.92);
 }
 
-html[data-theme="dark"] .bg-slate-50\/95,
-html[data-theme="dark"] .bg-slate-50\/90 {
-  background-color: rgba(6, 11, 20, 0.96);
-}
-
 html[data-theme="dark"] .bg-slate-50,
 html[data-theme="dark"] .bg-slate-50\/70,
 html[data-theme="dark"] .bg-slate-50\/80,
@@ -547,17 +573,8 @@ html[data-theme="dark"] .bg-emerald-100 {
 }
 
 html[data-theme="dark"] .bg-amber-50,
-html[data-theme="dark"] .bg-amber-50\/90,
-html[data-theme="dark"] .bg-amber-50\/50,
-html[data-theme="dark"] .bg-amber-50\/40,
-html[data-theme="dark"] .bg-amber-50\/30,
-html[data-theme="dark"] .bg-amber-50\/20,
 html[data-theme="dark"] .bg-amber-100 {
-  background-color: rgba(120, 53, 15, 0.32);
-}
-
-html[data-theme="dark"] .bg-amber-200\/90 {
-  background-color: rgba(180, 83, 9, 0.45);
+  background-color: rgba(120, 53, 15, 0.36);
 }
 
 html[data-theme="dark"] .bg-orange-50 {
@@ -616,7 +633,6 @@ html[data-theme="dark"] .border-emerald-300 {
 }
 
 html[data-theme="dark"] .border-amber-200,
-html[data-theme="dark"] .border-amber-200\/80,
 html[data-theme="dark"] .border-amber-300 {
   border-color: rgba(245, 158, 11, 0.4);
 }
@@ -626,8 +642,8 @@ html[data-theme="dark"] .border-rose-300 {
   border-color: rgba(244, 63, 94, 0.4);
 }
 
-html[data-theme="dark"] .divide-slate-100 > *,
-html[data-theme="dark"] .divide-slate-200 > * {
+html[data-theme="dark"] .divide-slate-100>*,
+html[data-theme="dark"] .divide-slate-200>* {
   border-color: rgba(51, 65, 85, 0.65);
 }
 
@@ -691,6 +707,28 @@ html[data-theme="dark"] .blue-gradient-text {
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
+}
+
+/* Dark Mode: Solid pure white match score & individual player profile stat numbers */
+html[data-theme="dark"] .match-score-value {
+  background: none !important;
+  -webkit-background-clip: initial !important;
+  background-clip: initial !important;
+  -webkit-text-fill-color: #ffffff !important;
+  color: #ffffff !important;
+}
+
+html[data-theme="dark"] .player-profile-stat-value {
+  color: #ffffff !important;
+}
+
+/* Article detail title (dark ink in light mode, pure white in dark mode) */
+.article-detail-title {
+  color: #0f172a;
+}
+
+html[data-theme="dark"] .article-detail-title {
+  color: #ffffff;
 }
 
 /* Override Light Mode glass-panel table & text rules */
@@ -839,5 +877,3 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb {
 html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
   background: #475569;
 }
-
-

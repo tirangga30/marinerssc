@@ -169,15 +169,19 @@ export default function AdminMatchesPage() {
     }
   };
 
+  const [venues, setVenues] = useState<Array<{ id: string; name: string; mapsUrl: string | null }>>([]);
+
   const fetchMeta = async () => {
     try {
-      const [resSeasons, resComps] = await Promise.all([
+      const [resSeasons, resComps, resVenues] = await Promise.all([
         fetch('/api/admin/seasons'),
         fetch('/api/admin/competitions'),
+        fetch('/api/venues'),
       ]);
-      const [seasonsData, compsData] = await Promise.all([
+      const [seasonsData, compsData, venuesData] = await Promise.all([
         resSeasons.json(),
         resComps.json(),
+        resVenues.json().catch(() => ({ venues: [] })),
       ]);
       if (Array.isArray(seasonsData)) {
         setSeasons(seasonsData);
@@ -191,8 +195,9 @@ export default function AdminMatchesPage() {
         }
       }
       if (Array.isArray(compsData)) setCompetitions(compsData);
+      if (Array.isArray(venuesData?.venues)) setVenues(venuesData.venues);
     } catch (err) {
-      console.error('Failed to load seasons or competitions:', err);
+      console.error('Failed to load seasons, competitions, or venues:', err);
     }
   };
 
@@ -832,14 +837,30 @@ export default function AdminMatchesPage() {
 
               <div>
                 <label className="font-bold text-slate-700 uppercase block mb-1">Lapangan / Stadion (Venue)</label>
-                <input
-                  type="text"
+                <select
                   required
                   value={formData.venue}
                   onChange={(e) => setFormData({ ...formData, venue: e.target.value })}
-                  className="w-full p-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 focus:border-blue-500 outline-none"
-                  placeholder="Masukkan lokasi / nama stadion..."
-                />
+                  className="w-full p-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 focus:border-blue-500 outline-none font-semibold cursor-pointer"
+                >
+                  <option value="">-- Pilih Lapangan --</option>
+                  {formData.venue &&
+                    !venues.some((v) => v.name.toLowerCase() === formData.venue.trim().toLowerCase()) && (
+                      <option value={formData.venue}>{formData.venue}</option>
+                    )}
+                  {venues.map((v) => (
+                    <option key={v.id} value={v.name}>
+                      {v.name}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[10px] text-slate-500 mt-1">
+                  Daftar lapangan &amp; link Google Maps diatur di menu{' '}
+                  <Link href="/admin/team-management" className="text-blue-600 font-bold hover:underline">
+                    Team Management → Lapangan
+                  </Link>
+                  .
+                </p>
               </div>
 
               {/* HOME / AWAY TOGGLE SWITCHER (SEPERTI NAVIGASI SUMMARY & LINEUP) */}

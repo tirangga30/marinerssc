@@ -84,6 +84,7 @@ export default async function RootLayout({
         adminWallpaper: setting.adminWallpaper || '/stadium.webp',
         playerCardBg: setting.playerCardBg || '/bgprofil2.webp',
         matchCardBg: setting.matchCardBg || '/stadium.webp',
+        teamStatsBg: setting.teamStatsBg || '',
         themeMode,
         isCommunityEnabled: setting.isCommunityEnabled !== false,
         showHeroOverlay: Boolean(setting.showHeroOverlay),

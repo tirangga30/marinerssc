@@ -28,6 +28,7 @@ export async function GET() {
       adminWallpaper: setting?.adminWallpaper || '/stadium.webp',
       playerCardBg: setting?.playerCardBg || '/bgprofil2.webp',
       matchCardBg: setting?.matchCardBg || '/stadium.webp',
+      teamStatsBg: setting?.teamStatsBg || '',
       themeMode: setting?.themeMode === 'dark' ? 'dark' : 'light',
       hasCustomPin: setting ? setting.securityPin !== '1234' : false,
       isCommunityEnabled: setting ? setting.isCommunityEnabled !== false : true,
@@ -54,6 +55,7 @@ export async function GET() {
       adminWallpaper: '/stadium.webp',
       playerCardBg: '/bgprofil2.webp',
       matchCardBg: '/stadium.webp',
+      teamStatsBg: '',
       themeMode: 'light',
       hasCustomPin: false,
       isCommunityEnabled: true,
@@ -89,7 +91,7 @@ export async function PUT(req: Request) {
     const body = await req.json();
     const {
       teamName, teamLogo, clubType, clubBio, playerDefaultPhoto, loginWallpaper, adminWallpaper,
-      playerCardBg, matchCardBg, themeMode, isCommunityEnabled, showHeroOverlay,
+      playerCardBg, matchCardBg, teamStatsBg, themeMode, isCommunityEnabled, showHeroOverlay,
       heroTagline, heroSubtitle, heroCtaText,
       whatsappMode, whatsappToken,
       whatsappBirthdayEnabled, whatsappBirthdayGroupId, whatsappBirthdayGroupName,
@@ -142,6 +144,10 @@ export async function PUT(req: Request) {
 
     if (matchCardBg !== undefined && typeof matchCardBg === 'string') {
       updateData.matchCardBg = matchCardBg.trim() || '/stadium.webp';
+    }
+
+    if (teamStatsBg !== undefined && typeof teamStatsBg === 'string') {
+      updateData.teamStatsBg = teamStatsBg.trim();
     }
 
     if (themeMode !== undefined && typeof themeMode === 'string') {
@@ -229,32 +235,72 @@ export async function PUT(req: Request) {
       updateData.securityPin = cleanNewPin;
     }
 
-    const updated = await (prisma as any).systemSetting.upsert({
-      where: { id: 'default' },
-      update: updateData,
-      create: {
-        id: 'default',
-        teamName: updateData.teamName || 'TEAM',
-        teamLogo: updateData.teamLogo || '/defaultteam.webp',
-        clubType: updateData.clubType || 'SOCCER CLUB',
-        clubBio: updateData.clubBio || 'Klub Sepak Bola Profesional. Berkomitmen menjunjung tinggi keunggulan, sportivitas, dan meraih kejayaan di setiap kompetisi.',
-        playerDefaultPhoto: updateData.playerDefaultPhoto || '/playertemplate.webp',
-        loginWallpaper: updateData.loginWallpaper || '/NYCOMP.webp',
-        adminWallpaper: updateData.adminWallpaper || '/stadium.webp',
-        playerCardBg: updateData.playerCardBg || '/bgprofil2.webp',
-        matchCardBg: updateData.matchCardBg || '/stadium.webp',
-        themeMode: updateData.themeMode || 'light',
-        securityPin: updateData.securityPin || '1234',
-        isCommunityEnabled: updateData.isCommunityEnabled !== undefined ? updateData.isCommunityEnabled : true,
-        showHeroOverlay: updateData.showHeroOverlay !== undefined ? updateData.showHeroOverlay : false,
-        heroTagline: updateData.heroTagline || 'SOCCER CLUB',
-        heroSubtitle: updateData.heroSubtitle || 'Lebih dari sekadar sepak bola.',
-        heroCtaText: updateData.heroCtaText || 'LIHAT TIM',
-        whatsappMode: updateData.whatsappMode || 'disabled',
-        whatsappToken: updateData.whatsappToken || null,
-        whatsappConnectedPhone: updateData.whatsappConnectedPhone || null,
-      },
-    });
+    let updated: any;
+    try {
+      updated = await (prisma as any).systemSetting.upsert({
+        where: { id: 'default' },
+        update: updateData,
+        create: {
+          id: 'default',
+          teamName: updateData.teamName || 'TEAM',
+          teamLogo: updateData.teamLogo || '/defaultteam.webp',
+          clubType: updateData.clubType || 'SOCCER CLUB',
+          clubBio: updateData.clubBio || 'Klub Sepak Bola Profesional. Berkomitmen menjunjung tinggi keunggulan, sportivitas, dan meraih kejayaan di setiap kompetisi.',
+          playerDefaultPhoto: updateData.playerDefaultPhoto || '/playertemplate.webp',
+          loginWallpaper: updateData.loginWallpaper || '/NYCOMP.webp',
+          adminWallpaper: updateData.adminWallpaper || '/stadium.webp',
+          playerCardBg: updateData.playerCardBg || '/bgprofil2.webp',
+          matchCardBg: updateData.matchCardBg || '/stadium.webp',
+          teamStatsBg: updateData.teamStatsBg || '',
+          themeMode: updateData.themeMode || 'light',
+          securityPin: updateData.securityPin || '1234',
+          isCommunityEnabled: updateData.isCommunityEnabled !== undefined ? updateData.isCommunityEnabled : true,
+          showHeroOverlay: updateData.showHeroOverlay !== undefined ? updateData.showHeroOverlay : false,
+          heroTagline: updateData.heroTagline || 'SOCCER CLUB',
+          heroSubtitle: updateData.heroSubtitle || 'Lebih dari sekadar sepak bola.',
+          heroCtaText: updateData.heroCtaText || 'LIHAT TIM',
+          whatsappMode: updateData.whatsappMode || 'disabled',
+          whatsappToken: updateData.whatsappToken || null,
+          whatsappConnectedPhone: updateData.whatsappConnectedPhone || null,
+        },
+      });
+    } catch (upsertErr: any) {
+      if (String(upsertErr?.message || '').includes('teamStatsBg')) {
+        const { teamStatsBg: rawTeamStatsBg, ...safeUpdateData } = updateData;
+        updated = await (prisma as any).systemSetting.upsert({
+          where: { id: 'default' },
+          update: safeUpdateData,
+          create: {
+            id: 'default',
+            teamName: safeUpdateData.teamName || 'TEAM',
+            teamLogo: safeUpdateData.teamLogo || '/defaultteam.webp',
+            clubType: safeUpdateData.clubType || 'SOCCER CLUB',
+            clubBio: safeUpdateData.clubBio || 'Klub Sepak Bola Profesional. Berkomitmen menjunjung tinggi keunggulan, sportivitas, dan meraih kejayaan di setiap kompetisi.',
+            playerDefaultPhoto: safeUpdateData.playerDefaultPhoto || '/playertemplate.webp',
+            loginWallpaper: safeUpdateData.loginWallpaper || '/NYCOMP.webp',
+            adminWallpaper: safeUpdateData.adminWallpaper || '/stadium.webp',
+            playerCardBg: safeUpdateData.playerCardBg || '/bgprofil2.webp',
+            matchCardBg: safeUpdateData.matchCardBg || '/stadium.webp',
+            themeMode: safeUpdateData.themeMode || 'light',
+            securityPin: safeUpdateData.securityPin || '1234',
+            isCommunityEnabled: safeUpdateData.isCommunityEnabled !== undefined ? safeUpdateData.isCommunityEnabled : true,
+            showHeroOverlay: safeUpdateData.showHeroOverlay !== undefined ? safeUpdateData.showHeroOverlay : false,
+            heroTagline: safeUpdateData.heroTagline || 'SOCCER CLUB',
+            heroSubtitle: safeUpdateData.heroSubtitle || 'Lebih dari sekadar sepak bola.',
+            heroCtaText: safeUpdateData.heroCtaText || 'LIHAT TIM',
+            whatsappMode: safeUpdateData.whatsappMode || 'disabled',
+            whatsappToken: safeUpdateData.whatsappToken || null,
+            whatsappConnectedPhone: safeUpdateData.whatsappConnectedPhone || null,
+          },
+        });
+        if (rawTeamStatsBg !== undefined) {
+          await prisma.$executeRaw`UPDATE "SystemSetting" SET "teamStatsBg" = ${rawTeamStatsBg} WHERE "id" = 'default'`;
+          updated.teamStatsBg = rawTeamStatsBg;
+        }
+      } else {
+        throw upsertErr;
+      }
+    }
 
     try {
       revalidatePath('/', 'layout');
@@ -278,6 +324,7 @@ export async function PUT(req: Request) {
         adminWallpaper: updated.adminWallpaper,
         playerCardBg: updated.playerCardBg,
         matchCardBg: updated.matchCardBg || '/stadium.webp',
+        teamStatsBg: updated.teamStatsBg || '',
         themeMode: updated.themeMode === 'dark' ? 'dark' : 'light',
         showHeroOverlay: updated.showHeroOverlay,
         heroTagline: updated.heroTagline,

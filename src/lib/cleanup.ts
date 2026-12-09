@@ -120,6 +120,7 @@ export async function cleanupUnusedUploads(): Promise<{
         sysSetting.adminWallpaper,
         sysSetting.playerCardBg,
         sysSetting.matchCardBg,
+        sysSetting.teamStatsBg,
       ].forEach((val) => {
         if (typeof val === 'string' && val.trim()) referenced.add(val.trim());
       });

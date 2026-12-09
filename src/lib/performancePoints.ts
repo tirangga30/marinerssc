@@ -1,4 +1,4 @@
-import { isMatchOnOrAfterEnrollment, toWibDateKey } from './seasonPlayer';
+import { isMatchOnOrAfterEnrollment, toWibDateKey, getPlayerStatusMeta } from './seasonPlayer';
 
 export const CREDIT_SCORE_MAX = 100;
 export const CREDIT_SCORE_MIN = 0;
@@ -188,6 +188,14 @@ export function calculatePlayerPerformance(
     playerStatusLower === 'inactive' ||
     playerStatusLower === 'injured' ||
     playerStatusLower === 'cedera';
+  const statusMeta = getPlayerStatusMeta(player);
+  const statusSinceIso =
+    playerStatusLower === 'inactive'
+      ? statusMeta.inactiveSince
+      : playerStatusLower === 'injured' || playerStatusLower === 'cedera'
+      ? statusMeta.injuredSince
+      : undefined;
+  const statusSinceMs = statusSinceIso ? new Date(statusSinceIso).getTime() : NaN;
   const isExemptPlayer =
     playerNameLower.includes('endra') ||
     playerSlugLower.includes('endra') ||
@@ -213,14 +221,6 @@ export function calculatePlayerPerformance(
     // Discipline rules apply starting season 2026 onwards (formerly 2027)
     const isDisciplineSeason = matchSeasonYear >= 2026;
 
-    // Discipline rules DO NOT apply to loan players, inactive or injured players, OR matches before enrollment/joinDate
-    const isAfterJoinDate = isMatchOnOrAfterEnrollment(player, match);
-    const isDisciplineEligible =
-      isDisciplineSeason &&
-      !isLoan &&
-      !isPlayerInactiveOrInjured &&
-      isAfterJoinDate;
-
     // Check lineup participation
     const lineup = (match.lineups || []).find(
       (l: any) => l.playerId === playerId || l.player?.id === playerId
@@ -232,6 +232,41 @@ export function calculatePlayerPerformance(
       (a: any) => a.playerId === playerId || a.player?.id === playerId
     );
 
+    const attStatus = attendance?.status;
+    const isManualConfirm = Boolean(attendance?.isManualConfirm);
+    const isRealDecline =
+      attStatus === 'DECLINED' && (Boolean(attendance?.invitedAt) || Boolean(attendance?.declinedAt));
+    const wasInvited =
+      Boolean(attendance) &&
+      (Boolean(attendance.invitedAt) || attStatus === 'INVITED' || attStatus === 'CONFIRMED' || isRealDecline);
+    const hasExemptReason = isExemptReason(attendance?.declineReason);
+
+    // Determine whether player was actually Inactive/Injured AT THIS MATCH (not retroactively)
+    let isInactiveForThisMatch = false;
+    if (isPlayerInactiveOrInjured) {
+      if (!isNaN(statusSinceMs) && matchDateMs > 0) {
+        isInactiveForThisMatch = matchDateMs >= statusSinceMs;
+      } else {
+        const isErickIregeMatch =
+          isErick && Boolean(match.opponentName && match.opponentName.toLowerCase().includes('irege'));
+        const hadActiveAttendanceEvent =
+          !hasExemptReason &&
+          (attStatus === 'INVITED' ||
+            attStatus === 'CONFIRMED' ||
+            isManualConfirm ||
+            (attStatus === 'DECLINED' && Boolean(attendance?.isLateDecline)));
+        isInactiveForThisMatch = !(hadActiveAttendanceEvent || isErickIregeMatch);
+      }
+    }
+
+    // Discipline rules DO NOT apply to loan players, matches while inactive/injured, OR matches before enrollment/joinDate
+    const isAfterJoinDate = isMatchOnOrAfterEnrollment(player, match);
+    const isDisciplineEligible =
+      isDisciplineSeason &&
+      !isLoan &&
+      !isInactiveForThisMatch &&
+      isAfterJoinDate;
+
     // Check events for this match
     // Goals: goal, penalty
     const matchEvents = (match.events || []).filter(
@@ -242,15 +277,6 @@ export function calculatePlayerPerformance(
         (e.assistPlayerId === playerId || e.assistPlayer?.id === playerId) &&
         e.type !== 'sub'
     );
-
-    // 1. Lineup appearance & attendance interaction
-    const attStatus = attendance?.status;
-    const isManualConfirm = Boolean(attendance?.isManualConfirm);
-    const isRealDecline =
-      attStatus === 'DECLINED' && (Boolean(attendance?.invitedAt) || Boolean(attendance?.declinedAt));
-    const wasInvited =
-      Boolean(attendance) &&
-      (Boolean(attendance.invitedAt) || attStatus === 'INVITED' || attStatus === 'CONFIRMED' || isRealDecline);
 
     // Special match detection: STRICTLY Matchday 1 vs Cikuya (NOT Matchday 10/11 or Matchday 4 vs Cikuya)
     const normalizedOpponent = (match.opponentName || '').trim().toLowerCase();

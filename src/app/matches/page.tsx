@@ -9,6 +9,8 @@ import { Calendar, Clock, MapPin, Trophy } from 'lucide-react';
 import { ensureDbColumns } from '@/lib/dbMigrations';
 import SeasonSubNav from '@/components/SeasonSubNav';
 import ScrollReveal from '@/components/ScrollReveal';
+import { getAllVenues, buildVenueMapsLookup } from '@/lib/venues';
+import VenueLink from '@/components/VenueLink';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 30;
@@ -17,7 +19,7 @@ const getCachedMatchesData = unstable_cache(
   async () => {
     try {
       await ensureDbColumns().catch(() => {});
-      const [seasons, allMatchesRaw, systemSetting] = await Promise.all([
+      const [seasons, allMatchesRaw, systemSetting, rawVenues] = await Promise.all([
         prisma.season.findMany({
           orderBy: { year: 'desc' },
           select: { id: true, name: true, year: true, isCurrent: true },
@@ -29,11 +31,12 @@ const getCachedMatchesData = unstable_cache(
         (prisma as any).systemSetting.findUnique({
           where: { id: 'default' },
         }).catch(() => null),
+        getAllVenues().catch(() => []),
       ]);
-      return { seasons, allMatchesRaw, systemSetting };
+      return { seasons, allMatchesRaw, systemSetting, venueMaps: buildVenueMapsLookup(rawVenues || []) };
     } catch (e) {
       console.warn('Database unreachable in getCachedMatchesData, fallback to empty arrays:', e);
-      return { seasons: [], allMatchesRaw: [], systemSetting: null };
+      return { seasons: [], allMatchesRaw: [], systemSetting: null, venueMaps: {} as Record<string, string> };
     }
   },
   ['mariners-matches-page-cache'],
@@ -74,11 +77,13 @@ function MatchCard({
   teamName = 'TEAM',
   teamLogo = '/defaultteam.webp',
   matchCardBg = '/stadium.webp',
+  venueMaps = {},
 }: {
   match: any;
   teamName?: string;
   teamLogo?: string;
   matchCardBg?: string;
+  venueMaps?: Record<string, string>;
 }) {
   const status = getDynamicMatchStatus(match);
   const our = match.isHome ? (match.homeScore ?? 0) : (match.awayScore ?? 0);
@@ -188,7 +193,7 @@ function MatchCard({
                   FULL TIME
                 </span>
               </div>
-              <div className="text-2xl sm:text-5xl font-black font-mono blue-gradient-text tracking-widest leading-none flex items-center justify-center my-0.5 sm:my-1">
+              <div className="text-2xl sm:text-5xl font-black font-mono blue-gradient-text match-score-value tracking-widest leading-none flex items-center justify-center my-0.5 sm:my-1">
                 {match.homeScore ?? 0} : {match.awayScore ?? 0}
               </div>
               <div className="h-4 sm:h-5 shrink-0" aria-hidden="true" />
@@ -227,17 +232,17 @@ function MatchCard({
       <div className="flex items-center justify-between pt-2.5 sm:pt-3 mt-2.5 sm:mt-3 border-t border-slate-400/80 text-[9px] sm:text-xs text-slate-500">
         {/* Ujung kiri bawah: Hari, Tanggal, Bulan, Tahun, Jam */}
         <span className="font-semibold text-slate-600 flex items-center gap-1.5 shrink-0">
-          <Clock className="w-3 h-3 text-slate-400 shrink-0" />
           <span>
             {formatWibDate(match.matchDate, { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })} • {formatWibTime(match.matchDate)}
           </span>
         </span>
 
         {/* Ujung kanan bawah: Lokasi */}
-        <span className="font-medium text-slate-500 flex items-center gap-1 max-w-[45%] sm:max-w-[60%] truncate justify-end">
-          <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-          <span className="truncate">{match.venue || '—'}</span>
-        </span>
+        <VenueLink
+          venue={match.venue}
+          mapsUrl={match.venue ? venueMaps[String(match.venue).trim().toLowerCase()] || null : null}
+          insideLinkCard={true}
+        />
       </div>
       </div>
     </Link>
@@ -249,11 +254,13 @@ function MatchListGroupedByCompetition({
   teamName,
   teamLogo,
   matchCardBg,
+  venueMaps = {},
 }: {
   matches: any[];
   teamName?: string;
   teamLogo?: string;
   matchCardBg?: string;
+  venueMaps?: Record<string, string>;
 }) {
   if (matches.length === 0) {
     return <p className="text-center text-slate-500 text-xs py-8">Tidak ada pertandingan.</p>;
@@ -285,7 +292,7 @@ function MatchListGroupedByCompetition({
               </ScrollReveal>
             )}
             <ScrollReveal delay={idx < 3 ? idx * 60 : 0}>
-              <MatchCard match={m} teamName={teamName} teamLogo={teamLogo} matchCardBg={matchCardBg} />
+              <MatchCard match={m} teamName={teamName} teamLogo={teamLogo} matchCardBg={matchCardBg} venueMaps={venueMaps} />
             </ScrollReveal>
           </React.Fragment>
         );
@@ -303,7 +310,7 @@ export default async function MatchesPage({
   const cookieStore = await cookies();
   const cookieSeason = cookieStore.get('public_season')?.value;
 
-  const { seasons, allMatchesRaw: allRaw, systemSetting } = await getCachedMatchesData();
+  const { seasons, allMatchesRaw: allRaw, systemSetting, venueMaps = {} } = await getCachedMatchesData();
   const displayTeamName = systemSetting?.teamName || 'TEAM';
   const displayTeamLogo = systemSetting?.teamLogo || '/defaultteam.webp';
   const displayMatchCardBg = systemSetting?.matchCardBg || '/stadium.webp';
@@ -396,7 +403,7 @@ export default async function MatchesPage({
                   <span className="text-[10px] font-bold text-slate-500">({upcomingMatches.length})</span>
                 </div>
               </ScrollReveal>
-              <MatchListGroupedByCompetition matches={upcomingMatches} teamName={displayTeamName} teamLogo={displayTeamLogo} matchCardBg={displayMatchCardBg} />
+              <MatchListGroupedByCompetition matches={upcomingMatches} teamName={displayTeamName} teamLogo={displayTeamLogo} matchCardBg={displayMatchCardBg} venueMaps={venueMaps} />
             </div>
           )}
 
@@ -412,13 +419,13 @@ export default async function MatchesPage({
                   <span className="text-[10px] font-bold text-slate-500">({finishedMatches.length})</span>
                 </div>
               </ScrollReveal>
-              <MatchListGroupedByCompetition matches={finishedMatches} teamName={displayTeamName} teamLogo={displayTeamLogo} matchCardBg={displayMatchCardBg} />
+              <MatchListGroupedByCompetition matches={finishedMatches} teamName={displayTeamName} teamLogo={displayTeamLogo} matchCardBg={displayMatchCardBg} venueMaps={venueMaps} />
             </div>
           )}
         </div>
       ) : (
         <div>
-          <MatchListGroupedByCompetition matches={filteredMatches} teamName={displayTeamName} teamLogo={displayTeamLogo} matchCardBg={displayMatchCardBg} />
+          <MatchListGroupedByCompetition matches={filteredMatches} teamName={displayTeamName} teamLogo={displayTeamLogo} matchCardBg={displayMatchCardBg} venueMaps={venueMaps} />
         </div>
       )}
     </div>

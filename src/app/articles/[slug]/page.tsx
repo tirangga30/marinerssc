@@ -1,19 +1,18 @@
 import React, { cache } from 'react';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/db';
-import { Calendar, ArrowLeft, Tag } from 'lucide-react';
 
 import ArticleSlider from '@/components/ArticleSlider';
-import ArticleShareButton from '@/components/ArticleShareButton';
+import ArticleActionBar from '@/components/ArticleActionBar';
 import { getArticlePhotos } from '@/lib/articles';
 import { getSiteBaseUrl } from '@/lib/siteUrl';
-import ScrollReveal from '@/components/ScrollReveal';
+import { ensureDbColumns } from '@/lib/dbMigrations';
 
 export const dynamic = 'force-dynamic';
 
 const findPublicArticle = cache(async (rawSlug: string) => {
+  await ensureDbColumns().catch(() => {});
   let decodedSlug = rawSlug;
   try {
     decodedSlug = decodeURIComponent(rawSlug);
@@ -31,7 +30,24 @@ const findPublicArticle = cache(async (rawSlug: string) => {
     return null;
   }
 
-  return article;
+  let likes = 0;
+  let shares = 0;
+  try {
+    const countRows: any[] = await prisma.$queryRaw`
+      SELECT COALESCE("likes", 0) AS "likes", COALESCE("shares", 0) AS "shares"
+      FROM "Article"
+      WHERE "id" = ${article.id}
+      LIMIT 1
+    `;
+    if (countRows?.[0]) {
+      likes = Math.max(0, Number(countRows[0].likes || 0));
+      shares = Math.max(0, Number(countRows[0].shares || 0));
+    }
+  } catch {
+    // ignore
+  }
+
+  return { ...article, likes, shares };
 });
 
 const getTeamDisplayName = cache(async (): Promise<string> => {
@@ -115,77 +131,72 @@ export default async function ArticleDetailPage({
   const articleImages = getArticlePhotos(article);
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-      
+    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-5 sm:py-8">
+      <article className="space-y-4 sm:space-y-5">
+        {/* Category (abu cerah tanpa box), Title (jangan putih), Date dibawah judul di kiri */}
+        <div className="space-y-1.5 text-left">
+          <span className="block text-[11px] sm:text-xs font-bold uppercase tracking-widest text-slate-400">
+            {article.category}
+          </span>
 
-      <ScrollReveal>
-        <article className="glass-panel p-6 sm:p-10 rounded-3xl border border-sky-400/30 space-y-8">
-          
-          {/* Category & Meta */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-3 flex-wrap">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="px-3 py-1 rounded-md bg-sky-500 text-slate-950 font-black text-xs uppercase tracking-wider shadow">
-                  {article.category}
-                </span>
-                <span className="text-xs text-slate-400 font-medium">
-                  {new Date(article.publishedAt).toLocaleDateString('id-ID', {
-                    weekday: 'long',
-                    day: 'numeric',
-                    month: 'long',
-                    year: 'numeric',
-                  })}
-                </span>
-              </div>
+          <h1 className="article-detail-title text-xl sm:text-3xl font-black uppercase leading-tight tracking-tight">
+            {article.title}
+          </h1>
 
-              <ArticleShareButton
-                article={{
-                  slug: article.slug,
-                  title: article.title,
-                  firstPhotoUrl: articleImages[0] || '/defaultteam.webp',
-                }}
-              />
-            </div>
-
-            <h1 className="text-2xl sm:text-4xl font-black uppercase text-slate-100 blue-gradient-text leading-tight">
-              {article.title}
-            </h1>
-          </div>
-
-          {/* Article IG-style Photo Slider */}
-          <ArticleSlider images={articleImages} altTitle={article.title} />
-
-          {/* Article Body Content */}
-          <div className="prose prose-invert max-w-none text-slate-300 text-sm sm:text-base leading-relaxed space-y-4">
-            {article.content.split('\n\n').map((paragraph, idx) => {
-              if (paragraph.startsWith('### ')) {
-                return (
-                  <h3 key={idx} className="text-xl font-bold uppercase text-sky-400 pt-4 border-b border-slate-800 pb-2">
-                    {paragraph.replace('### ', '')}
-                  </h3>
-                );
-              }
-              if (paragraph.startsWith('#### ')) {
-                return (
-                  <h4 key={idx} className="text-lg font-bold text-slate-200 pt-2">
-                    {paragraph.replace('#### ', '')}
-                  </h4>
-                );
-              }
-              if (paragraph.startsWith('> ')) {
-                return (
-                  <blockquote key={idx} className="p-4 rounded-xl glass-panel border-l-4 border-sky-500 text-sky-300 italic">
-                    {paragraph.replace('> ', '')}
-                  </blockquote>
-                );
-              }
-              return <p key={idx}>{paragraph}</p>;
+          <p className="text-xs text-slate-400 font-medium text-left">
+            {new Date(article.publishedAt).toLocaleDateString('id-ID', {
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
             })}
-          </div>
+          </p>
+        </div>
 
-        </article>
-      </ScrollReveal>
+        {/* Edge-to-Edge Swipeable IG-Style Photo Slider */}
+        <div className="-mx-4 sm:mx-0">
+          <ArticleSlider images={articleImages} altTitle={article.title} />
+        </div>
 
+        {/* Action Bar: Love + Count (ujung kiri) & Share + Count (tanpa tulisan, tanpa box) */}
+        <ArticleActionBar
+          article={{
+            slug: article.slug,
+            title: article.title,
+            firstPhotoUrl: articleImages[0] || '/defaultteam.webp',
+          }}
+          initialLikes={article.likes}
+          initialShares={article.shares}
+        />
+
+        {/* Article Body Content (tanpa box) */}
+        <div className="prose max-w-none text-slate-700 text-sm sm:text-base leading-relaxed space-y-4 pt-1">
+          {article.content.split('\n\n').map((paragraph, idx) => {
+            if (paragraph.startsWith('### ')) {
+              return (
+                <h3 key={idx} className="text-lg sm:text-xl font-bold uppercase text-blue-600 pt-3 border-b border-slate-200 pb-1.5">
+                  {paragraph.replace('### ', '')}
+                </h3>
+              );
+            }
+            if (paragraph.startsWith('#### ')) {
+              return (
+                <h4 key={idx} className="text-base sm:text-lg font-bold text-slate-800 pt-2">
+                  {paragraph.replace('#### ', '')}
+                </h4>
+              );
+            }
+            if (paragraph.startsWith('> ')) {
+              return (
+                <blockquote key={idx} className="pl-4 border-l-4 border-sky-500 text-slate-600 italic">
+                  {paragraph.replace('> ', '')}
+                </blockquote>
+              );
+            }
+            return <p key={idx}>{paragraph}</p>;
+          })}
+        </div>
+      </article>
     </div>
   );
 }

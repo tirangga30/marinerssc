@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import MatchTimer from '@/components/MatchTimer';
 import LiveScoreDisplay from '@/components/LiveScoreDisplay';
+import VenueLink from '@/components/VenueLink';
 import { formatWibDate, formatWibTime } from '@/lib/date';
 import { getMainThumbnail } from '@/lib/articles';
 import CommunityRegistrationModal from '@/components/CommunityRegistrationModal';
@@ -58,6 +59,7 @@ interface HomeClientViewProps {
     allMatches?: any[];
     allPlayers?: any[];
     defaultSelectedSeason?: string;
+    venueMaps?: Record<string, string>;
   };
   communityData: {
     nextFunMatch: any;
@@ -81,6 +83,7 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
     isCommunityEnabled: liveCommunityEnabled,
     playerCardBg: livePlayerCardBg,
     matchCardBg: liveMatchCardBg,
+    teamStatsBg: liveTeamStatsBg,
     showHeroOverlay: liveShowHeroOverlay,
     heroTagline: liveHeroTagline,
     heroSubtitle: liveHeroSubtitle,
@@ -93,6 +96,7 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
   const currentTeamLogo = liveTeamLogo || systemSetting?.teamLogo || '/defaultteam.webp';
   const playerCardBg = livePlayerCardBg || systemSetting?.playerCardBg || '/bgprofil2.webp';
   const matchCardBg = liveMatchCardBg || systemSetting?.matchCardBg || '/stadium.webp';
+  const teamStatsBg = liveTeamStatsBg || systemSetting?.teamStatsBg || '';
   const clubType = liveClubType || systemSetting?.clubType || 'SOCCER CLUB';
   const playerDefaultPhoto = livePlayerDefaultPhoto || systemSetting?.playerDefaultPhoto || '/playertemplate.webp';
   const isCommunityEnabled = liveCommunityEnabled !== undefined
@@ -119,6 +123,11 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
     : [{ id: '2026', name: '2026', year: 2026, isCurrent: true }];
   const allMatches = mainSquadData.allMatches || [];
   const allPlayers = mainSquadData.allPlayers || mainSquadData.featuredPlayers || [];
+  const venueMaps = mainSquadData.venueMaps || {};
+  const getVenueMapsUrl = (venue?: string | null) => {
+    const key = (venue || '').trim().toLowerCase();
+    return key ? venueMaps[key] || null : null;
+  };
 
   // Beranda WAJIB selalu tampil musim utama (isCurrent)
   const defaultActiveSeason =
@@ -359,15 +368,35 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
     ? rawFeaturedIds
     : (typeof rawFeaturedIds === 'string' ? (() => { try { return JSON.parse(rawFeaturedIds); } catch { return []; } })() : []);
 
-  let currentFeaturedPlayers = seasonPlayers.filter((p: any) => featuredIds.includes(p.id));
-  if (currentFeaturedPlayers.length === 0) {
-    currentFeaturedPlayers = seasonPlayers.filter((p: any) => p.isFeatured);
-  }
-  if (currentFeaturedPlayers.length === 0) {
-    currentFeaturedPlayers = seasonPlayers.slice(0, 6);
-  } else {
-    currentFeaturedPlayers = currentFeaturedPlayers.slice(0, 6);
-  }
+  const positionRows = React.useMemo(() => {
+    const groups = [
+      { key: 'GOALKEEPER', label: 'Goalkeeper' },
+      { key: 'DEFENDER', label: 'Defender' },
+      { key: 'MIDFIELDER', label: 'Midfielder' },
+      { key: 'FORWARD', label: 'Forward' },
+    ];
+    const hasSeasonFeatured = featuredIds.length > 0;
+    const isStarred = (p: any) => (hasSeasonFeatured ? featuredIds.includes(p.id) : Boolean(p.isFeatured));
+
+    return groups.map((g) => {
+      const playersInPos = seasonPlayers
+        .filter((p: any) => normalizePos(p.position) === g.key)
+        .sort((a: any, b: any) => {
+          const aStar = isStarred(a) ? 0 : 1;
+          const bStar = isStarred(b) ? 0 : 1;
+          if (aStar !== bStar) return aStar - bStar;
+          if (aStar === 0 && hasSeasonFeatured) {
+            const idxA = featuredIds.indexOf(a.id);
+            const idxB = featuredIds.indexOf(b.id);
+            if (idxA !== idxB) return idxA - idxB;
+          }
+          const numDiff = (Number(a.number) || 999) - (Number(b.number) || 999);
+          if (numDiff !== 0) return numDiff;
+          return String(a.name || '').localeCompare(String(b.name || ''));
+        });
+      return { ...g, players: playersInPos };
+    });
+  }, [seasonPlayers, featuredIds]);
 
   // Calculate Top Performers for selectedSeason
   const performancePlayers = React.useMemo(() => {
@@ -738,7 +767,7 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                                 FULL TIME
                               </span>
                             </div>
-                            <div className="text-2xl sm:text-5xl font-black font-mono blue-gradient-text tracking-widest drop-shadow-xs flex items-center justify-center leading-none my-0.5 sm:my-1">
+                            <div className="text-2xl sm:text-5xl font-black font-mono blue-gradient-text match-score-value tracking-widest drop-shadow-xs flex items-center justify-center leading-none my-0.5 sm:my-1">
                               {currentNextMatch.homeScore ?? 0} : {currentNextMatch.awayScore ?? 0}
                             </div>
                             <div className="h-4 sm:h-5 shrink-0" aria-hidden="true" />
@@ -778,17 +807,17 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                     <div className="flex items-center justify-between pt-2.5 sm:pt-3 mt-2.5 sm:mt-3 border-t border-slate-400/80 text-[9px] sm:text-xs text-slate-500">
                       {/* Ujung kiri: Hari, Tanggal, Bulan, Tahun, Jam */}
                       <span className="font-semibold text-slate-600 flex items-center gap-1.5 shrink-0">
-                        <Clock className="w-3 h-3 text-slate-400 shrink-0" />
                         <span>
                           {formatWibDate(currentNextMatch.matchDate, { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })} • {formatWibTime(currentNextMatch.matchDate)}
                         </span>
                       </span>
 
                       {/* Ujung kanan: Lokasi */}
-                      <span className="font-medium text-slate-500 flex items-center gap-1 max-w-[45%] sm:max-w-[60%] truncate justify-end">
-                        <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-                        <span className="truncate">{currentNextMatch.venue || '—'}</span>
-                      </span>
+                      <VenueLink
+                        venue={currentNextMatch.venue}
+                        mapsUrl={getVenueMapsUrl(currentNextMatch.venue)}
+                        insideLinkCard={true}
+                      />
                     </div>
 
                     <MatchTimer targetDate={currentNextMatch.matchDate} status={currentFeaturedStatus} duration={currentNextMatch.duration} isLiveEnabled={currentNextMatch.isLiveEnabled !== false} noBorder={true} />
@@ -909,7 +938,7 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                               FULL TIME
                             </span>
                           </div>
-                          <div className="text-2xl sm:text-5xl font-black font-mono blue-gradient-text tracking-widest leading-none my-0.5 sm:my-1 flex items-center justify-center">
+                          <div className="text-2xl sm:text-5xl font-black font-mono blue-gradient-text match-score-value tracking-widest leading-none my-0.5 sm:my-1 flex items-center justify-center">
                             {m.homeScore} : {m.awayScore}
                           </div>
                           <div className="h-4 sm:h-5 shrink-0" aria-hidden="true" />
@@ -936,17 +965,17 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                       <div className="flex items-center justify-between pt-2.5 sm:pt-3 mt-2.5 sm:mt-3 border-t border-slate-400/80 text-[9px] sm:text-xs text-slate-500">
                         {/* Ujung kiri bawah: Hari, Tanggal, Bulan, Tahun, Jam */}
                         <span className="font-semibold text-slate-600 flex items-center gap-1.5 shrink-0">
-                          <Clock className="w-3 h-3 text-slate-400 shrink-0" />
                           <span>
                             {formatWibDate(m.matchDate, { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })} • {formatWibTime(m.matchDate)}
                           </span>
                         </span>
 
                         {/* Ujung kanan bawah: Lokasi */}
-                        <span className="font-medium text-slate-500 flex items-center gap-1 max-w-[45%] sm:max-w-[60%] truncate justify-end">
-                          <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-                          <span className="truncate">{m.venue || '—'}</span>
-                        </span>
+                        <VenueLink
+                          venue={m.venue}
+                          mapsUrl={getVenueMapsUrl(m.venue)}
+                          insideLinkCard={true}
+                        />
                       </div>
                       </div>
                       </Link>
@@ -977,9 +1006,9 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
 
               {/* DESKTOP BANNER (Player di Kanan, Background stattimnew.webp) */}
             <div className="hidden md:block relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#0d6dca] shadow-xl shadow-blue-900/15 border border-blue-400/30">
-              {/* Background Image: stattimnew.webp */}
+              {/* Background Image: customizable teamStatsBg or default stattimnew.webp */}
               <img
-                src="/stattimnew.webp"
+                src={teamStatsBg || '/stattimnew.webp'}
                 alt={`Statistik Tim ${currentTeamName}`}
                 className="absolute inset-0 w-full h-full object-cover object-right select-none pointer-events-none"
               />
@@ -1025,9 +1054,9 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
 
             {/* MOBILE BANNER (Khusus Mobile: Background statnew.webp) */}
             <div className="md:hidden relative overflow-hidden rounded-2xl bg-white shadow-xl border border-slate-200/80 aspect-[2.77/1] min-h-[135px]">
-              {/* Background Image: statnew.webp */}
+              {/* Background Image: customizable teamStatsBg or default statnew.webp */}
               <img
-                src="/statnew.webp"
+                src={teamStatsBg || '/statnew.webp'}
                 alt={`Statistik Tim ${currentTeamName}`}
                 className="absolute inset-0 w-full h-full object-cover object-left select-none pointer-events-none"
               />
@@ -1151,43 +1180,64 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
               </div>
             </ScrollReveal>
 
-            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-6">
-              {currentFeaturedPlayers.map((player: any, idx: number) => (
-                <ScrollReveal key={player.id} delay={(idx % 3) * 100} className="w-full">
-                  <Link
-                    href={`/players/${player.slug}`}
-                    className="group relative aspect-[4/5] w-full rounded-xl sm:rounded-2xl overflow-hidden border border-slate-200 hover:border-blue-400 shadow-sm hover:shadow-md transition-all flex flex-col justify-end bg-slate-950"
-                  >
-                  {/* Latar Box Pemain (Customizable via Team Management, default bgprofil2.jpeg) */}
-                  <img
-                    src={playerCardBg}
-                    alt="Player Card Background"
-                    className="absolute inset-0 w-full h-full object-cover"
-                  />
+            <div className="space-y-5 sm:space-y-8">
+              {positionRows.map((row) => {
+                if (row.players.length === 0) return null;
+                return (
+                  <div key={row.key} className="space-y-2 sm:space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-[10px] sm:text-xs font-black uppercase tracking-widest text-slate-700">
+                          {row.label}
+                        </h3>
+                        <span className="text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                          {row.players.length}
+                        </span>
+                      </div>
+                    </div>
 
-                  <img
-                    src={(player.photoUrl && player.photoUrl !== '/playertemplate.webp') ? player.photoUrl : playerDefaultPhoto}
-                    alt={player.name}
-                    className="absolute inset-0 w-full h-full object-contain object-bottom group-hover:scale-105 transition-transform duration-500 z-10"
-                  />
-                  <div className="absolute inset-x-0 bottom-0 h-[38%] sm:h-[34%] player-card-scrim pointer-events-none z-10" />
+                    <div
+                      className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 sm:gap-5 pb-1 no-scrollbar scroll-smooth"
+                    >
+                      {row.players.map((player: any) => (
+                        <Link
+                          key={player.id}
+                          href={`/players/${player.slug}`}
+                          className="group relative aspect-[4/5] lg:max-h-[480px] w-[calc((100%-10px)/2)] sm:w-[calc((100%-20px)/2)] shrink-0 snap-start rounded-xl sm:rounded-2xl overflow-hidden border border-slate-200 hover:border-blue-400 shadow-sm hover:shadow-md transition-all flex flex-col justify-end bg-slate-950"
+                        >
+                          {/* Latar Box Pemain */}
+                          <img
+                            src={playerCardBg}
+                            alt="Player Card Background"
+                            className="absolute inset-0 w-full h-full object-cover"
+                          />
 
-                  <div className="relative z-20 p-2.5 sm:p-4 flex items-center gap-2 sm:gap-3">
-                    <span className="text-3xl sm:text-5xl md:text-6xl font-black font-mono text-sky-400 leading-none shrink-0 drop-shadow-md">
-                      {player.number}
-                    </span>
-                    <div className="min-w-0 space-y-0.5">
-                      <h3 className="text-sm sm:text-xl md:text-2xl font-black text-white group-hover:text-sky-300 transition-colors uppercase leading-tight">
-                        {formatBoxDisplayName(player.name)}
-                      </h3>
-                      <p className="text-[7px] sm:text-[8px] md:text-[9px] text-sky-400/90 font-bold uppercase tracking-widest leading-none">
-                        {normalizePos(player.position)}
-                      </p>
+                          <img
+                            src={(player.photoUrl && player.photoUrl !== '/playertemplate.webp') ? player.photoUrl : playerDefaultPhoto}
+                            alt={player.name}
+                            className="absolute inset-0 w-full h-full object-contain object-bottom group-hover:scale-105 transition-transform duration-500 z-10"
+                          />
+                          <div className="absolute inset-x-0 bottom-0 h-[38%] sm:h-[34%] player-card-scrim pointer-events-none z-10" />
+
+                          <div className="relative z-20 p-2.5 sm:p-4 flex items-center gap-2 sm:gap-3">
+                            <span className="text-3xl sm:text-5xl md:text-6xl font-black font-mono text-sky-400 leading-none shrink-0 drop-shadow-md">
+                              {player.number}
+                            </span>
+                            <div className="min-w-0 space-y-0.5">
+                              <h3 className="text-sm sm:text-xl md:text-2xl font-black text-white group-hover:text-sky-300 transition-colors uppercase leading-tight truncate">
+                                {formatBoxDisplayName(player.name)}
+                              </h3>
+                              <p className="text-[7px] sm:text-[8px] md:text-[9px] text-sky-400/90 font-bold uppercase tracking-widest leading-none">
+                                {normalizePos(player.position)}
+                              </p>
+                            </div>
+                          </div>
+                        </Link>
+                      ))}
                     </div>
                   </div>
-                  </Link>
-                </ScrollReveal>
-              ))}
+                );
+              })}
             </div>
           </section>
 
@@ -1286,7 +1336,7 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
           {/* LATEST NEWS GRID */}
           <section className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
             <ScrollReveal>
-              <div className="mb-2.5 sm:mb-3.5 flex items-center justify-between">
+              <div className="mb-2.5 sm:mb-3.5 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className="w-1.5 h-4 sm:h-5 rounded-full bg-blue-600 inline-block" />
                   <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
@@ -1302,13 +1352,15 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
               </div>
             </ScrollReveal>
 
-            <div className="grid grid-cols-3 md:grid-cols-3 gap-2 sm:gap-6">
-              {articles.map((article: any, idx: number) => (
-                <ScrollReveal key={article.id} delay={(idx % 3) * 100} className="w-full">
-                  <Link
-                    href={`/articles/${article.slug}`}
-                    className="group relative aspect-[4/5] w-full rounded-xl sm:rounded-2xl overflow-hidden border border-slate-200 hover:border-blue-400 shadow-sm hover:shadow-md transition-all flex flex-col justify-end bg-slate-900"
-                  >
+            <div
+              className="flex overflow-x-auto snap-x snap-mandatory gap-2 sm:gap-5 pb-1 no-scrollbar scroll-smooth"
+            >
+              {articles.slice(0, 10).map((article: any) => (
+                <Link
+                  key={article.id}
+                  href={`/articles/${article.slug}`}
+                  className="group relative aspect-[4/5] w-[calc((100%-16px)/3)] sm:w-[calc((100%-40px)/3)] shrink-0 snap-start rounded-xl sm:rounded-2xl overflow-hidden border border-slate-200 hover:border-blue-400 shadow-sm hover:shadow-md transition-all flex flex-col justify-end bg-slate-900"
+                >
                   {/* Article Thumbnail Image */}
                   <img
                     src={getMainThumbnail(article.thumbnail)}
@@ -1332,8 +1384,7 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                       {article.title}
                     </h3>
                   </div>
-                  </Link>
-                </ScrollReveal>
+                </Link>
               ))}
             </div>
           </section>
