@@ -58,7 +58,7 @@ export async function PUT(
       if (cleanPassword.length < 6) {
         return NextResponse.json({ error: 'Kata sandi baru minimal 6 karakter' }, { status: 400 });
       }
-      updateData.password = await bcrypt.hash(cleanPassword, 10);
+      updateData.password = await bcrypt.hash(cleanPassword, 12);
     }
 
     const updated = await prisma.user.update({

@@ -36,15 +36,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   if (isLoginPage) {
     return (
-      <div className="relative min-h-screen">
+      <div className="fixed inset-0 h-[100dvh] w-full overflow-hidden overscroll-none">
         {/* Stadium/Custom background photo for login */}
         <div
-          className="fixed inset-0 bg-cover bg-center bg-no-repeat transition-all duration-700"
+          className="fixed inset-0 bg-cover bg-center bg-no-repeat transition-all duration-700 pointer-events-none"
           style={{ backgroundImage: `url('${loginWallpaper}')`, zIndex: 0 }}
           aria-hidden="true"
         />
         <div
-          className="fixed inset-0"
+          className="fixed inset-0 pointer-events-none"
           style={{
             background:
               'linear-gradient(180deg, rgba(3,7,18,0.40) 0%, rgba(3,7,18,0.50) 50%, rgba(3,7,18,0.60) 100%)',
@@ -52,8 +52,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           }}
           aria-hidden="true"
         />
-        <div className="relative flex flex-col min-h-screen" style={{ zIndex: 10 }}>
-          <main className="flex-1">{children}</main>
+        <div className="relative flex flex-col h-full w-full overflow-hidden" style={{ zIndex: 10 }}>
+          <main className="flex-1 h-full w-full overflow-hidden">{children}</main>
         </div>
       </div>
     );

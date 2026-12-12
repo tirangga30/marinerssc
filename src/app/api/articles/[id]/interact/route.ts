@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { ensureDbColumns } from '@/lib/dbMigrations';
+import { getClientIp, checkSlidingWindowRateLimit } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,6 +51,15 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const ip = getClientIp(req);
+    const rl = checkSlidingWindowRateLimit(`article-interact:${ip}`, 60, 60 * 1000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: 'Terlalu banyak permintaan. Coba lagi sebentar.' },
+        { status: 429, headers: { 'Retry-After': String(rl.retryAfterSeconds) } }
+      );
+    }
+
     await ensureDbColumns().catch(() => {});
     const { id } = await params;
     const body = await req.json().catch(() => ({}));

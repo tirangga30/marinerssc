@@ -154,7 +154,8 @@ export default function CommunityRegistrationModal({
     try {
       const formData = new FormData();
       formData.append('file', file);
-      formData.append('folder', 'general');
+      formData.append('folder', 'members');
+      formData.append('customName', 'PaymentProof');
 
       const res = await fetch('/api/upload', {
         method: 'POST',

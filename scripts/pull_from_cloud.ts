@@ -3,7 +3,11 @@ import { PrismaClient } from '@prisma/client';
 import fs from 'fs';
 import path from 'path';
 
-const CLOUD_DATABASE_URL = 'postgresql://neondb_owner:npg_4qz7JKfLXMuv@ep-royal-band-aylok87j.c-5.us-east-2.aws.neon.tech/neondb?sslmode=require';
+const CLOUD_DATABASE_URL = process.env.CLOUD_DATABASE_URL || process.env.NEON_DATABASE_URL || '';
+if (!CLOUD_DATABASE_URL) {
+  console.error('Error: Set CLOUD_DATABASE_URL (or NEON_DATABASE_URL) in your environment before running this script.');
+  process.exit(1);
+}
 
 const prisma = new PrismaClient();
 

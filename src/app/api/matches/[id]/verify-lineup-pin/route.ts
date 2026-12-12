@@ -1,15 +1,40 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
+import {
+  getClientIp,
+  safeStringEqual,
+  checkProgressiveLockout,
+  recordProgressiveFailure,
+  clearProgressiveLockout,
+} from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id: matchId } = await params;
-    const { pin } = await req.json();
+    const body = await req.json().catch(() => null);
+    const pin = body?.pin !== undefined && body?.pin !== null ? String(body.pin).trim() : '';
 
     if (!pin) {
       return NextResponse.json({ error: 'PIN wajib diisi' }, { status: 400 });
+    }
+
+    const ip = getClientIp(req);
+    const lockKey = `lineup-pin:${ip}`;
+    const lock = await checkProgressiveLockout(lockKey);
+    if (lock.blocked) {
+      return NextResponse.json(
+        {
+          error: lock.message,
+          retryAfterSeconds: lock.retryAfterSeconds,
+          failCount: lock.failCount,
+        },
+        {
+          status: 429,
+          headers: { 'Retry-After': String(lock.retryAfterSeconds) },
+        }
+      );
     }
 
     // Check match kickoff status
@@ -37,16 +62,31 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         where: { id: 'default' },
       });
       if (setting?.securityPin) {
-        expectedPin = setting.securityPin;
+        expectedPin = String(setting.securityPin).trim();
       }
     } catch (dbErr) {
       console.warn('DB error reading securityPin:', dbErr);
     }
 
-    if (String(pin).trim() !== String(expectedPin).trim()) {
+    if (!safeStringEqual(pin, expectedPin)) {
+      const fail = await recordProgressiveFailure(lockKey);
+      if (fail.lockedSeconds > 0) {
+        return NextResponse.json(
+          {
+            error: `PIN keamanan salah. ${fail.warningMessage}`,
+            retryAfterSeconds: fail.lockedSeconds,
+            failCount: fail.failCount,
+          },
+          {
+            status: 429,
+            headers: { 'Retry-After': String(fail.lockedSeconds) },
+          }
+        );
+      }
       return NextResponse.json({ error: 'PIN keamanan salah' }, { status: 403 });
     }
 
+    await clearProgressiveLockout(lockKey);
     return NextResponse.json({ success: true, message: 'PIN berhasil diverifikasi' });
   } catch (err: any) {
     console.error('Error verifying lineup PIN:', err);

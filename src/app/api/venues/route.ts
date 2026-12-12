@@ -19,7 +19,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   const session = await getAdminSession();
-  if (!session && process.env.NODE_ENV === 'production') {
+  if (!session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -54,13 +54,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: true, venue: { id, name, mapsUrl }, venues });
   } catch (err: any) {
     console.error('POST /api/venues error:', err);
-    return NextResponse.json({ error: err?.message || 'Gagal menambah lapangan' }, { status: 500 });
+    return NextResponse.json({ error: 'Gagal menambah lapangan' }, { status: 500 });
   }
 }
 
 export async function PUT(req: Request) {
   const session = await getAdminSession();
-  if (!session && process.env.NODE_ENV === 'production') {
+  if (!session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -112,13 +112,13 @@ export async function PUT(req: Request) {
     return NextResponse.json({ success: true, venue: { id, name, mapsUrl }, venues });
   } catch (err: any) {
     console.error('PUT /api/venues error:', err);
-    return NextResponse.json({ error: err?.message || 'Gagal memperbarui lapangan' }, { status: 500 });
+    return NextResponse.json({ error: 'Gagal memperbarui lapangan' }, { status: 500 });
   }
 }
 
 export async function DELETE(req: Request) {
   const session = await getAdminSession();
-  if (!session && process.env.NODE_ENV === 'production') {
+  if (!session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -140,6 +140,6 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ success: true, venues });
   } catch (err: any) {
     console.error('DELETE /api/venues error:', err);
-    return NextResponse.json({ error: err?.message || 'Gagal menghapus lapangan' }, { status: 500 });
+    return NextResponse.json({ error: 'Gagal menghapus lapangan' }, { status: 500 });
   }
 }

@@ -71,7 +71,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Email sudah terdaftar untuk pengguna lain' }, { status: 400 });
     }
 
-    const hashedPassword = await bcrypt.hash(cleanPassword, 10);
+    const hashedPassword = await bcrypt.hash(cleanPassword, 12);
 
     const newUser = await prisma.user.create({
       data: {

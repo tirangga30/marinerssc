@@ -16,7 +16,7 @@ const schemaNeon = path.join(rootDir, 'prisma', 'schema.neon.prisma');
 const envFile = path.join(rootDir, '.env');
 const envLocal = path.join(rootDir, '.env.local');
 
-const NEON_URL = 'postgresql://neondb_owner:npg_vZBDN9hqdO5y@ep-fragrant-flower-ay1mya4a-pooler.c-5.us-east-2.aws.neon.tech/neondb?sslmode=require';
+const NEON_URL = process.env.NEON_DATABASE_URL || process.env.CLOUD_DATABASE_URL || '';
 const LOCAL_URL = 'file:./dev.db';
 
 function setEnvDatabaseUrl(filePath, url) {
@@ -121,6 +121,10 @@ if (target === 'local') {
   }
 } else if (target === 'cloud') {
   console.log('--- Switching to NEON CLOUD PostgreSQL Database ---');
+  if (!NEON_URL) {
+    console.error('Error: Set NEON_DATABASE_URL (or CLOUD_DATABASE_URL) in your environment before switching to cloud.');
+    process.exit(1);
+  }
   if (!fs.existsSync(schemaNeon)) {
     console.error('schema.neon.prisma not found!');
     process.exit(1);

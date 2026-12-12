@@ -1,21 +1,18 @@
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
-
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || 'mariners-fc-super-secret-key-2026-gold-navy'
-);
+import { getAdminJwtSecret } from '@/lib/jwtSecret';
 
 export async function signToken(payload: { userId: string; email: string; isAdmin: boolean }) {
   return await new SignJWT(payload)
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime('24h')
-    .sign(JWT_SECRET);
+    .sign(getAdminJwtSecret());
 }
 
 export async function verifyToken(token: string) {
   try {
-    const verified = await jwtVerify(token, JWT_SECRET);
+    const verified = await jwtVerify(token, getAdminJwtSecret());
     return verified.payload as { userId: string; email: string; isAdmin: boolean };
   } catch {
     return null;

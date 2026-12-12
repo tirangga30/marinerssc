@@ -1,13 +1,11 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { jwtVerify } from 'jose';
-
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || 'mariners-fc-super-secret-key-2026-gold-navy'
-);
+import { getAdminJwtSecret } from '@/lib/jwtSecret';
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const jwtSecret = getAdminJwtSecret();
 
   // Proteksi semua halaman /admin/* kecuali halaman login itu sendiri
   if (pathname.startsWith('/admin') && !pathname.startsWith('/admin/login')) {
@@ -19,7 +17,7 @@ export async function proxy(request: NextRequest) {
     }
 
     try {
-      await jwtVerify(token, JWT_SECRET);
+      await jwtVerify(token, jwtSecret);
       // Token valid — lanjutkan request
       return NextResponse.next();
     } catch {
@@ -35,7 +33,7 @@ export async function proxy(request: NextRequest) {
     const token = request.cookies.get('auth_token')?.value;
     if (token) {
       try {
-        await jwtVerify(token, JWT_SECRET);
+        await jwtVerify(token, jwtSecret);
         return NextResponse.redirect(new URL('/admin/dashboard', request.url));
       } catch {
         // Token tidak valid, biarkan buka login

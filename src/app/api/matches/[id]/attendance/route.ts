@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db';
 import { calculatePlayerPerformance } from '@/lib/performancePoints';
 import { revalidateMatchAndStatsCaches } from '@/lib/articleCache';
 import { ensureDbColumns } from '@/lib/dbMigrations';
+import { getClientIp, checkSlidingWindowRateLimit } from '@/lib/rateLimit';
 
 export async function GET(
   req: Request,
@@ -115,6 +116,15 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const ip = getClientIp(req);
+    const rl = checkSlidingWindowRateLimit(`match-attendance:${ip}`, 30, 5 * 60 * 1000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: 'Terlalu banyak permintaan konfirmasi. Silakan tunggu sebentar.' },
+        { status: 429, headers: { 'Retry-After': String(rl.retryAfterSeconds) } }
+      );
+    }
+
     const { id: matchId } = await params;
     const body = await req.json();
 

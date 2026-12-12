@@ -1,9 +1,6 @@
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
-
-const MEMBER_JWT_SECRET = new TextEncoder().encode(
-  process.env.MEMBER_JWT_SECRET || 'mariners-community-secret-key-2026-gold-member'
-);
+import { getMemberJwtSecret } from '@/lib/jwtSecret';
 
 export async function signMemberToken(payload: {
   memberId: string;
@@ -15,12 +12,12 @@ export async function signMemberToken(payload: {
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime('7d') // Member session stays active for 7 days
-    .sign(MEMBER_JWT_SECRET);
+    .sign(getMemberJwtSecret());
 }
 
 export async function verifyMemberToken(token: string) {
   try {
-    const verified = await jwtVerify(token, MEMBER_JWT_SECRET);
+    const verified = await jwtVerify(token, getMemberJwtSecret());
     return verified.payload as {
       memberId: string;
       memberCode: string;
