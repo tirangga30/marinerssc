@@ -179,34 +179,30 @@ export default function PlayerMatchHistory({
 
   return (
     <div>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3">
-        <h2 className="text-base sm:text-lg font-black text-slate-900">Last Matches</h2>
+      {/* ── Season Navigation Tabs (hanya tampil jika tidak di-handle oleh parent) ── */}
+      {!hideSeasonTabs && seasonTabs.length > 1 && (
+        <div className="flex items-center justify-end gap-1.5 overflow-x-auto pb-1 mb-3 scrollbar-none">
+          {seasonTabs.map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => {
+                setSelectedSeason(s);
+                setVisibleCount(10);
+              }}
+              className={`px-3 py-1 rounded-full text-xs font-bold transition-all shrink-0 cursor-pointer ${
+                activeSeason === s
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200/60'
+              }`}
+            >
+              {s === 'SEMUA' ? 'SEMUA' : `Musim ${s}`}
+            </button>
+          ))}
+        </div>
+      )}
 
-        {/* ── Season Navigation Tabs (hanya tampil jika tidak di-handle oleh parent) ── */}
-        {!hideSeasonTabs && seasonTabs.length > 1 && (
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
-            {seasonTabs.map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => {
-                  setSelectedSeason(s);
-                  setVisibleCount(10);
-                }}
-                className={`px-3 py-1 rounded-full text-xs font-bold transition-all shrink-0 cursor-pointer ${
-                  activeSeason === s
-                    ? 'bg-blue-600 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200/60'
-                }`}
-              >
-                {s === 'SEMUA' ? 'SEMUA' : `Musim ${s}`}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div className="-mx-3 sm:-mx-6 lg:mx-0 rounded-none lg:rounded-2xl overflow-hidden shadow-none lg:shadow-sm bg-white border-x-0 border-y lg:border border-slate-200">
+      <div className="-mx-3 sm:-mx-6 lg:mx-0 rounded-none lg:rounded-2xl overflow-hidden shadow-none bg-transparent border-x-0 border-y lg:border border-slate-200">
         {filteredMatches.length === 0 ? (
           <div className="py-12 px-4 text-center space-y-2">
             <Shield className="w-9 h-9 mx-auto text-slate-300" />
@@ -515,8 +511,8 @@ export default function PlayerMatchHistory({
 
                     <Link
                       href={`/matches/${match.id}`}
-                      className={`grid px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-50 transition-colors items-center cursor-pointer gap-2 sm:gap-3 ${
-                        !isNewCompGroup && idx > 0 ? 'border-t border-slate-100' : ''
+                      className={`grid px-3 sm:px-4 py-2.5 sm:py-3 bg-transparent hover:bg-slate-50/40 transition-colors items-center cursor-pointer gap-2 sm:gap-3 ${
+                        !isNewCompGroup && idx > 0 ? 'border-t border-slate-200/60' : ''
                       }`}
                       style={{
                         gridTemplateColumns: '64px 1fr auto',

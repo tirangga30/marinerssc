@@ -314,8 +314,8 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
     .filter((m: any) => m.computedStatus === 'finished' || m.computedStatus === 'score_pending')
     .sort((a: any, b: any) => new Date(b.matchDate).getTime() - new Date(a.matchDate).getTime())[0];
 
-  // Strictly use match belonging to the selected season only - never fallback to another season's match
-  const currentNextMatch = liveMatch || upcomingMatch || lastFinishedMatch || seasonMatches[0] || null;
+  // Hanya tampilkan LIVE atau UPCOMING di beranda; jika tidak ada jadwal mendatang, sembunyikan (jangan tampilkan LASTEST)
+  const currentNextMatch = liveMatch || upcomingMatch || null;
   const currentFeaturedStatus = currentNextMatch ? (currentNextMatch.computedStatus || 'scheduled') : 'scheduled';
 
   const currentFinishedMatches = seasonMatches
@@ -662,12 +662,13 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
       {clubMode === 'main' && (
         <div className="space-y-8 sm:space-y-16 animate-fadeIn">
 
-          {/* MATCH SCORECARD FEATURED */}
+          {/* MATCH SCORECARD FEATURED (Hanya tampil jika ada LIVE atau UPCOMING — tidak menampilkan LASTEST) */}
+          {currentNextMatch && (
           <section id="main-matches-section" className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 relative z-20">
             <ScrollReveal>
               <div className="mb-2.5 sm:mb-3.5 flex items-center gap-2">
                 <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
-                  {currentFeaturedStatus === 'live' ? 'LIVE' : currentFeaturedStatus === 'scheduled' ? 'UPCOMING' : 'LASTEST'}
+                  {currentFeaturedStatus === 'live' ? 'LIVE' : 'UPCOMING'}
                 </h2>
               </div>
               <Link
@@ -831,11 +832,12 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
             </Link>
             </ScrollReveal>
           </section>
+          )}
 
           {/* 3 PERTANDINGAN TERAKHIR */}
           {last3Matches.length > 0 && (() => {
             return (
-              <section className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
+              <section id={!currentNextMatch ? 'main-matches-section' : undefined} className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
                 <ScrollReveal>
                   <div className="mb-2.5 sm:mb-3.5 flex items-center justify-between">
                     <div className="flex items-center gap-2">
@@ -1405,16 +1407,15 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
       {isCommunityEnabled && clubMode === 'community' && (
         <div className="space-y-8 sm:space-y-16 animate-fadeIn">
 
-          {/* FEATURED FUN MATCH SCORECARD */}
+          {/* FEATURED FUN MATCH SCORECARD (Hanya tampil jika ada LIVE atau UPCOMING) */}
+          {nextFunMatch && (nextFunMatch.status === 'live' || nextFunMatch.status === 'scheduled') && (
           <section className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 relative z-20">
             <ScrollReveal>
-            {nextFunMatch && (
               <div className="mb-2.5 sm:mb-3.5 flex items-center gap-2">
                 <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-slate-900">
-                  {nextFunMatch.status === 'live' ? 'LIVE' : nextFunMatch.status === 'scheduled' ? 'UPCOMING' : 'LASTEST'}
+                  {nextFunMatch.status === 'live' ? 'LIVE' : 'UPCOMING'}
                 </h2>
               </div>
-            )}
             {nextFunMatch ? (
               <Link
                 href={`/community/matches/${nextFunMatch.id}`}
@@ -1520,6 +1521,7 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
             )}
             </ScrollReveal>
           </section>
+          )}
 
           {/* 3 PERTANDINGAN FUN MATCH TERAKHIR */}
           {recentFunMatches.length > 0 && (

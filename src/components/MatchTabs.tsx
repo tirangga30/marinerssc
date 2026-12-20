@@ -960,7 +960,12 @@ export default function MatchTabs({ match, h2hMatches = [], matchArticles = [] }
                         {/* Player Name — Tight Left */}
                         <span className="flex-1 text-xs sm:text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors truncate flex items-center gap-1.5">
                           <span>{item.player.name}</span>
-                          {(item.id === detectedGkLineupId || item.player.id === detectedGkPlayerId || item.player.id === subInGkPlayerId) && (
+                          {((item.player?.position || '').trim().toUpperCase() === 'GK' ||
+                            (item.player?.position || '').trim().toUpperCase() === 'GOALKEEPER' ||
+                            (item.pitchPosition || '').trim().toUpperCase() === 'GK' ||
+                            item.id === detectedGkLineupId ||
+                            item.player.id === detectedGkPlayerId ||
+                            item.player.id === subInGkPlayerId) && (
                             <img
                               src="/gk_gloves.png"
                               alt="Kiper"
@@ -1131,7 +1136,7 @@ export default function MatchTabs({ match, h2hMatches = [], matchArticles = [] }
         <div className="space-y-4 sm:space-y-6 animate-fadeIn">
           {/* Table Riwayat Pertandingan — IDENTIK DENGAN RIWAYAT PERTANDINGAN PEMAIN DI PROFIL */}
           <ScrollReveal>
-            <div className="-mx-3 sm:-mx-6 lg:mx-0 rounded-none lg:rounded-2xl overflow-hidden shadow-none lg:shadow-xs border-x-0 border-y lg:border border-slate-200 bg-white">
+            <div className="-mx-3 sm:-mx-6 lg:mx-0 rounded-none lg:rounded-2xl overflow-hidden shadow-none border-x-0 border-y lg:border border-slate-200 bg-transparent">
             {/* Table Header */}
             <div
               className="grid px-3 sm:px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider items-center gap-2 sm:gap-3 bg-slate-50 border-b border-slate-200 text-slate-500"
@@ -1284,7 +1289,7 @@ export default function MatchTabs({ match, h2hMatches = [], matchArticles = [] }
                         onClick={() => alert('pertandingan ini telah terbuka')}
                         role="button"
                         tabIndex={0}
-                        className="grid px-3 sm:px-4 py-2.5 sm:py-3 items-center cursor-pointer gap-2 sm:gap-3 bg-sky-50/80 hover:bg-sky-100/90 transition-colors border-l-4 border-l-blue-600 select-none"
+                        className="grid px-3 sm:px-4 py-2.5 sm:py-3 items-center cursor-pointer gap-2 sm:gap-3 bg-blue-500/10 hover:bg-blue-500/15 transition-colors border-l-4 border-l-blue-600 select-none"
                         style={{ gridTemplateColumns: '64px 1fr auto' }}
                         title="Klik: pertandingan ini telah terbuka"
                       >
@@ -1293,7 +1298,7 @@ export default function MatchTabs({ match, h2hMatches = [], matchArticles = [] }
                     ) : (
                       <Link
                         href={`/matches/${hMatch.id}`}
-                        className="grid px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-50 transition-colors items-center cursor-pointer gap-2 sm:gap-3"
+                        className="grid px-3 sm:px-4 py-2.5 sm:py-3 bg-transparent hover:bg-slate-50/40 transition-colors items-center cursor-pointer gap-2 sm:gap-3"
                         style={{ gridTemplateColumns: '64px 1fr auto' }}
                       >
                         {rowContent}
@@ -1309,48 +1314,37 @@ export default function MatchTabs({ match, h2hMatches = [], matchArticles = [] }
       )}
 
       {/* ═══════════════════════════════════════════════════ */}
-      {/* TAB CONTENT: BERITA PERTANDINGAN                    */}
+      {/* TAB CONTENT: BERITA PERTANDINGAN (Tampilan Daftar)  */}
       {/* ═══════════════════════════════════════════════════ */}
       {hasNews && activeTab === 'news' && (
         <div className="animate-fadeIn">
-          <div
-            className={`-mx-3 sm:mx-0 grid gap-0.5 sm:gap-5 ${
-              matchArticles.length === 1
-                ? 'grid-cols-1 sm:max-w-sm'
-                : matchArticles.length === 2
-                  ? 'grid-cols-2 sm:grid-cols-2 lg:max-w-3xl'
-                  : 'grid-cols-3 sm:grid-cols-3'
-            }`}
-          >
-            {matchArticles.map((article, idx) => (
-              <ScrollReveal key={article.id} delay={(idx % 3) * 60} className="w-full">
-                <Link
-                  href={`/articles/${article.slug}`}
-                  className="group relative aspect-[4/5] w-full rounded-none sm:rounded-2xl overflow-hidden border-0 sm:border sm:border-slate-200 sm:hover:border-blue-400 shadow-none sm:shadow-sm sm:hover:shadow-md transition-all flex flex-col justify-end bg-slate-900"
-                >
+          <div className="divide-y divide-slate-200/70 max-w-3xl">
+            {matchArticles.map((article) => (
+              <Link
+                key={article.id}
+                href={`/articles/${article.slug}`}
+                className="flex items-center gap-3 sm:gap-4 py-3 hover:bg-slate-50/40 transition-colors group"
+              >
+                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-lg overflow-hidden shrink-0 bg-slate-200/50">
                   <img
                     src={getArticleMainThumb(article.thumbnail)}
                     alt={article.title}
-                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
-                  <div className="absolute inset-x-0 bottom-0 h-[46%] sm:h-[42%] player-card-scrim pointer-events-none" />
-                  <div className="relative z-10 p-3 sm:p-4 space-y-1">
-                    <span className="text-[9px] sm:text-[10px] text-slate-300 font-bold uppercase tracking-wider block leading-none">
-                      {article.category}
-                    </span>
-                    <h3 className="text-xs sm:text-base font-black text-white group-hover:text-sky-300 transition-colors leading-snug line-clamp-2 drop-shadow-sm">
-                      {article.title}
-                    </h3>
-                    <span className="text-[9px] sm:text-[10px] text-sky-300 font-bold block leading-none pt-0.5">
-                      {formatWibDate(article.publishedAt, {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })}
-                    </span>
-                  </div>
-                </Link>
-              </ScrollReveal>
+                </div>
+                <div className="flex-1 min-w-0 space-y-1 text-left">
+                  <h3 className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors leading-snug line-clamp-2">
+                    {article.title}
+                  </h3>
+                  <span className="text-[10px] sm:text-xs text-slate-500 font-medium block">
+                    {formatWibDate(article.publishedAt, {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    })}
+                  </span>
+                </div>
+              </Link>
             ))}
           </div>
         </div>

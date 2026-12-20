@@ -12,6 +12,7 @@ import { Calendar, MapPin, Trophy, ArrowLeft, Clock } from 'lucide-react';
 import { formatWibDate, formatWibTime } from '@/lib/date';
 import { resolvePlayerForSeason } from '@/lib/seasonPlayer';
 import MatchShareButton from '@/components/MatchShareButton';
+import MatchSwipeNavigator from '@/components/MatchSwipeNavigator';
 import { ensureDbColumns } from '@/lib/dbMigrations';
 import { normalizeExternalUrl } from '@/lib/url';
 import { getAllVenues, buildVenueMapsLookup } from '@/lib/venues';
@@ -272,7 +273,31 @@ export default async function MatchDetailPage({
     console.warn('Error fetching match articles:', artErr);
   }
 
+  // Query adjacent matches (chronological) for swipe left/right navigation
+  let prevMatch: { id: string; opponentName: string; stage?: string | null } | null = null;
+  let nextMatch: { id: string; opponentName: string; stage?: string | null } | null = null;
+  try {
+    const seasonFilter = match.seasonName ? { seasonName: match.seasonName } : {};
+    const orderedMatches = await prisma.footballMatch.findMany({
+      where: seasonFilter,
+      orderBy: [{ matchDate: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        opponentName: true,
+        stage: true,
+      },
+    });
+    const currentIdx = orderedMatches.findIndex((m) => m.id === match.id);
+    if (currentIdx > 0) prevMatch = orderedMatches[currentIdx - 1];
+    if (currentIdx >= 0 && currentIdx < orderedMatches.length - 1) {
+      nextMatch = orderedMatches[currentIdx + 1];
+    }
+  } catch (navErr) {
+    console.warn('Error fetching adjacent matches:', navErr);
+  }
+
   return (
+    <MatchSwipeNavigator prevMatch={prevMatch} nextMatch={nextMatch}>
     <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5">
 
       {/* Main Score Board Header - Menempel ke navbar & sisi kiri kanan pada mobile, PAKAI BOX KHUSUS DESKTOP */}
@@ -434,5 +459,6 @@ export default async function MatchDetailPage({
       </React.Suspense>
 
     </div>
+    </MatchSwipeNavigator>
   );
 }
