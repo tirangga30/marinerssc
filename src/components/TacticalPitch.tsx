@@ -401,7 +401,7 @@ export default function TacticalPitch({
     .sort((a, b) => a.minute - b.minute);
 
   return (
-    <div className="bg-[#eff3f7] p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-xs space-y-4 max-w-4xl mx-auto">
+    <div className="bg-[#eff3f7] -mx-3 sm:-mx-6 lg:mx-auto p-3.5 sm:p-6 rounded-none lg:rounded-3xl border-x-0 border-y lg:border border-slate-200/80 shadow-none lg:shadow-xs space-y-4 lg:max-w-4xl">
       {/* 1. Header (Luar Garis Lapang Atas): Tulisan Formasi di Kiri, Formasi & Tombol Share di Kanan */}
       <div className="flex items-center justify-between pb-2 border-b border-slate-300/60 select-none">
         <div className="flex items-center gap-2">

@@ -206,7 +206,7 @@ export default function PlayerMatchHistory({
         )}
       </div>
 
-      <div className="rounded-2xl overflow-hidden shadow-sm bg-white border border-slate-200">
+      <div className="-mx-3 sm:-mx-6 lg:mx-0 rounded-none lg:rounded-2xl overflow-hidden shadow-none lg:shadow-sm bg-white border-x-0 border-y lg:border border-slate-200">
         {filteredMatches.length === 0 ? (
           <div className="py-12 px-4 text-center space-y-2">
             <Shield className="w-9 h-9 mx-auto text-slate-300" />

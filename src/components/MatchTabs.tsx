@@ -94,7 +94,21 @@ interface MatchTabsProps {
     awayScore: number | null;
     isCurrent?: boolean;
   }>;
+  matchArticles?: Array<{
+    id: string;
+    title: string;
+    slug: string;
+    category: string;
+    thumbnail: string;
+    content: string;
+    publishedAt: Date | string;
+  }>;
 }
+
+const getArticleMainThumb = (thumbnail: string) => {
+  if (!thumbnail) return '/LOGIN.webp';
+  return thumbnail.split('|||')[0] || '/LOGIN.webp';
+};
 
 const positionCoordinates: Record<string, { top: number; left: number }> = {
   GK: { top: 86, left: 50 },
@@ -115,12 +129,13 @@ const positionCoordinates: Record<string, { top: number; left: number }> = {
   CF: { top: 14, left: 50 },
 };
 
-export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
+export default function MatchTabs({ match, h2hMatches = [], matchArticles = [] }: MatchTabsProps) {
   const { teamName, teamLogo, playerDefaultPhoto } = useSystemSetting();
   const defaultPlayerTemplate = playerDefaultPhoto || '/playertemplate.webp';
-  const [activeTab, setActiveTab] = useState<'summary' | 'lineup' | 'squad' | 'h2h'>('lineup');
+  const [activeTab, setActiveTab] = useState<'summary' | 'lineup' | 'squad' | 'h2h' | 'news'>('lineup');
 
   const hasH2H = Array.isArray(h2hMatches) && h2hMatches.length > 0;
+  const hasNews = Array.isArray(matchArticles) && matchArticles.length > 0;
 
   // Attendance local state (synced with parent & live updates)
   const [localAttendances, setLocalAttendances] = React.useState<AttendanceItem[]>(match.attendances || []);
@@ -318,17 +333,18 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
   const showLineupTab = hasLineup;
   const showSquadTab = !hasKickedOff && hasInvitedPlayers;
 
-  const normalizeTab = (t?: string | null): 'summary' | 'lineup' | 'squad' | 'h2h' | null => {
+  const normalizeTab = (t?: string | null): 'summary' | 'lineup' | 'squad' | 'h2h' | 'news' | null => {
     if (!t) return null;
     const clean = t.toLowerCase().trim();
     if (clean === 'lineup' || clean === 'line-up' || clean === 'susunan-pemain') return 'lineup';
     if (clean === 'summary' || clean === 'ringkasan') return 'summary';
     if (clean === 'squad' || clean === 'skuad' || clean === 'squad-list') return 'squad';
     if (clean === 'h2h' || clean === 'head-to-head') return 'h2h';
+    if (clean === 'news' || clean === 'berita' || clean === 'artikel') return 'news';
     return null;
   };
 
-  const handleTabChange = (tab: 'summary' | 'lineup' | 'squad' | 'h2h') => {
+  const handleTabChange = (tab: 'summary' | 'lineup' | 'squad' | 'h2h' | 'news') => {
     setActiveTab(tab);
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
@@ -341,7 +357,7 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
     const rawTab = searchParams?.get('tab');
     const requested = normalizeTab(rawTab);
 
-    let targetTab: 'summary' | 'lineup' | 'squad' | 'h2h';
+    let targetTab: 'summary' | 'lineup' | 'squad' | 'h2h' | 'news';
 
     if (requested === 'lineup' && showLineupTab) {
       targetTab = 'lineup';
@@ -351,6 +367,8 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
       targetTab = 'squad';
     } else if (requested === 'h2h' && hasH2H) {
       targetTab = 'h2h';
+    } else if (requested === 'news' && hasNews) {
+      targetTab = 'news';
     } else if (isInvite && showSquadTab) {
       targetTab = 'squad';
     } else if (showLineupTab) {
@@ -361,6 +379,8 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
       targetTab = 'squad';
     } else if (hasH2H) {
       targetTab = 'h2h';
+    } else if (hasNews) {
+      targetTab = 'news';
     } else {
       targetTab = 'lineup';
     }
@@ -374,7 +394,7 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
         window.history.replaceState(null, '', url.toString());
       }
     }
-  }, [showLineupTab, showSummaryTab, showSquadTab, hasH2H, isInvite, searchParams]);
+  }, [showLineupTab, showSummaryTab, showSquadTab, hasH2H, hasNews, isInvite, searchParams]);
 
   React.useEffect(() => {
     const handlePopState = () => {
@@ -385,10 +405,11 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
       else if (req === 'summary' && showSummaryTab) setActiveTab('summary');
       else if (req === 'squad' && showSquadTab) setActiveTab('squad');
       else if (req === 'h2h' && hasH2H) setActiveTab('h2h');
+      else if (req === 'news' && hasNews) setActiveTab('news');
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [showLineupTab, showSummaryTab, showSquadTab, hasH2H]);
+  }, [showLineupTab, showSummaryTab, showSquadTab, hasH2H, hasNews]);
 
   const isLiveMode = match.isLiveEnabled !== false;
 
@@ -445,12 +466,12 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
       {/* ═══════════════════════════════════════════════════ */}
       {/* TAB NAVIGATION: SUMMARY & LINE UP / SQUAD LIST      */}
       {/* ═══════════════════════════════════════════════════ */}
-      {(showSummaryTab || showLineupTab || showSquadTab || hasH2H) ? (
-        <div className="flex items-center gap-6 sm:gap-8 border-b border-slate-200">
+      {(showSummaryTab || showLineupTab || showSquadTab || hasH2H || hasNews) ? (
+        <div className="flex items-center gap-6 sm:gap-8 border-b border-slate-200 overflow-x-auto no-scrollbar">
           {showSummaryTab && (
             <button
               onClick={() => handleTabChange('summary')}
-              className={`pb-2.5 sm:pb-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition-all duration-200 border-b-2 shrink-0 ${
+              className={`pb-2.5 sm:pb-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition-all duration-200 border-b-2 shrink-0 cursor-pointer ${
                 activeTab === 'summary'
                   ? 'border-blue-600 text-blue-600 font-black'
                   : 'border-transparent text-slate-500 hover:text-slate-900'
@@ -463,7 +484,7 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
           {showLineupTab && (
             <button
               onClick={() => handleTabChange('lineup')}
-              className={`pb-2.5 sm:pb-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition-all duration-200 border-b-2 shrink-0 ${
+              className={`pb-2.5 sm:pb-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition-all duration-200 border-b-2 shrink-0 cursor-pointer ${
                 activeTab === 'lineup'
                   ? 'border-blue-600 text-blue-600 font-black'
                   : 'border-transparent text-slate-500 hover:text-slate-900'
@@ -476,7 +497,7 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
           {showSquadTab && (
             <button
               onClick={() => handleTabChange('squad')}
-              className={`pb-2.5 sm:pb-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition-all duration-200 border-b-2 shrink-0 ${
+              className={`pb-2.5 sm:pb-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition-all duration-200 border-b-2 shrink-0 cursor-pointer ${
                 activeTab === 'squad'
                   ? 'border-blue-600 text-blue-600 font-black'
                   : 'border-transparent text-slate-500 hover:text-slate-900'
@@ -489,7 +510,7 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
           {hasH2H && (
             <button
               onClick={() => handleTabChange('h2h')}
-              className={`pb-2.5 sm:pb-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition-all duration-200 border-b-2 shrink-0 ${
+              className={`pb-2.5 sm:pb-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition-all duration-200 border-b-2 shrink-0 cursor-pointer ${
                 activeTab === 'h2h'
                   ? 'border-blue-600 text-blue-600 font-black'
                   : 'border-transparent text-slate-500 hover:text-slate-900'
@@ -498,11 +519,24 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
               H2H
             </button>
           )}
+
+          {hasNews && (
+            <button
+              onClick={() => handleTabChange('news')}
+              className={`pb-2.5 sm:pb-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition-all duration-200 border-b-2 shrink-0 cursor-pointer ${
+                activeTab === 'news'
+                  ? 'border-blue-600 text-blue-600 font-black'
+                  : 'border-transparent text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              Berita
+            </button>
+          )}
         </div>
       ) : null}
 
       {/* Fallback jika jadwal dibuat tapi pemain belum di-invite & lineup belum rilis */}
-      {!showSummaryTab && !showLineupTab && !showSquadTab && !hasH2H && (
+      {!showSummaryTab && !showLineupTab && !showSquadTab && !hasH2H && !hasNews && (
         <div className="bg-white p-6 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 text-center space-y-2 py-10 shadow-xs max-w-xl mx-auto">
           <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto text-xl font-bold shadow-xs">
             📋
@@ -517,19 +551,12 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
       )}
 
       {/* ═══════════════════════════════════════════════════ */}
-      {/* TAB CONTENT: SUMMARY & TIMELINE                    */}
+      {/* TAB CONTENT: SUMMARY & TIMELINE (Tanpa Box, Sesuai Home/Away) */}
       {/* ═══════════════════════════════════════════════════ */}
       {showSummaryTab && activeTab === 'summary' && (
-        <div className="space-y-6 animate-fadeIn">
-          {/* Timeline Section */}
+        <div className="space-y-4 animate-fadeIn">
           <ScrollReveal>
-            <div className="bg-white p-4 sm:p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-            <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-              <h3 className="text-xs sm:text-sm font-black uppercase text-slate-900 tracking-wide">
-                Timeline Pertandingan
-              </h3>
-            </div>
-
+            <div className="py-1 sm:py-2">
             {displayTimelineEvents.length === 0 ? (
               <div className="text-center py-8 space-y-2">
                 <Shield className="w-8 h-8 text-slate-300 mx-auto" />
@@ -539,7 +566,7 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
               </div>
             ) : (
               <div className="max-w-3xl mx-auto">
-                {/* Split Left / Right Timeline */}
+                {/* Split Left / Right Timeline (Home di Kiri, Away di Kanan) */}
                 <div className="relative space-y-3 sm:space-y-4 py-1">
                   {/* Center Vertical Axis */}
                   <div className="absolute left-1/2 top-0 bottom-0 w-px -translate-x-1/2 bg-slate-200 pointer-events-none" />
@@ -549,6 +576,10 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
                       Boolean(event.isSystem) ||
                       ['kickoff_1', 'kickoff_2', 'halftime', 'fulltime'].includes(event.type);
                     const isOpponentEvent = event.type === 'opponent_goal';
+
+                    // Home = Left, Away = Right
+                    const ourTeamOnRight = !match.isHome;
+                    const placeOnRight = isOpponentEvent ? !ourTeamOnRight : ourTeamOnRight;
 
                     if (isSystemEvent) {
                       return (
@@ -573,135 +604,156 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
                       );
                     }
 
-                    if (isOpponentEvent) {
-                      return (
-                        <div
-                          key={event.id}
-                          className="relative z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4"
-                        >
-                          <div />
-                          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white border border-slate-200 text-slate-700 text-[9px] sm:text-[10px] font-mono font-bold flex items-center justify-center shadow-xs shrink-0">
-                            {event.minute}'
-                          </div>
-                          <div className="bg-slate-50 px-2.5 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-slate-200 hover:border-slate-300 transition-colors flex items-center gap-1.5 justify-start min-w-0">
+                    const minuteBadge = (
+                      <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white border border-slate-200 text-slate-700 text-[9px] sm:text-[10px] font-mono font-bold flex items-center justify-center shadow-xs shrink-0">
+                        {event.minute}'
+                      </div>
+                    );
+
+                    const cardNode = isOpponentEvent ? (
+                      <div
+                        className={`bg-slate-50 px-2.5 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-slate-200 hover:border-slate-300 transition-colors flex items-center gap-1.5 min-w-0 ${
+                          placeOnRight ? 'justify-start' : 'justify-end'
+                        }`}
+                      >
+                        {placeOnRight ? (
+                          <>
                             <i className="fa-regular fa-futbol text-rose-500 text-xs sm:text-sm shrink-0" />
                             <span className="text-[11px] sm:text-sm font-black uppercase text-slate-900 tracking-wide">
                               GOL
                             </span>
-                          </div>
+                          </>
+                        ) : (
+                          <>
+                            <span className="text-[11px] sm:text-sm font-black uppercase text-slate-900 tracking-wide">
+                              GOL
+                            </span>
+                            <i className="fa-regular fa-futbol text-rose-500 text-xs sm:text-sm shrink-0" />
+                          </>
+                        )}
+                      </div>
+                    ) : (
+                      <div
+                        className={`bg-slate-50 px-2.5 py-2 sm:px-3.5 sm:py-3 rounded-xl border border-slate-200 space-y-1 hover:border-slate-300 transition-colors min-w-0 ${
+                          placeOnRight ? 'text-left' : 'text-right'
+                        }`}
+                      >
+                        <div className={`flex items-center text-[9px] sm:text-xs font-bold ${placeOnRight ? 'justify-start' : 'justify-end'}`}>
+                          <span
+                            className={`uppercase text-slate-500 flex items-center gap-1.5 flex-wrap ${
+                              placeOnRight ? 'justify-start flex-row-reverse' : 'justify-end'
+                            }`}
+                          >
+                            {event.type === 'goal' && (
+                              <>
+                                <span>GOL!</span> <BallIcon size={13} />
+                              </>
+                            )}
+                            {event.type === 'own_goal' && (
+                              <>
+                                <span>GOL BUNUH DIRI!</span> <i className="fa-regular fa-futbol text-red-500 text-xs sm:text-sm shrink-0" />
+                              </>
+                            )}
+                            {event.type === 'penalty' && (
+                              <>
+                                <span>GOL PENALTI!</span>
+                                <span className="relative inline-flex items-center shrink-0 mx-0.5">
+                                  <i className="fa-regular fa-futbol text-amber-500 text-xs" />
+                                  <span className="absolute -top-1.5 -right-2 w-3 h-3 rounded-full bg-amber-400 text-slate-950 font-black text-[7px] flex items-center justify-center leading-none shadow-xs">
+                                    P
+                                  </span>
+                                </span>
+                              </>
+                            )}
+                            {event.type === 'yellow_card' && (
+                              <>
+                                <span>Kartu Kuning</span> <span className="w-2.5 h-3.5 bg-amber-400 rounded-[1px] inline-block shrink-0 shadow-xs border border-amber-300/40" />
+                              </>
+                            )}
+                            {event.type === 'second_yellow' && (
+                              <>
+                                <span>Kartu Kuning 2x (Merah)</span>
+                                <span className="relative inline-flex items-center shrink-0 align-middle mx-0.5" title="Kartu Kuning 2x (Kartu Merah)">
+                                  <span className="w-2.5 h-3.5 bg-amber-500 rounded-[1px] border border-amber-600/50 shadow-xs" style={{ transform: 'translate(-2px, -1px)' }} />
+                                  <span className="w-2.5 h-3.5 bg-red-600 rounded-[1px] border border-red-400/40 shadow-xs absolute top-0 left-0" />
+                                </span>
+                              </>
+                            )}
+                            {event.type === 'red_card' && (
+                              <>
+                                <span>Kartu Merah</span> <span className="w-2.5 h-3.5 bg-red-600 rounded-[1px] inline-block shrink-0 shadow-xs border border-red-400/40" />
+                              </>
+                            )}
+                            {event.type === 'sub' && (
+                              <>
+                                <span>Pergantian Pemain</span> <i className="fa-solid fa-right-left text-blue-600 shrink-0" />
+                              </>
+                            )}
+                            {event.type === 'gk_sub' && (
+                              <>
+                                <span>Pergantian Kiper</span>
+                                <img
+                                  src="/gk_gloves.png"
+                                  alt="Kiper"
+                                  className="w-3.5 h-3.5 object-contain shrink-0"
+                                />
+                              </>
+                            )}
+                          </span>
                         </div>
-                      );
-                    }
+
+                        {event.type === 'sub' || event.type === 'gk_sub' ? (
+                          <div
+                            className={`text-[11px] sm:text-sm font-bold text-slate-900 flex items-center gap-1 sm:gap-1.5 flex-wrap leading-tight ${
+                              placeOnRight ? 'justify-start' : 'justify-end'
+                            }`}
+                          >
+                            <span className="text-emerald-600 font-bold">{event.player?.name}</span>
+                            <i className="fa-solid fa-right-left text-blue-600 text-[9px] sm:text-[10px]" />
+                            {event.assistPlayer ? (
+                              <span className="text-rose-600 font-bold">{event.assistPlayer.name}</span>
+                            ) : null}
+                          </div>
+                        ) : (
+                          <div className="text-[11px] sm:text-sm font-bold text-slate-900 break-words leading-tight">
+                            {event.player?.name || 'Tidak Diketahui'}
+                          </div>
+                        )}
+
+                        {event.type !== 'sub' &&
+                          event.type !== 'gk_sub' &&
+                          (event.assistPlayer || event.assistPlayerId === 'unknown-player') && (
+                            <div
+                              className={`text-[9px] sm:text-xs text-slate-500 font-medium flex items-center gap-1 flex-wrap ${
+                                placeOnRight ? 'justify-start' : 'justify-end'
+                              }`}
+                            >
+                              <span className="w-3.5 h-3.5 rounded-full bg-amber-100 border border-amber-300 text-amber-700 font-mono font-black text-[8px] sm:text-[9px] inline-flex items-center justify-center shrink-0">
+                                A
+                              </span>
+                              <span>Assist:</span>
+                              <span className="font-semibold text-slate-700">
+                                {event.assistPlayer?.name || 'Tidak Diketahui'}
+                              </span>
+                            </div>
+                          )}
+
+                        {event.description && (
+                          <div className="text-[9px] sm:text-xs text-slate-500 italic pt-1 border-t border-slate-200 mt-1">
+                            "{event.description}"
+                          </div>
+                        )}
+                      </div>
+                    );
 
                     return (
                       <div
                         key={event.id}
                         className="relative z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4"
                       >
-                        {/* Left Column: Event Tim Saya */}
-                        <div className="bg-slate-50 px-2.5 py-2 sm:px-3.5 sm:py-3 rounded-xl border border-slate-200 space-y-1 hover:border-slate-300 transition-colors text-right min-w-0">
-                          <div className="flex items-center justify-end text-[9px] sm:text-xs font-bold">
-                            <span className="uppercase text-slate-500 flex items-center justify-end gap-1.5 flex-wrap">
-                              {event.type === 'goal' && (
-                                <>
-                                  GOL! <BallIcon size={13} />
-                                </>
-                              )}
-                              {event.type === 'own_goal' && (
-                                <>
-                                  GOL BUNUH DIRI! <i className="fa-regular fa-futbol text-red-500 text-xs sm:text-sm shrink-0" />
-                                </>
-                              )}
-                              {event.type === 'penalty' && (
-                                <>
-                                  GOL PENALTI!
-                                  <span className="relative inline-flex items-center shrink-0 ml-0.5 mr-1">
-                                    <i className="fa-regular fa-futbol text-amber-500 text-xs" />
-                                    <span className="absolute -top-1.5 -right-2 w-3 h-3 rounded-full bg-amber-400 text-slate-950 font-black text-[7px] flex items-center justify-center leading-none shadow-xs">
-                                      P
-                                    </span>
-                                  </span>
-                                </>
-                              )}
-                              {event.type === 'yellow_card' && (
-                                <>
-                                  Kartu Kuning <span className="w-2.5 h-3.5 bg-amber-400 rounded-[1px] inline-block shrink-0 shadow-xs border border-amber-300/40" />
-                                </>
-                              )}
-                              {event.type === 'second_yellow' && (
-                                <>
-                                  Kartu Kuning 2x (Merah)
-                                  <span className="relative inline-flex items-center shrink-0 align-middle ml-1" title="Kartu Kuning 2x (Kartu Merah)">
-                                    <span className="w-2.5 h-3.5 bg-amber-500 rounded-[1px] border border-amber-600/50 shadow-xs" style={{ transform: 'translate(-2px, -1px)' }} />
-                                    <span className="w-2.5 h-3.5 bg-red-600 rounded-[1px] border border-red-400/40 shadow-xs absolute top-0 left-0" />
-                                  </span>
-                                </>
-                              )}
-                              {event.type === 'red_card' && (
-                                <>
-                                  Kartu Merah <span className="w-2.5 h-3.5 bg-red-600 rounded-[1px] inline-block shrink-0 shadow-xs border border-red-400/40" />
-                                </>
-                              )}
-                              {event.type === 'sub' && (
-                                <>
-                                  Pergantian Pemain <i className="fa-solid fa-right-left text-blue-600 shrink-0" />
-                                </>
-                              )}
-                              {event.type === 'gk_sub' && (
-                                <>
-                                  Pergantian Kiper
-                                  <img
-                                    src="/gk_gloves.png"
-                                    alt="Kiper"
-                                    className="w-3.5 h-3.5 object-contain shrink-0"
-                                  />
-                                </>
-                              )}
-                            </span>
-                          </div>
-
-                          {event.type === 'sub' || event.type === 'gk_sub' ? (
-                            <div className="text-[11px] sm:text-sm font-bold text-slate-900 flex items-center justify-end gap-1 sm:gap-1.5 flex-wrap leading-tight">
-                              <span className="text-emerald-600 font-bold">{event.player?.name}</span>
-                              <i className="fa-solid fa-right-left text-blue-600 text-[9px] sm:text-[10px]" />
-                              {event.assistPlayer ? (
-                                <span className="text-rose-600 font-bold">{event.assistPlayer.name}</span>
-                              ) : null}
-                            </div>
-                          ) : (
-                            <div className="text-[11px] sm:text-sm font-bold text-slate-900 break-words leading-tight">
-                              {event.player?.name || 'Tidak Diketahui'}
-                            </div>
-                          )}
-
-                          {event.type !== 'sub' &&
-                            event.type !== 'gk_sub' &&
-                            (event.assistPlayer || event.assistPlayerId === 'unknown-player') && (
-                              <div className="text-[9px] sm:text-xs text-slate-500 font-medium flex items-center justify-end gap-1 flex-wrap">
-                                <span className="w-3.5 h-3.5 rounded-full bg-amber-100 border border-amber-300 text-amber-700 font-mono font-black text-[8px] sm:text-[9px] inline-flex items-center justify-center shrink-0">
-                                  A
-                                </span>
-                                <span>Assist:</span>
-                                <span className="font-semibold text-slate-700">
-                                  {event.assistPlayer?.name || 'Tidak Diketahui'}
-                                </span>
-                              </div>
-                            )}
-
-                          {event.description && (
-                            <div className="text-[9px] sm:text-xs text-slate-500 italic pt-1 border-t border-slate-200 mt-1">
-                              "{event.description}"
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Center Minute Badge */}
-                        <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white border border-slate-200 text-slate-700 text-[9px] sm:text-[10px] font-mono font-bold flex items-center justify-center shadow-xs shrink-0">
-                          {event.minute}'
-                        </div>
-
-                        {/* Right Spacer */}
-                        <div />
+                        {placeOnRight ? <div /> : cardNode}
+                        {minuteBadge}
+                        {placeOnRight ? cardNode : <div />}
                       </div>
                     );
                   })}
@@ -736,12 +788,12 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
             teamName={teamName}
           />
 
-          {/* Lineup Detail Grid (Starting XI + Substitutes) */}
+          {/* Lineup Detail Grid (Starting XI + Substitutes — Edge-to-Edge, Judul Pakai Latar, Daftar Pemain Tanpa Latar) */}
           <div className={`grid grid-cols-1 ${bench.length > 0 ? 'lg:grid-cols-2' : 'max-w-3xl mx-auto'} gap-4 sm:gap-6`}>
             {/* Starting XI List */}
             <ScrollReveal className="h-full">
-              <div className="bg-white p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm space-y-3 h-full">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="-mx-3 sm:-mx-6 lg:mx-0 bg-transparent h-full">
+              <div className="flex items-center justify-between bg-white border-y lg:border border-slate-200/80 px-4 sm:px-5 py-3 lg:rounded-xl">
                 <div>
                   <h4 className="text-sm sm:text-base font-black uppercase text-slate-900">
                     Starting
@@ -753,11 +805,11 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
               </div>
 
               {starters.length === 0 ? (
-                <p className="text-xs text-slate-500 py-6 text-center">
+                <p className="text-xs text-slate-500 py-6 text-center bg-transparent">
                   Belum ada Starting XI tercatat.
                 </p>
               ) : (
-                <div className="divide-y divide-slate-100">
+                <div className="divide-y divide-slate-200/70 bg-transparent px-3 sm:px-5 lg:px-1">
                   {starters.map((item) => {
                     const chronEvts = getPlayerChronologicalEvents(item.player.id);
                     const subEvts = chronEvts.filter((e) => e.type === 'sub_in' || e.type === 'sub_out');
@@ -866,8 +918,8 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
             {/* Bench / Substitutes List - ONLY SHOW IF BENCH HAS PLAYERS */}
             {bench.length > 0 && (
               <ScrollReveal className="h-full" delay={80}>
-                <div className="bg-white p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm space-y-3 h-full">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div className="-mx-3 sm:-mx-6 lg:mx-0 bg-transparent h-full">
+                <div className="flex items-center justify-between bg-white border-y lg:border border-slate-200/80 px-4 sm:px-5 py-3 lg:rounded-xl">
                   <div>
                     <h4 className="text-sm sm:text-base font-black uppercase text-slate-900">
                       Substitution
@@ -878,7 +930,7 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
                   </span>
                 </div>
 
-                <div className="divide-y divide-slate-100">
+                <div className="divide-y divide-slate-200/70 bg-transparent px-3 sm:px-5 lg:px-1">
                   {bench.map((item) => {
                     const chronEvts = getPlayerChronologicalEvents(item.player.id);
                     const subEvts = chronEvts.filter((e) => e.type === 'sub_in' || e.type === 'sub_out');
@@ -1073,13 +1125,13 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
       )}
 
       {/* ═══════════════════════════════════════════════════ */}
-      {/* TAB CONTENT: HEAD-TO-HEAD (H2H)                    */}
+      {/* TAB CONTENT: HEAD-TO-HEAD (H2H — Edge-to-Edge)      */}
       {/* ═══════════════════════════════════════════════════ */}
       {hasH2H && activeTab === 'h2h' && (
         <div className="space-y-4 sm:space-y-6 animate-fadeIn">
           {/* Table Riwayat Pertandingan — IDENTIK DENGAN RIWAYAT PERTANDINGAN PEMAIN DI PROFIL */}
           <ScrollReveal>
-            <div className="rounded-2xl overflow-hidden shadow-xs border border-slate-200 bg-white">
+            <div className="-mx-3 sm:-mx-6 lg:mx-0 rounded-none lg:rounded-2xl overflow-hidden shadow-none lg:shadow-xs border-x-0 border-y lg:border border-slate-200 bg-white">
             {/* Table Header */}
             <div
               className="grid px-3 sm:px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider items-center gap-2 sm:gap-3 bg-slate-50 border-b border-slate-200 text-slate-500"
@@ -1253,6 +1305,54 @@ export default function MatchTabs({ match, h2hMatches = [] }: MatchTabsProps) {
             </div>
             </div>
           </ScrollReveal>
+        </div>
+      )}
+
+      {/* ═══════════════════════════════════════════════════ */}
+      {/* TAB CONTENT: BERITA PERTANDINGAN                    */}
+      {/* ═══════════════════════════════════════════════════ */}
+      {hasNews && activeTab === 'news' && (
+        <div className="animate-fadeIn">
+          <div
+            className={`-mx-3 sm:mx-0 grid gap-0.5 sm:gap-5 ${
+              matchArticles.length === 1
+                ? 'grid-cols-1 sm:max-w-sm'
+                : matchArticles.length === 2
+                  ? 'grid-cols-2 sm:grid-cols-2 lg:max-w-3xl'
+                  : 'grid-cols-3 sm:grid-cols-3'
+            }`}
+          >
+            {matchArticles.map((article, idx) => (
+              <ScrollReveal key={article.id} delay={(idx % 3) * 60} className="w-full">
+                <Link
+                  href={`/articles/${article.slug}`}
+                  className="group relative aspect-[4/5] w-full rounded-none sm:rounded-2xl overflow-hidden border-0 sm:border sm:border-slate-200 sm:hover:border-blue-400 shadow-none sm:shadow-sm sm:hover:shadow-md transition-all flex flex-col justify-end bg-slate-900"
+                >
+                  <img
+                    src={getArticleMainThumb(article.thumbnail)}
+                    alt={article.title}
+                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 h-[46%] sm:h-[42%] player-card-scrim pointer-events-none" />
+                  <div className="relative z-10 p-3 sm:p-4 space-y-1">
+                    <span className="text-[9px] sm:text-[10px] text-slate-300 font-bold uppercase tracking-wider block leading-none">
+                      {article.category}
+                    </span>
+                    <h3 className="text-xs sm:text-base font-black text-white group-hover:text-sky-300 transition-colors leading-snug line-clamp-2 drop-shadow-sm">
+                      {article.title}
+                    </h3>
+                    <span className="text-[9px] sm:text-[10px] text-sky-300 font-bold block leading-none pt-0.5">
+                      {formatWibDate(article.publishedAt, {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
+                    </span>
+                  </div>
+                </Link>
+              </ScrollReveal>
+            ))}
+          </div>
         </div>
       )}
     </div>

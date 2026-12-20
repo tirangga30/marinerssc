@@ -1,12 +1,15 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/db';
 import { getAdminSession } from '@/lib/auth';
 import { parseWibDate } from '@/lib/date';
 import { cleanupUnusedUploads } from '@/lib/cleanup';
 import { revalidateArticleCaches } from '@/lib/articleCache';
+import { ensureDbColumns } from '@/lib/dbMigrations';
 
 export async function GET() {
   try {
+    await ensureDbColumns().catch(() => {});
     const articles = await prisma.article.findMany({
       orderBy: { publishedAt: 'desc' },
     });
@@ -23,6 +26,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Tidak sah' }, { status: 401 });
     }
 
+    await ensureDbColumns().catch(() => {});
     const data = await req.json();
     let slug = data.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
     if (!slug) slug = `article-${Date.now()}`;
@@ -43,6 +47,9 @@ export async function POST(req: Request) {
 
     const thumbnailValue = validPhotos.length > 0 ? validPhotos.join('|||') : '/LOGIN.webp';
 
+    const linkedMatchId =
+      typeof data.matchId === 'string' && data.matchId.trim() ? data.matchId.trim() : null;
+
     const articleData: any = {
       title: data.title,
       slug,
@@ -50,6 +57,7 @@ export async function POST(req: Request) {
       thumbnail: thumbnailValue,
       images: JSON.stringify(validPhotos),
       content: data.content,
+      matchId: linkedMatchId,
       publishedAt: data.publishedAt ? parseWibDate(data.publishedAt) : new Date(),
     };
 
@@ -60,6 +68,9 @@ export async function POST(req: Request) {
     await cleanupUnusedUploads();
 
     revalidateArticleCaches([article.slug]);
+    if (linkedMatchId) {
+      revalidatePath(`/matches/${linkedMatchId}`);
+    }
 
     return NextResponse.json(article);
   } catch (error: any) {

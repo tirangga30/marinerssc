@@ -248,6 +248,30 @@ export default async function MatchDetailPage({
     console.warn('Error fetching H2H matches:', h2hErr);
   }
 
+  // Query Articles linked to this match (if any)
+  let matchArticles: any[] = [];
+  try {
+    await ensureDbColumns().catch(() => {});
+    matchArticles = await (prisma.article as any).findMany({
+      where: {
+        matchId: match.id,
+        isHidden: false,
+      },
+      orderBy: { publishedAt: 'desc' },
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        category: true,
+        thumbnail: true,
+        content: true,
+        publishedAt: true,
+      },
+    });
+  } catch (artErr) {
+    console.warn('Error fetching match articles:', artErr);
+  }
+
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5">
 
@@ -404,9 +428,9 @@ export default async function MatchDetailPage({
         />
       </React.Suspense>
 
-      {/* Match Content Tabs (Summary & Timeline / Lineup & Formasi / H2H) */}
+      {/* Match Content Tabs (Summary & Timeline / Lineup & Formasi / H2H / Berita) */}
       <React.Suspense fallback={null}>
-        <MatchTabs match={resolvedMatch} h2hMatches={h2hMatches} />
+        <MatchTabs match={resolvedMatch} h2hMatches={h2hMatches} matchArticles={matchArticles} />
       </React.Suspense>
 
     </div>

@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/db';
 import { getAdminSession } from '@/lib/auth';
 import { parseWibDate } from '@/lib/date';
 import { cleanupUnusedUploads } from '@/lib/cleanup';
 import { renameArticleFolder } from '@/lib/fileNaming';
 import { revalidateArticleCaches } from '@/lib/articleCache';
+import { ensureDbColumns } from '@/lib/dbMigrations';
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -13,6 +15,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       return NextResponse.json({ error: 'Tidak sah' }, { status: 401 });
     }
 
+    await ensureDbColumns().catch(() => {});
     const { id } = await params;
     const data = await req.json();
 
@@ -57,6 +60,11 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       validPhotos = newImages;
     }
 
+    const linkedMatchId =
+      data.matchId !== undefined
+        ? (typeof data.matchId === 'string' && data.matchId.trim() ? data.matchId.trim() : null)
+        : ((existingArticle as any).matchId ?? null);
+
     const articleData: any = {
       title: data.title,
       slug: newSlug,
@@ -64,6 +72,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       thumbnail: thumbnailValue,
       images: JSON.stringify(validPhotos),
       content: data.content,
+      matchId: linkedMatchId,
       isHidden: data.isHidden !== undefined ? Boolean(data.isHidden) : (existingArticle.isHidden || false),
       publishedAt: data.publishedAt ? parseWibDate(data.publishedAt) : new Date(),
     };
@@ -77,6 +86,9 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     await cleanupUnusedUploads();
 
     revalidateArticleCaches([oldSlug, article.slug]);
+    const prevMatchId = (existingArticle as any).matchId;
+    if (prevMatchId) revalidatePath(`/matches/${prevMatchId}`);
+    if (linkedMatchId && linkedMatchId !== prevMatchId) revalidatePath(`/matches/${linkedMatchId}`);
 
     return NextResponse.json(article);
   } catch (error: any) {
@@ -110,6 +122,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     });
 
     revalidateArticleCaches([updated.slug]);
+    if ((existingArticle as any).matchId) {
+      revalidatePath(`/matches/${(existingArticle as any).matchId}`);
+    }
 
     return NextResponse.json(updated);
   } catch (error: any) {
@@ -125,10 +140,11 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
       return NextResponse.json({ error: 'Tidak sah' }, { status: 401 });
     }
 
+    await ensureDbColumns().catch(() => {});
     const { id } = await params;
-    const existingArticle = await prisma.article.findUnique({
+    const existingArticle: any = await prisma.article.findUnique({
       where: { id },
-      select: { slug: true },
+      select: { slug: true, matchId: true } as any,
     });
     await prisma.article.delete({ where: { id } });
 
@@ -136,6 +152,9 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
     await cleanupUnusedUploads();
 
     revalidateArticleCaches([existingArticle?.slug]);
+    if (existingArticle?.matchId) {
+      revalidatePath(`/matches/${existingArticle.matchId}`);
+    }
 
     return NextResponse.json({ success: true });
   } catch (error) {

@@ -31,10 +31,24 @@ interface Article {
   content: string;
   publishedAt: string;
   isHidden?: boolean;
+  matchId?: string | null;
+}
+
+interface MatchOption {
+  id: string;
+  opponentName: string;
+  matchDate: string;
+  competition: string;
+  stage?: string | null;
+  seasonName?: string | null;
+  homeScore?: number | null;
+  awayScore?: number | null;
+  isHome?: boolean;
 }
 
 export default function AdminArticlesPage() {
   const [articles, setArticles] = useState<Article[]>([]);
+  const [matches, setMatches] = useState<MatchOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editingArticle, setEditingArticle] = useState<Article | null>(null);
@@ -46,6 +60,7 @@ export default function AdminArticlesPage() {
     photos: ['', '', '', '', ''] as string[],
     content: '',
     publishedAt: '',
+    matchId: '',
   });
 
   // Cropper Modal state
@@ -58,7 +73,30 @@ export default function AdminArticlesPage() {
 
   useEffect(() => {
     fetchArticles();
+    fetchMatches();
   }, []);
+
+  const fetchMatches = async () => {
+    try {
+      const res = await fetch('/api/matches');
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) setMatches(data);
+      }
+    } catch {
+      console.error('Gagal mengambil daftar pertandingan');
+    }
+  };
+
+  const formatMatchLabel = (m: MatchOption) => {
+    const d = new Date(m.matchDate);
+    const dateStr = !isNaN(d.getTime())
+      ? d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: WIB_TIMEZONE })
+      : '';
+    const seasonTag = m.seasonName ? `[${m.seasonName}] ` : '';
+    const stageStr = m.stage ? ` • ${m.stage}` : '';
+    return `${seasonTag}vs ${m.opponentName}${stageStr}${dateStr ? ` (${dateStr})` : ''}`;
+  };
 
   const fetchArticles = async () => {
     try {
@@ -105,6 +143,7 @@ export default function AdminArticlesPage() {
       photos: ['', '', '', '', ''],
       content: '',
       publishedAt: new Date().toISOString().slice(0, 10),
+      matchId: '',
     });
     setShowModal(true);
   };
@@ -123,6 +162,7 @@ export default function AdminArticlesPage() {
       photos: paddedPhotos,
       content: art.content,
       publishedAt: formatDateForInput(art.publishedAt),
+      matchId: art.matchId || '',
     });
     setShowModal(true);
   };
@@ -245,6 +285,7 @@ export default function AdminArticlesPage() {
         images: validPhotos,
         content: formData.content,
         publishedAt: formData.publishedAt,
+        matchId: formData.matchId || null,
       };
 
       const res = await fetch(url, {
@@ -364,7 +405,17 @@ export default function AdminArticlesPage() {
                       </span>
                     </div>
                     <h3 className="text-xs font-bold text-slate-900 line-clamp-2 leading-snug">{art.title}</h3>
-                    <p className="text-[10px] text-slate-500 font-medium">{photos.length} Foto</p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="text-[10px] text-slate-500 font-medium">{photos.length} Foto</p>
+                      {art.matchId && (() => {
+                        const linked = matches.find((m) => m.id === art.matchId);
+                        return linked ? (
+                          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 truncate max-w-[180px]">
+                            Match: vs {linked.opponentName}
+                          </span>
+                        ) : null;
+                      })()}
+                    </div>
                   </div>
 
                   {/* Actions */}
@@ -437,7 +488,17 @@ export default function AdminArticlesPage() {
                     </td>
                     <td className="p-3 flex items-center gap-3">
                       <img src={mainThumb} alt={art.title} className="w-8 aspect-[4/5] rounded-lg object-cover border border-slate-200 shadow-xs" />
-                      <span className="font-bold text-slate-900">{art.title}</span>
+                      <div className="min-w-0">
+                        <span className="font-bold text-slate-900 block">{art.title}</span>
+                        {art.matchId && (() => {
+                          const linked = matches.find((m) => m.id === art.matchId);
+                          return linked ? (
+                            <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              Match: {formatMatchLabel(linked)}
+                            </span>
+                          ) : null;
+                        })()}
+                      </div>
                     </td>
                     <td className="p-3">
                       <div className="flex items-center gap-1.5">
@@ -571,6 +632,28 @@ export default function AdminArticlesPage() {
                     className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 text-xs focus:outline-hidden focus:border-blue-500 transition-colors font-medium"
                   />
                 </div>
+              </div>
+
+              {/* Optional Match Link */}
+              <div className="space-y-1.5 sm:space-y-2">
+                <label className="font-bold text-slate-700 uppercase text-xs flex items-center gap-2">
+                  <Layers className="w-3.5 h-3.5 text-blue-600" /> Tautkan ke Pertandingan (Opsional)
+                </label>
+                <select
+                  value={formData.matchId}
+                  onChange={(e) => setFormData({ ...formData, matchId: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 text-xs focus:outline-hidden focus:border-blue-500 transition-colors font-medium cursor-pointer"
+                >
+                  <option value="">-- Tidak ditautkan ke pertandingan --</option>
+                  {matches.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {formatMatchLabel(m)}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[10px] text-slate-500">
+                  Jika dipilih, berita ini juga akan muncul di menu <strong>Berita</strong> pada halaman detail pertandingan tersebut.
+                </p>
               </div>
 
               {/* 5 PHOTO SLOTS WITH INTEGRATED CROPPER */}
