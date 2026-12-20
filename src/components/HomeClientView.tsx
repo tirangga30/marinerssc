@@ -1003,8 +1003,8 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                 </Link>
               </div>
 
-              {/* DESKTOP BANNER (Player di Kanan, Background stattimnew.webp) */}
-            <div className="hidden md:block relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#0d6dca] shadow-xl shadow-blue-900/15 border border-blue-400/30">
+              {/* DESKTOP BANNER (Edge-to-Edge di Tablet, Posisi Box Tetap) */}
+            <div className="hidden md:block relative -mx-6 lg:mx-0 overflow-hidden rounded-none lg:rounded-3xl bg-[#0d6dca] shadow-none lg:shadow-xl lg:shadow-blue-900/15 border-0">
               {/* Background Image: customizable teamStatsBg or default stattimnew.webp */}
               <img
                 src={teamStatsBg || '/stattimnew.webp'}
@@ -1024,25 +1024,31 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                   </p>
                 </div>
 
-                {/* 7 Frosted Glass Cards */}
+                {/* 7 Frosted Glass Cards (Gaya Monokrom Sporty Italic) */}
                 <div className="grid grid-cols-7 gap-2 lg:gap-3">
                   {[
-                    { label: 'MENANG', value: currentWins },
-                    { label: 'SERI', value: currentDraws },
-                    { label: 'KALAH', value: currentLosses },
-                    { label: 'MAIN', value: currentTotalFinished },
-                    { label: 'WIN RATE', value: `${currentWinRate}%` },
-                    { label: 'GOL', value: currentTotalGoals },
-                    { label: 'KEBOBOLAN', value: currentConcededGoals },
+                    { label: 'MENANG', value: currentWins, suffix: '' },
+                    { label: 'SERI', value: currentDraws, suffix: '' },
+                    { label: 'KALAH', value: currentLosses, suffix: '' },
+                    { label: 'MAIN', value: currentTotalFinished, suffix: '' },
+                    { label: 'WIN RATE', value: currentWinRate, suffix: '%' },
+                    { label: 'GOL', value: currentTotalGoals, suffix: '' },
+                    { label: 'KEBOBOLAN', value: currentConcededGoals, suffix: '' },
                   ].map((s) => (
                     <div
                       key={s.label}
                       className="stats-frosted-card rounded-2xl py-3.5 px-2 flex flex-col items-center justify-center text-center shadow-lg transition-transform duration-200 hover:scale-[1.03]"
                     >
-                      <span className="text-xl lg:text-3xl font-black text-white tracking-tight leading-none font-sans drop-shadow-xs">
+                      <span className="text-3xl lg:text-5xl font-black italic tracking-tighter text-white leading-none tabular-nums drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]">
                         {s.value}
+                        {s.suffix && (
+                          <span className="text-sm lg:text-base font-bold not-italic text-white/80 ml-0.5">
+                            {s.suffix}
+                          </span>
+                        )}
                       </span>
-                      <span className="text-[9px] lg:text-[10px] font-extrabold uppercase tracking-wider text-white/80 mt-1.5 leading-tight truncate w-full text-center">
+                      <span className="w-5 h-px bg-white/30 my-2" />
+                      <span className="text-[8px] lg:text-[9px] font-bold uppercase tracking-[0.14em] text-white/75 leading-tight truncate w-full text-center">
                         {s.label}
                       </span>
                     </div>
@@ -1051,8 +1057,8 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
               </div>
             </div>
 
-            {/* MOBILE BANNER (Khusus Mobile: Background statnew.webp) */}
-            <div className="md:hidden relative overflow-hidden rounded-2xl bg-white shadow-xl border border-slate-200/80 aspect-[2.77/1] min-h-[135px]">
+            {/* MOBILE BANNER (Edge-to-Edge, Posisi Box Statistik Tetap) */}
+            <div className="md:hidden relative -mx-2 sm:-mx-6 overflow-hidden rounded-none bg-slate-950 border-0 aspect-[2.77/1] min-h-[135px]">
               {/* Background Image: customizable teamStatsBg or default statnew.webp */}
               <img
                 src={teamStatsBg || '/statnew.webp'}
@@ -1070,87 +1076,89 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                 </p>
               </div>
 
-              {/* Sisi Kanan: Card Statistik Kaca Buram (Frosted Glass) */}
+              {/* Sisi Kanan: Card Statistik Kaca Buram (Posisi Tetap, Gaya Angka Monokrom Sporty Italic) */}
               <div className="absolute top-2 bottom-2 right-2 left-[47%] z-20 flex items-center justify-center">
-                <div className="stats-frosted-card w-full h-full rounded-xl p-2 sm:p-2.5 shadow-lg flex flex-col justify-center gap-1.5 sm:gap-2">
+                <div className="stats-frosted-card w-full h-full rounded-xl px-1.5 py-1.5 sm:px-3 sm:py-2 shadow-lg flex flex-col justify-between">
 
-                  {/* Row 1: 3 Items (Menang, Seri, Kalah) */}
-                  <div className="grid grid-cols-3 gap-1 text-center items-center">
-                    {/* Menang */}
-                    <div className="flex flex-col items-center justify-center">
-                      <span className="text-[11px] sm:text-base font-black text-white leading-tight drop-shadow-xs">
+                  {/* Row 1: Menang / Seri / Kalah — Sporty Bold Italic White */}
+                  <div className="grid grid-cols-3 divide-x divide-white/15 text-center items-center flex-1">
+                    <div className="flex flex-col items-center justify-center px-0.5">
+                      <span className="text-xl sm:text-2xl font-black italic tracking-tighter text-white leading-none tabular-nums drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]">
                         {currentWins}
                       </span>
-                      <span className="text-[7px] sm:text-[9px] text-white/80 font-bold capitalize mt-0.5">
+                      <span className="text-[6px] sm:text-[7.5px] text-white/70 font-bold uppercase tracking-[0.12em] mt-0.5 leading-none">
                         Menang
                       </span>
                     </div>
 
-                    {/* Seri */}
-                    <div className="flex flex-col items-center justify-center">
-                      <span className="text-[11px] sm:text-base font-black text-white leading-tight drop-shadow-xs">
+                    <div className="flex flex-col items-center justify-center px-0.5">
+                      <span className="text-xl sm:text-2xl font-black italic tracking-tighter text-white leading-none tabular-nums drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]">
                         {currentDraws}
                       </span>
-                      <span className="text-[7px] sm:text-[9px] text-white/80 font-bold capitalize mt-0.5">
+                      <span className="text-[6px] sm:text-[7.5px] text-white/70 font-bold uppercase tracking-[0.12em] mt-0.5 leading-none">
                         Seri
                       </span>
                     </div>
 
-                    {/* Kalah */}
-                    <div className="flex flex-col items-center justify-center">
-                      <span className="text-[11px] sm:text-base font-black text-white leading-tight drop-shadow-xs">
+                    <div className="flex flex-col items-center justify-center px-0.5">
+                      <span className="text-xl sm:text-2xl font-black italic tracking-tighter text-white leading-none tabular-nums drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]">
                         {currentLosses}
                       </span>
-                      <span className="text-[7px] sm:text-[9px] text-white/80 font-bold capitalize mt-0.5">
+                      <span className="text-[6px] sm:text-[7.5px] text-white/70 font-bold uppercase tracking-[0.12em] mt-0.5 leading-none">
                         Kalah
                       </span>
                     </div>
                   </div>
 
                   {/* Garis pemisah tipis */}
-                  <div className="w-full h-[1px] bg-white/25" />
+                  <div className="w-full h-px bg-gradient-to-r from-transparent via-white/25 to-transparent my-0.5" />
 
-                  {/* Row 2: 4 Items (Main, Win Rate, Gol, Kebobolan) */}
-                  <div className="grid grid-cols-4 gap-0.5 text-center items-center">
-                    {/* Main */}
-                    <div className="flex flex-col items-center justify-center">
-                      <span className="text-[11px] sm:text-base font-black text-white leading-tight drop-shadow-xs">
+                  {/* Row 2: Main / Win Rate / Gol / Kebobolan */}
+                  <div className="grid grid-cols-4 divide-x divide-white/15 text-center items-center flex-1">
+                    <div className="flex flex-col items-center justify-center px-0.5">
+                      <span className="text-[15px] sm:text-xl font-black italic tracking-tight text-white leading-none tabular-nums drop-shadow-[0_1px_4px_rgba(0,0,0,0.4)]">
                         {currentTotalFinished}
                       </span>
-                      <span className="text-[6.5px] sm:text-[8px] text-white/80 font-bold capitalize mt-0.5 truncate max-w-full">
+                      <span className="text-[5.5px] sm:text-[7px] text-white/65 font-bold uppercase tracking-[0.08em] mt-0.5 leading-none truncate max-w-full">
                         Main
                       </span>
                     </div>
 
-                    {/* Win Rate */}
-                    <div className="flex flex-col items-center justify-center">
-                      <span className="text-[11px] sm:text-base font-black text-white leading-tight drop-shadow-xs">
-                        {currentWinRate}%
+                    <div className="flex flex-col items-center justify-center px-0.5">
+                      <span className="text-[15px] sm:text-xl font-black italic tracking-tight text-white leading-none tabular-nums drop-shadow-[0_1px_4px_rgba(0,0,0,0.4)]">
+                        {currentWinRate}
+                        <span className="text-[8px] sm:text-[10px] font-bold not-italic text-white/80">%</span>
                       </span>
-                      <span className="text-[6.5px] sm:text-[8px] text-white/80 font-bold capitalize mt-0.5 truncate max-w-full">
+                      <span className="text-[5.5px] sm:text-[7px] text-white/65 font-bold uppercase tracking-[0.08em] mt-0.5 leading-none truncate max-w-full">
                         Win Rate
                       </span>
                     </div>
 
-                    {/* Gol */}
-                    <div className="flex flex-col items-center justify-center">
-                      <span className="text-[11px] sm:text-base font-black text-white leading-tight drop-shadow-xs">
+                    <div className="flex flex-col items-center justify-center px-0.5">
+                      <span className="text-[15px] sm:text-xl font-black italic tracking-tight text-white leading-none tabular-nums drop-shadow-[0_1px_4px_rgba(0,0,0,0.4)]">
                         {currentTotalGoals}
                       </span>
-                      <span className="text-[6.5px] sm:text-[8px] text-white/80 font-bold capitalize mt-0.5 truncate max-w-full">
+                      <span className="text-[5.5px] sm:text-[7px] text-white/65 font-bold uppercase tracking-[0.08em] mt-0.5 leading-none truncate max-w-full">
                         Gol
                       </span>
                     </div>
 
-                    {/* Kebobolan */}
-                    <div className="flex flex-col items-center justify-center">
-                      <span className="text-[11px] sm:text-base font-black text-white leading-tight drop-shadow-xs">
+                    <div className="flex flex-col items-center justify-center px-0.5">
+                      <span className="text-[15px] sm:text-xl font-black italic tracking-tight text-white leading-none tabular-nums drop-shadow-[0_1px_4px_rgba(0,0,0,0.4)]">
                         {currentConcededGoals}
                       </span>
-                      <span className="text-[6.5px] sm:text-[8px] text-white/80 font-bold capitalize mt-0.5 truncate max-w-full">
+                      <span className="text-[5.5px] sm:text-[7px] text-white/65 font-bold uppercase tracking-[0.08em] mt-0.5 leading-none truncate max-w-full">
                         Kebobolan
                       </span>
                     </div>
+                  </div>
+
+                  {/* Subtle Win Rate progress accent line */}
+                  <div className="w-full h-[2px] rounded-full bg-white/15 overflow-hidden mt-1">
+                    <div
+                      className="h-full rounded-full bg-white/80 transition-all duration-500"
+                      style={{ width: `${Math.min(100, Math.max(0, Number(currentWinRate) || 0))}%` }}
+                    />
                   </div>
 
                 </div>

@@ -14,6 +14,7 @@ import {
   LogOut,
   ChevronDown,
   Shield,
+  Wallet,
 } from 'lucide-react';
 import { getClientAdminSeason, setClientAdminSeason } from '@/lib/adminSeason';
 import { useSystemSetting } from '@/context/SystemSettingContext';
@@ -85,6 +86,7 @@ export default function AdminTopNav() {
     { label: 'Kompetisi', href: '/admin/competitions', icon: Trophy },
     { label: 'Member', href: '/admin/members', icon: Sparkles },
     { label: 'Berita', href: '/admin/articles', icon: Newspaper },
+    { label: 'Pembayaran', href: '/admin/payments', icon: Wallet },
     { label: 'Identitas Tim', href: '/admin/team-management', icon: Shield },
   ];
 

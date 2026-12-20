@@ -202,7 +202,7 @@ export default function PlayerMatchHistory({
         </div>
       )}
 
-      <div className="-mx-3 sm:-mx-6 lg:mx-0 rounded-none lg:rounded-2xl overflow-hidden shadow-none bg-transparent border-x-0 border-y lg:border border-slate-200">
+      <div className="-mx-3 sm:-mx-6 lg:mx-0 rounded-none lg:rounded-2xl overflow-hidden shadow-none bg-transparent border-x-0 border-t-0 border-b lg:border border-slate-200">
         {filteredMatches.length === 0 ? (
           <div className="py-12 px-4 text-center space-y-2">
             <Shield className="w-9 h-9 mx-auto text-slate-300" />
@@ -512,7 +512,7 @@ export default function PlayerMatchHistory({
                     <Link
                       href={`/matches/${match.id}`}
                       className={`grid px-3 sm:px-4 py-2.5 sm:py-3 bg-transparent hover:bg-slate-50/40 transition-colors items-center cursor-pointer gap-2 sm:gap-3 ${
-                        !isNewCompGroup && idx > 0 ? 'border-t border-slate-200/60' : ''
+                        !isNewCompGroup && idx > 0 ? 'border-t border-slate-100' : ''
                       }`}
                       style={{
                         gridTemplateColumns: '64px 1fr auto',

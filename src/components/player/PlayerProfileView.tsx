@@ -651,9 +651,9 @@ export default function PlayerProfileView({
       {/* LAST MATCHES & SEASON NAVIGATION                     */}
       {/* ═══════════════════════════════════════════════════ */}
       <ScrollReveal delay={80}>
-        <div className="space-y-3 sm:space-y-4">
+        <div className="space-y-0">
           {seasonTabs.length > 1 && (
-            <div className="flex items-center justify-start gap-4 sm:gap-6 border-b border-slate-200 overflow-x-auto no-scrollbar">
+            <div className="-mx-3 sm:-mx-6 lg:mx-0 px-3 sm:px-6 lg:px-0 flex items-center justify-start gap-4 sm:gap-6 border-b border-slate-200 overflow-x-auto no-scrollbar">
               {seasonTabs.map((s) => {
                 const isActive = selectedSeason === s;
                 return (

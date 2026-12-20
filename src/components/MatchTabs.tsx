@@ -462,12 +462,12 @@ export default function MatchTabs({ match, h2hMatches = [], matchArticles = [] }
   displayTimelineEvents.sort((a, b) => a.minute - b.minute);
 
   return (
-    <div className="space-y-4 sm:space-y-5">
+    <div className="space-y-0">
       {/* ═══════════════════════════════════════════════════ */}
       {/* TAB NAVIGATION: SUMMARY & LINE UP / SQUAD LIST      */}
       {/* ═══════════════════════════════════════════════════ */}
       {(showSummaryTab || showLineupTab || showSquadTab || hasH2H || hasNews) ? (
-        <div className="flex items-center gap-6 sm:gap-8 border-b border-slate-200 overflow-x-auto no-scrollbar">
+        <div className="-mx-3 sm:-mx-6 lg:mx-0 px-3 sm:px-6 lg:px-0 flex items-center gap-6 sm:gap-8 border-b border-slate-200 overflow-x-auto no-scrollbar">
           {showSummaryTab && (
             <button
               onClick={() => handleTabChange('summary')}
@@ -554,7 +554,7 @@ export default function MatchTabs({ match, h2hMatches = [], matchArticles = [] }
       {/* TAB CONTENT: SUMMARY & TIMELINE (Tanpa Box, Sesuai Home/Away) */}
       {/* ═══════════════════════════════════════════════════ */}
       {showSummaryTab && activeTab === 'summary' && (
-        <div className="space-y-4 animate-fadeIn">
+        <div className="pt-3 sm:pt-4 space-y-4 animate-fadeIn">
           <ScrollReveal>
             <div className="py-1 sm:py-2">
             {displayTimelineEvents.length === 0 ? (
@@ -769,7 +769,7 @@ export default function MatchTabs({ match, h2hMatches = [], matchArticles = [] }
       {/* TAB CONTENT: LINEUP & TACTICAL PITCH                */}
       {/* ═══════════════════════════════════════════════════ */}
       {showLineupTab && activeTab === 'lineup' && (
-        <div className="space-y-4 sm:space-y-6 animate-fadeIn">
+        <div className="space-y-1.5 sm:space-y-2 lg:space-y-4 lg:pt-4 animate-fadeIn">
           {/* Tactical Pitch 2D (Tanpa Box Putih Luar) */}
           <TacticalPitch
             matchId={match.id}
@@ -789,7 +789,7 @@ export default function MatchTabs({ match, h2hMatches = [], matchArticles = [] }
           />
 
           {/* Lineup Detail Grid (Starting XI + Substitutes — Edge-to-Edge, Judul Pakai Latar, Daftar Pemain Tanpa Latar) */}
-          <div className={`grid grid-cols-1 ${bench.length > 0 ? 'lg:grid-cols-2' : 'max-w-3xl mx-auto'} gap-4 sm:gap-6`}>
+          <div className={`grid grid-cols-1 ${bench.length > 0 ? 'lg:grid-cols-2' : 'max-w-3xl mx-auto'} gap-2 sm:gap-3 lg:gap-6`}>
             {/* Starting XI List */}
             <ScrollReveal className="h-full">
               <div className="-mx-3 sm:-mx-6 lg:mx-0 bg-transparent h-full">
@@ -809,7 +809,7 @@ export default function MatchTabs({ match, h2hMatches = [], matchArticles = [] }
                   Belum ada Starting XI tercatat.
                 </p>
               ) : (
-                <div className="divide-y divide-slate-200/70 bg-transparent px-3 sm:px-5 lg:px-1">
+                <div className="divide-y divide-slate-100 bg-transparent px-3 sm:px-5 lg:px-1">
                   {starters.map((item) => {
                     const chronEvts = getPlayerChronologicalEvents(item.player.id);
                     const subEvts = chronEvts.filter((e) => e.type === 'sub_in' || e.type === 'sub_out');
@@ -930,7 +930,7 @@ export default function MatchTabs({ match, h2hMatches = [], matchArticles = [] }
                   </span>
                 </div>
 
-                <div className="divide-y divide-slate-200/70 bg-transparent px-3 sm:px-5 lg:px-1">
+                <div className="divide-y divide-slate-100 border-b border-slate-100 bg-transparent px-3 sm:px-5 lg:px-1">
                   {bench.map((item) => {
                     const chronEvts = getPlayerChronologicalEvents(item.player.id);
                     const subEvts = chronEvts.filter((e) => e.type === 'sub_in' || e.type === 'sub_out');
@@ -1048,7 +1048,7 @@ export default function MatchTabs({ match, h2hMatches = [], matchArticles = [] }
       {/* TAB CONTENT: SQUAD LIST                             */}
       {/* ═══════════════════════════════════════════════════ */}
       {showSquadTab && activeTab === 'squad' && (
-        <div className="max-w-3xl mx-auto animate-fadeIn">
+        <div className="pt-3 sm:pt-4 max-w-3xl mx-auto animate-fadeIn">
           {/* Squad List Box (Identik dengan Box Starting) */}
           <ScrollReveal>
             <div className="bg-white p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm space-y-3">
@@ -1133,10 +1133,10 @@ export default function MatchTabs({ match, h2hMatches = [], matchArticles = [] }
       {/* TAB CONTENT: HEAD-TO-HEAD (H2H — Edge-to-Edge)      */}
       {/* ═══════════════════════════════════════════════════ */}
       {hasH2H && activeTab === 'h2h' && (
-        <div className="space-y-4 sm:space-y-6 animate-fadeIn">
+        <div className="lg:pt-4 space-y-4 sm:space-y-6 animate-fadeIn">
           {/* Table Riwayat Pertandingan — IDENTIK DENGAN RIWAYAT PERTANDINGAN PEMAIN DI PROFIL */}
           <ScrollReveal>
-            <div className="-mx-3 sm:-mx-6 lg:mx-0 rounded-none lg:rounded-2xl overflow-hidden shadow-none border-x-0 border-y lg:border border-slate-200 bg-transparent">
+            <div className="-mx-3 sm:-mx-6 lg:mx-0 rounded-none lg:rounded-2xl overflow-hidden shadow-none border-x-0 border-t-0 border-b lg:border border-slate-200 bg-transparent">
             {/* Table Header */}
             <div
               className="grid px-3 sm:px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider items-center gap-2 sm:gap-3 bg-slate-50 border-b border-slate-200 text-slate-500"
@@ -1318,7 +1318,7 @@ export default function MatchTabs({ match, h2hMatches = [], matchArticles = [] }
       {/* ═══════════════════════════════════════════════════ */}
       {hasNews && activeTab === 'news' && (
         <div className="animate-fadeIn">
-          <div className="divide-y divide-slate-200/70 max-w-3xl">
+          <div className="divide-y divide-slate-100 border-b border-slate-100 max-w-3xl">
             {matchArticles.map((article) => (
               <Link
                 key={article.id}

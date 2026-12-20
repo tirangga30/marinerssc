@@ -726,7 +726,8 @@ html[data-theme="dark"] .border-rose-300 {
 }
 
 html[data-theme="dark"] .divide-slate-100>*,
-html[data-theme="dark"] .divide-slate-200>* {
+html[data-theme="dark"] .divide-slate-200>*,
+html[data-theme="dark"] .divide-slate-200\/70>* {
   border-color: rgba(51, 65, 85, 0.65);
 }
 
