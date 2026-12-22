@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { prisma } from '@/lib/db';
 import { getAdminSession } from '@/lib/auth';
 import {
@@ -142,10 +142,12 @@ export async function PUT(
     });
 
     const nameSlug = slugifyCompetitionName(competition.name);
+    revalidatePath('/');
     revalidatePath(`/competitions/${competition.slug}`);
     revalidatePath(`/competitions/${nameSlug}`);
     revalidatePath('/admin/competitions');
     revalidatePath('/matches');
+    try { revalidateTag('matches', 'max'); } catch {}
 
     return NextResponse.json({
       success: true,

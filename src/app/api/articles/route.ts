@@ -6,6 +6,7 @@ import { parseWibDate } from '@/lib/date';
 import { cleanupUnusedUploads } from '@/lib/cleanup';
 import { revalidateArticleCaches } from '@/lib/articleCache';
 import { ensureDbColumns } from '@/lib/dbMigrations';
+import { parseMatchIds, serializeMatchIds } from '@/lib/matchLinks';
 
 export async function GET() {
   try {
@@ -47,8 +48,8 @@ export async function POST(req: Request) {
 
     const thumbnailValue = validPhotos.length > 0 ? validPhotos.join('|||') : '/LOGIN.webp';
 
-    const linkedMatchId =
-      typeof data.matchId === 'string' && data.matchId.trim() ? data.matchId.trim() : null;
+    const linkedMatchIds = parseMatchIds(data.matchIds !== undefined ? data.matchIds : data.matchId);
+    const linkedMatchId = serializeMatchIds(linkedMatchIds);
 
     const articleData: any = {
       title: data.title,
@@ -68,8 +69,8 @@ export async function POST(req: Request) {
     await cleanupUnusedUploads();
 
     revalidateArticleCaches([article.slug]);
-    if (linkedMatchId) {
-      revalidatePath(`/matches/${linkedMatchId}`);
+    for (const mid of linkedMatchIds) {
+      revalidatePath(`/matches/${mid}`);
     }
 
     return NextResponse.json(article);

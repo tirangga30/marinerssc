@@ -7,6 +7,7 @@ import { cleanupUnusedUploads } from '@/lib/cleanup';
 import { renameArticleFolder } from '@/lib/fileNaming';
 import { revalidateArticleCaches } from '@/lib/articleCache';
 import { ensureDbColumns } from '@/lib/dbMigrations';
+import { parseMatchIds, serializeMatchIds } from '@/lib/matchLinks';
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -60,10 +61,11 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       validPhotos = newImages;
     }
 
-    const linkedMatchId =
-      data.matchId !== undefined
-        ? (typeof data.matchId === 'string' && data.matchId.trim() ? data.matchId.trim() : null)
-        : ((existingArticle as any).matchId ?? null);
+    const hasMatchInput = data.matchIds !== undefined || data.matchId !== undefined;
+    const nextMatchIds = hasMatchInput
+      ? parseMatchIds(data.matchIds !== undefined ? data.matchIds : data.matchId)
+      : parseMatchIds((existingArticle as any).matchId);
+    const linkedMatchId = serializeMatchIds(nextMatchIds);
 
     const articleData: any = {
       title: data.title,
@@ -86,9 +88,13 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     await cleanupUnusedUploads();
 
     revalidateArticleCaches([oldSlug, article.slug]);
-    const prevMatchId = (existingArticle as any).matchId;
-    if (prevMatchId) revalidatePath(`/matches/${prevMatchId}`);
-    if (linkedMatchId && linkedMatchId !== prevMatchId) revalidatePath(`/matches/${linkedMatchId}`);
+    const affectedMatchIds = new Set<string>([
+      ...parseMatchIds((existingArticle as any).matchId),
+      ...nextMatchIds,
+    ]);
+    for (const mid of affectedMatchIds) {
+      revalidatePath(`/matches/${mid}`);
+    }
 
     return NextResponse.json(article);
   } catch (error: any) {
@@ -122,8 +128,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     });
 
     revalidateArticleCaches([updated.slug]);
-    if ((existingArticle as any).matchId) {
-      revalidatePath(`/matches/${(existingArticle as any).matchId}`);
+    for (const mid of parseMatchIds((existingArticle as any).matchId)) {
+      revalidatePath(`/matches/${mid}`);
     }
 
     return NextResponse.json(updated);
@@ -152,8 +158,8 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
     await cleanupUnusedUploads();
 
     revalidateArticleCaches([existingArticle?.slug]);
-    if (existingArticle?.matchId) {
-      revalidatePath(`/matches/${existingArticle.matchId}`);
+    for (const mid of parseMatchIds(existingArticle?.matchId)) {
+      revalidatePath(`/matches/${mid}`);
     }
 
     return NextResponse.json({ success: true });

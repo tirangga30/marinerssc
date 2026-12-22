@@ -53,6 +53,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const title = String(body.title || '').trim();
     const youtubeUrl = String(body.youtubeUrl || '').trim();
+    const matchIds = Array.isArray(body.matchIds) ? body.matchIds : undefined;
     const matchId = body.matchId ? String(body.matchId).trim() : null;
     const publishedAt = body.publishedAt ? String(body.publishedAt) : new Date().toISOString();
     const id = body.id ? String(body.id).trim() : null;
@@ -64,16 +65,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Link YouTube wajib diisi' }, { status: 400 });
     }
 
-    const saved = await saveMatchVideo({
+    const { video: saved, previousMatchIds } = await saveMatchVideo({
       id,
       title,
       youtubeUrl,
+      matchIds,
       matchId,
       publishedAt,
     });
 
-    if (matchId) {
-      revalidatePath(`/matches/${matchId}`);
+    const affected = new Set<string>([...previousMatchIds, ...saved.matchIds]);
+    for (const mid of affected) {
+      revalidatePath(`/matches/${mid}`);
     }
     revalidatePath('/matches');
 
@@ -97,9 +100,9 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: 'ID video wajib disertakan' }, { status: 400 });
     }
 
-    const { deletedMatchId } = await deleteMatchVideo(id);
-    if (deletedMatchId) {
-      revalidatePath(`/matches/${deletedMatchId}`);
+    const { deletedMatchIds } = await deleteMatchVideo(id);
+    for (const mid of deletedMatchIds) {
+      revalidatePath(`/matches/${mid}`);
     }
     revalidatePath('/matches');
 

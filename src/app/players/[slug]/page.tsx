@@ -2,6 +2,7 @@ import React from 'react';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/db';
 import PlayerProfileView from '@/components/player/PlayerProfileView';
+import { getCompetitionLogosLookup } from '@/lib/competitionHub';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 60;
@@ -24,8 +25,10 @@ export default async function PlayerDetailPage({
   let member: any = null;
   let playerCardBg = '/bgprofil2.webp';
   let playerDefaultPhoto = '/playertemplate.webp';
+  let competitionLogos: Record<string, string> = {};
 
   try {
+    competitionLogos = await getCompetitionLogosLookup().catch(() => ({}));
     const systemSetting = await (prisma as any).systemSetting.findUnique({
       where: { id: 'default' },
     }).catch(() => null);
@@ -156,6 +159,7 @@ export default async function PlayerDetailPage({
       playerCardBg={playerCardBg}
       playerDefaultPhoto={playerDefaultPhoto}
       initialSeason={sParams?.season}
+      competitionLogos={competitionLogos}
     />
   );
 }

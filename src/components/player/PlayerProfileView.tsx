@@ -129,6 +129,7 @@ interface PlayerProfileViewProps {
   playerCardBg: string;
   playerDefaultPhoto: string;
   initialSeason?: string;
+  competitionLogos?: Record<string, string>;
 }
 
 export default function PlayerProfileView({
@@ -139,6 +140,7 @@ export default function PlayerProfileView({
   playerCardBg,
   playerDefaultPhoto,
   initialSeason,
+  competitionLogos = {},
 }: PlayerProfileViewProps) {
   // Tanggal laga pertama di mana pemain masuk lineup
   const matchesInLineup = activeMatches.filter((m: any) =>
@@ -679,6 +681,7 @@ export default function PlayerProfileView({
             player={player}
             selectedSeason={selectedSeason}
             hideSeasonTabs={true}
+            competitionLogos={competitionLogos}
           />
         </div>
       </ScrollReveal>

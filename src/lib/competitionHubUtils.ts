@@ -87,6 +87,35 @@ export function slugifyCompetitionName(name: string): string {
   );
 }
 
+export function resolveCompetitionLogo(
+  lookup: Record<string, string> | undefined | null,
+  info: {
+    competitionId?: string | null;
+    slug?: string | null;
+    name?: string | null;
+    season?: string | number | null;
+  }
+): string | null {
+  if (!lookup) return null;
+  if (info.competitionId && lookup[`id:${info.competitionId}`]) {
+    return lookup[`id:${info.competitionId}`];
+  }
+  if (info.slug && lookup[`slug:${info.slug.trim().toLowerCase()}`]) {
+    return lookup[`slug:${info.slug.trim().toLowerCase()}`];
+  }
+  const nameSlug = slugifyCompetitionName(info.name || 'FRIENDLY');
+  const yr = info.season
+    ? String(info.season).match(/\d{4}/)?.[0] || String(info.season).trim()
+    : '';
+  if (yr && lookup[`name:${nameSlug}::${yr}`]) {
+    return lookup[`name:${nameSlug}::${yr}`];
+  }
+  if (lookup[`name:${nameSlug}`]) {
+    return lookup[`name:${nameSlug}`];
+  }
+  return null;
+}
+
 export function normalizeCompetitionMode(
   type?: string | null,
   name?: string | null

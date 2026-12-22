@@ -12,6 +12,7 @@ import ScrollReveal from '@/components/ScrollReveal';
 import { getAllVenues, buildVenueMapsLookup } from '@/lib/venues';
 import VenueLink from '@/components/VenueLink';
 import CompetitionLink from '@/components/CompetitionLink';
+import { getCompetitionLogosLookup, resolveCompetitionLogo } from '@/lib/competitionHub';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 30;
@@ -20,7 +21,7 @@ const getCachedMatchesData = unstable_cache(
   async () => {
     try {
       await ensureDbColumns().catch(() => {});
-      const [seasons, allMatchesRaw, systemSetting, rawVenues] = await Promise.all([
+      const [seasons, allMatchesRaw, systemSetting, rawVenues, competitionLogos] = await Promise.all([
         prisma.season.findMany({
           orderBy: { year: 'desc' },
           select: { id: true, name: true, year: true, isCurrent: true },
@@ -36,11 +37,12 @@ const getCachedMatchesData = unstable_cache(
           where: { id: 'default' },
         }).catch(() => null),
         getAllVenues().catch(() => []),
+        getCompetitionLogosLookup().catch(() => ({} as Record<string, string>)),
       ]);
-      return { seasons, allMatchesRaw, systemSetting, venueMaps: buildVenueMapsLookup(rawVenues || []) };
+      return { seasons, allMatchesRaw, systemSetting, venueMaps: buildVenueMapsLookup(rawVenues || []), competitionLogos };
     } catch (e) {
       console.warn('Database unreachable in getCachedMatchesData, fallback to empty arrays:', e);
-      return { seasons: [], allMatchesRaw: [], systemSetting: null, venueMaps: {} as Record<string, string> };
+      return { seasons: [], allMatchesRaw: [], systemSetting: null, venueMaps: {} as Record<string, string>, competitionLogos: {} as Record<string, string> };
     }
   },
   ['mariners-matches-page-cache'],
@@ -259,12 +261,14 @@ function MatchListGroupedByCompetition({
   teamLogo,
   matchCardBg,
   venueMaps = {},
+  competitionLogos = {},
 }: {
   matches: any[];
   teamName?: string;
   teamLogo?: string;
   matchCardBg?: string;
   venueMaps?: Record<string, string>;
+  competitionLogos?: Record<string, string>;
 }) {
   if (matches.length === 0) {
     return <p className="text-center text-slate-500 text-xs py-8">Tidak ada pertandingan.</p>;
@@ -283,7 +287,23 @@ function MatchListGroupedByCompetition({
             {isNewComp && (
               <ScrollReveal>
                 <div className="flex items-center gap-2 pt-4 pb-2 border-b border-slate-200 mt-4 first:mt-0">
-                  <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black shrink-0" strokeWidth={2.4} />
+                  {(() => {
+                    const cLogo = resolveCompetitionLogo(competitionLogos, {
+                      competitionId: m.competitionId,
+                      slug: m.competitionRef?.slug,
+                      name: m.competition || 'FRIENDLY',
+                      season: m.seasonName,
+                    });
+                    return cLogo ? (
+                      <img
+                        src={cLogo}
+                        alt={m.competition || 'Kompetisi'}
+                        className="w-4 h-4 sm:w-5 sm:h-5 object-contain shrink-0"
+                      />
+                    ) : (
+                      <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black shrink-0" strokeWidth={2.4} />
+                    );
+                  })()}
                   <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
                     <CompetitionLink
                       name={m.competition || 'FRIENDLY'}
@@ -319,7 +339,7 @@ export default async function MatchesPage({
   const cookieStore = await cookies();
   const cookieSeason = cookieStore.get('public_season')?.value;
 
-  const { seasons, allMatchesRaw: allRaw, systemSetting, venueMaps = {} } = await getCachedMatchesData();
+  const { seasons, allMatchesRaw: allRaw, systemSetting, venueMaps = {}, competitionLogos = {} } = await getCachedMatchesData();
   const displayTeamName = systemSetting?.teamName || 'TEAM';
   const displayTeamLogo = systemSetting?.teamLogo || '/defaultteam.webp';
   const displayMatchCardBg = systemSetting?.matchCardBg || '/stadium.webp';
@@ -411,7 +431,7 @@ export default async function MatchesPage({
                   <span className="text-[10px] font-bold text-slate-500">({upcomingMatches.length})</span>
                 </div>
               </ScrollReveal>
-              <MatchListGroupedByCompetition matches={upcomingMatches} teamName={displayTeamName} teamLogo={displayTeamLogo} matchCardBg={displayMatchCardBg} venueMaps={venueMaps} />
+              <MatchListGroupedByCompetition matches={upcomingMatches} teamName={displayTeamName} teamLogo={displayTeamLogo} matchCardBg={displayMatchCardBg} venueMaps={venueMaps} competitionLogos={competitionLogos} />
             </div>
           )}
 
@@ -426,13 +446,13 @@ export default async function MatchesPage({
                   <span className="text-[10px] font-bold text-slate-500">({finishedMatches.length})</span>
                 </div>
               </ScrollReveal>
-              <MatchListGroupedByCompetition matches={finishedMatches} teamName={displayTeamName} teamLogo={displayTeamLogo} matchCardBg={displayMatchCardBg} venueMaps={venueMaps} />
+              <MatchListGroupedByCompetition matches={finishedMatches} teamName={displayTeamName} teamLogo={displayTeamLogo} matchCardBg={displayMatchCardBg} venueMaps={venueMaps} competitionLogos={competitionLogos} />
             </div>
           )}
         </div>
       ) : (
         <div>
-          <MatchListGroupedByCompetition matches={filteredMatches} teamName={displayTeamName} teamLogo={displayTeamLogo} matchCardBg={displayMatchCardBg} venueMaps={venueMaps} />
+          <MatchListGroupedByCompetition matches={filteredMatches} teamName={displayTeamName} teamLogo={displayTeamLogo} matchCardBg={displayMatchCardBg} venueMaps={venueMaps} competitionLogos={competitionLogos} />
         </div>
       )}
     </div>

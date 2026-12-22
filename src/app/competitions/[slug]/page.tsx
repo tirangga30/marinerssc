@@ -6,8 +6,10 @@ import {
   UnifiedCompetitionMatch,
   calculateFifaStandings,
   getCompetitionHubData,
+  getCompetitionLogosLookup,
   normalizeCompetitionMode,
   normalizeStageLabel,
+  resolveCompetitionLogo,
   slugifyCompetitionName,
 } from '@/lib/competitionHub';
 import CompetitionHubClient from '@/components/CompetitionHubClient';
@@ -168,7 +170,18 @@ export default async function CompetitionDetailPage({
     siblingComps.find((c) => extractSeasonYear(c.season) === activeSeason) || targetComp || null;
 
   const mode = normalizeCompetitionMode(activeCompRecord?.type, competitionName);
-  const hubData = activeCompRecord ? await getCompetitionHubData(activeCompRecord.id) : null;
+  const [hubData, compLogosLookup] = await Promise.all([
+    activeCompRecord ? getCompetitionHubData(activeCompRecord.id) : Promise.resolve(null),
+    getCompetitionLogosLookup().catch(() => ({} as Record<string, string>)),
+  ]);
+  const resolvedCompLogo =
+    hubData?.logoUrl ||
+    resolveCompetitionLogo(compLogosLookup, {
+      competitionId: activeCompRecord?.id,
+      slug: activeCompRecord?.slug,
+      name: competitionName,
+      season: activeSeason,
+    });
 
   // Filter our club's official matches for this competition + active season
   const ourSeasonMatches = allOurMatches.filter((m) => {
@@ -230,7 +243,7 @@ export default async function CompetitionDetailPage({
     <CompetitionHubClient
       competitionName={competitionName}
       seasonLabel={activeSeason}
-      logoUrl={hubData?.logoUrl || null}
+      logoUrl={resolvedCompLogo}
       mode={mode}
       seasonOptions={seasonOptionsSorted.map((s) => ({ season: s.season, href: s.href }))}
       matches={allUnifiedMatches}

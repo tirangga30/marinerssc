@@ -19,6 +19,7 @@ import {
   StandingsRow,
   UnifiedCompetitionMatch,
   getStageSortOrder,
+  resolveCompetitionLogo,
 } from '@/lib/competitionHubUtils';
 
 const BallIcon = ({ size = 16 }: { size?: number }) => (
@@ -124,6 +125,7 @@ interface MatchTabsProps {
     standings: StandingsRow[];
     matches: UnifiedCompetitionMatch[];
   } | null;
+  competitionLogos?: Record<string, string>;
 }
 
 const getArticleMainThumb = (thumbnail: string) => {
@@ -156,6 +158,7 @@ export default function MatchTabs({
   matchArticles = [],
   matchVideos = [],
   competitionTabData = null,
+  competitionLogos = {},
 }: MatchTabsProps) {
   const { teamName, teamLogo, playerDefaultPhoto } = useSystemSetting();
   const defaultPlayerTemplate = playerDefaultPhoto || '/playertemplate.webp';
@@ -1152,85 +1155,85 @@ export default function MatchTabs({
       )}
 
       {/* ═══════════════════════════════════════════════════ */}
-      {/* TAB CONTENT: SQUAD LIST                             */}
+      {/* TAB CONTENT: SQUAD LIST (Edge-to-Edge seperti Starting) */}
       {/* ═══════════════════════════════════════════════════ */}
       {showSquadTab && activeTab === 'squad' && (
-        <div className="pt-3 sm:pt-4 max-w-3xl mx-auto animate-fadeIn">
-          {/* Squad List Box (Identik dengan Box Starting) */}
+        <div className="lg:pt-4 max-w-3xl mx-auto animate-fadeIn">
+          {/* Squad List (Identik dengan Starting — Edge-to-Edge, Judul Pakai Latar, Daftar Pemain Tanpa Latar) */}
           <ScrollReveal>
-            <div className="bg-white p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h4 className="text-sm sm:text-base font-black uppercase text-slate-900">
-                  Squad List
-                </h4>
+            <div className="-mx-3 sm:-mx-6 lg:mx-0 bg-transparent">
+              <div className="flex items-center justify-between bg-white border-b lg:border border-slate-200/80 px-4 sm:px-5 py-3 lg:rounded-xl">
+                <div>
+                  <h4 className="text-sm sm:text-base font-black uppercase text-slate-900">
+                    Squad List
+                  </h4>
+                </div>
+                <span className="text-xs font-bold text-slate-500">
+                  {squadListItems.length} Pemain
+                </span>
               </div>
-              <span className="text-xs font-bold text-slate-500">
-                {squadListItems.length} Pemain
-              </span>
-            </div>
 
-            {squadListItems.length === 0 ? (
-              <p className="text-xs text-slate-500 py-6 text-center">
-                Belum ada pemain yang mengonfirmasi kehadiran.
-              </p>
-            ) : (
-              <div className="divide-y divide-slate-100">
-                {squadListItems.map((item) => {
-                  const p = item.player!;
-                  const isLoan = Boolean(
-                    p.isGuest ||
-                    item.playerType === 'LOAN' ||
-                    item.playerType === 'GUEST' ||
-                    (p as any).playerType === 'LOAN' ||
-                    (p as any).playerType === 'GUEST'
-                  );
-                  const isGuest = isLoan;
-                  const Content = (
-                    <>
-                      {/* Photo Avatar */}
-                      <div className="w-8 h-8 rounded-full overflow-hidden border border-slate-200 shrink-0 bg-slate-100">
-                        <img
-                          src={(p.photoUrl && p.photoUrl !== '/playertemplate.webp') ? p.photoUrl : defaultPlayerTemplate}
-                          alt={p.name}
-                          className="w-full h-full object-cover object-top scale-[1.35] origin-top"
-                        />
+              {squadListItems.length === 0 ? (
+                <p className="text-xs text-slate-500 py-6 text-center bg-transparent">
+                  Belum ada pemain yang mengonfirmasi kehadiran.
+                </p>
+              ) : (
+                <div className="divide-y divide-slate-100 border-b border-slate-100 bg-transparent px-3 sm:px-5 lg:px-1">
+                  {squadListItems.map((item) => {
+                    const p = item.player!;
+                    const isLoan = Boolean(
+                      p.isGuest ||
+                      item.playerType === 'LOAN' ||
+                      item.playerType === 'GUEST' ||
+                      (p as any).playerType === 'LOAN' ||
+                      (p as any).playerType === 'GUEST'
+                    );
+                    const isGuest = isLoan;
+                    const Content = (
+                      <>
+                        {/* Photo Avatar */}
+                        <div className="w-8 h-8 rounded-full overflow-hidden border border-slate-200 shrink-0 bg-slate-100">
+                          <img
+                            src={(p.photoUrl && p.photoUrl !== '/playertemplate.webp') ? p.photoUrl : defaultPlayerTemplate}
+                            alt={p.name}
+                            className="w-full h-full object-cover object-top scale-[1.35] origin-top"
+                          />
+                        </div>
+
+                        {/* Squad Number — Compact Aligned Column */}
+                        <span className="w-5 text-center text-xs font-black text-blue-600 font-mono shrink-0">
+                          {p.number}
+                        </span>
+
+                        {/* Player Name — Tight Left */}
+                        <span className="flex-1 text-xs sm:text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors truncate flex items-center gap-1.5">
+                          <span>{p.name}</span>
+                          {isGuest && <span className="text-[9px] px-1 py-0.2 rounded bg-amber-100 text-amber-700 border border-amber-300">Loan</span>}
+                        </span>
+
+                        {/* Position */}
+                        <span className="text-[10px] font-bold text-slate-400 uppercase shrink-0">
+                          {p.position}
+                        </span>
+                      </>
+                    );
+
+                    return isGuest ? (
+                      <div key={item.id} className="flex items-center gap-2 py-2 px-1.5 text-slate-800 select-none">
+                        {Content}
                       </div>
-
-                      {/* Squad Number — Compact Aligned Column */}
-                      <span className="w-5 text-center text-xs font-black text-blue-600 font-mono shrink-0">
-                        {p.number}
-                      </span>
-
-                      {/* Player Name — Tight Left */}
-                      <span className="flex-1 text-xs sm:text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors truncate flex items-center gap-1">
-                        {p.name}
-                        {isGuest && <span className="text-[9px] px-1 py-0.2 rounded bg-amber-100 text-amber-700 border border-amber-300">Loan</span>}
-                      </span>
-
-                      {/* Position */}
-                      <span className="text-[10px] font-bold text-slate-400 uppercase shrink-0">
-                        {p.position}
-                      </span>
-                    </>
-                  );
-
-                  return isGuest ? (
-                    <div key={item.id} className="flex items-center gap-2 py-2 px-1.5 text-slate-800 select-none">
-                      {Content}
-                    </div>
-                  ) : (
-                    <Link
-                      key={item.id}
-                      href={`/players/${p.slug}`}
-                      className="flex items-center gap-2 py-2 hover:bg-slate-50 px-1.5 transition-colors group"
-                    >
-                      {Content}
-                    </Link>
-                  );
-                })}
-              </div>
-            )}
+                    ) : (
+                      <Link
+                        key={item.id}
+                        href={`/players/${p.slug}`}
+                        className="flex items-center gap-2 py-2 hover:bg-slate-50 px-1.5 transition-colors group"
+                      >
+                        {Content}
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </ScrollReveal>
         </div>
@@ -1598,7 +1601,21 @@ export default function MatchTabs({
                         }`}
                       >
                         <div className="flex items-center gap-1.5 sm:gap-2">
-                          <Trophy className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-black shrink-0" strokeWidth={2.4} />
+                          {(() => {
+                            const h2hCompLogo = resolveCompetitionLogo(competitionLogos, {
+                              name: hMatch.competition || 'FRIENDLY',
+                              season: seasonYear,
+                            });
+                            return h2hCompLogo ? (
+                              <img
+                                src={h2hCompLogo}
+                                alt={hMatch.competition || 'Kompetisi'}
+                                className="w-3.5 h-3.5 sm:w-4 sm:h-4 object-contain shrink-0"
+                              />
+                            ) : (
+                              <Trophy className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-black shrink-0" strokeWidth={2.4} />
+                            );
+                          })()}
                           <CompetitionLink
                             name={hMatch.competition || 'FRIENDLY'}
                             season={seasonYear}

@@ -2,6 +2,7 @@ import React from 'react';
 import { prisma } from '@/lib/db';
 import HomeClientView from '@/components/HomeClientView';
 import { getAllVenues, buildVenueMapsLookup } from '@/lib/venues';
+import { getCompetitionLogosLookup } from '@/lib/competitionHub';
 
 export const revalidate = 60;
 
@@ -73,6 +74,7 @@ export default async function HomePage() {
   let heroPosters: any[] = [];
   let systemSetting: any = null;
   let venueMaps: Record<string, string> = {};
+  let competitionLogos: Record<string, string> = {};
 
   try {
     const [
@@ -86,6 +88,7 @@ export default async function HomePage() {
       rawPosters,
       rawSetting,
       rawVenues,
+      fetchedCompLogos,
     ] = await Promise.all([
       prisma.footballMatch.findMany({
         select: {
@@ -226,7 +229,9 @@ export default async function HomePage() {
         where: { id: 'default' },
       }).catch(() => null),
       getAllVenues().catch(() => []),
+      getCompetitionLogosLookup().catch(() => ({} as Record<string, string>)),
     ]);
+    competitionLogos = fetchedCompLogos || {};
 
     let friendlyCounter = 0;
     matches = rawMatches.map((m: any) => {
@@ -376,6 +381,7 @@ export default async function HomePage() {
     allPlayers: featuredPlayers,
     defaultSelectedSeason: activeSeason,
     venueMaps,
+    competitionLogos,
   };
 
   const communityData = {

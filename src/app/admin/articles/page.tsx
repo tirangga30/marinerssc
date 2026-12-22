@@ -19,6 +19,8 @@ import {
   EyeOff,
 } from 'lucide-react';
 import ImageCropperModal from '@/components/ImageCropperModal';
+import MatchMultiSelect from '@/components/admin/MatchMultiSelect';
+import { parseMatchIds } from '@/lib/matchLinks';
 import { WIB_TIMEZONE } from '@/lib/date';
 
 interface Article {
@@ -60,7 +62,7 @@ export default function AdminArticlesPage() {
     photos: ['', '', '', '', ''] as string[],
     content: '',
     publishedAt: '',
-    matchId: '',
+    matchIds: [] as string[],
   });
 
   // Cropper Modal state
@@ -143,7 +145,7 @@ export default function AdminArticlesPage() {
       photos: ['', '', '', '', ''],
       content: '',
       publishedAt: new Date().toISOString().slice(0, 10),
-      matchId: '',
+      matchIds: [],
     });
     setShowModal(true);
   };
@@ -162,7 +164,7 @@ export default function AdminArticlesPage() {
       photos: paddedPhotos,
       content: art.content,
       publishedAt: formatDateForInput(art.publishedAt),
-      matchId: art.matchId || '',
+      matchIds: parseMatchIds(art.matchId),
     });
     setShowModal(true);
   };
@@ -285,7 +287,7 @@ export default function AdminArticlesPage() {
         images: validPhotos,
         content: formData.content,
         publishedAt: formData.publishedAt,
-        matchId: formData.matchId || null,
+        matchIds: formData.matchIds,
       };
 
       const res = await fetch(url, {
@@ -407,14 +409,17 @@ export default function AdminArticlesPage() {
                     <h3 className="text-xs font-bold text-slate-900 line-clamp-2 leading-snug">{art.title}</h3>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <p className="text-[10px] text-slate-500 font-medium">{photos.length} Foto</p>
-                      {art.matchId && (() => {
-                        const linked = matches.find((m) => m.id === art.matchId);
+                      {parseMatchIds(art.matchId).map((mid) => {
+                        const linked = matches.find((m) => m.id === mid);
                         return linked ? (
-                          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 truncate max-w-[180px]">
+                          <span
+                            key={mid}
+                            className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 truncate max-w-[180px]"
+                          >
                             Match: vs {linked.opponentName}
                           </span>
                         ) : null;
-                      })()}
+                      })}
                     </div>
                   </div>
 
@@ -490,14 +495,21 @@ export default function AdminArticlesPage() {
                       <img src={mainThumb} alt={art.title} className="w-8 aspect-[4/5] rounded-lg object-cover border border-slate-200 shadow-xs" />
                       <div className="min-w-0">
                         <span className="font-bold text-slate-900 block">{art.title}</span>
-                        {art.matchId && (() => {
-                          const linked = matches.find((m) => m.id === art.matchId);
-                          return linked ? (
-                            <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                              Match: {formatMatchLabel(linked)}
-                            </span>
-                          ) : null;
-                        })()}
+                        {parseMatchIds(art.matchId).length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-0.5">
+                            {parseMatchIds(art.matchId).map((mid) => {
+                              const linked = matches.find((m) => m.id === mid);
+                              return linked ? (
+                                <span
+                                  key={mid}
+                                  className="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                >
+                                  Match: {formatMatchLabel(linked)}
+                                </span>
+                              ) : null;
+                            })}
+                          </div>
+                        )}
                       </div>
                     </td>
                     <td className="p-3">
@@ -634,25 +646,19 @@ export default function AdminArticlesPage() {
                 </div>
               </div>
 
-              {/* Optional Match Link */}
+              {/* Optional Multi-Match Link */}
               <div className="space-y-1.5 sm:space-y-2">
                 <label className="font-bold text-slate-700 uppercase text-xs flex items-center gap-2">
-                  <Layers className="w-3.5 h-3.5 text-blue-600" /> Tautkan ke Pertandingan (Opsional)
+                  <Layers className="w-3.5 h-3.5 text-blue-600" /> Tautkan ke Pertandingan (Bisa Pilih Lebih dari 1, Opsional)
                 </label>
-                <select
-                  value={formData.matchId}
-                  onChange={(e) => setFormData({ ...formData, matchId: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 text-xs focus:outline-hidden focus:border-blue-500 transition-colors font-medium cursor-pointer"
-                >
-                  <option value="">-- Tidak ditautkan ke pertandingan --</option>
-                  {matches.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {formatMatchLabel(m)}
-                    </option>
-                  ))}
-                </select>
+                <MatchMultiSelect
+                  options={matches.map((m) => ({ id: m.id, label: formatMatchLabel(m) }))}
+                  selectedIds={formData.matchIds}
+                  onChange={(nextIds) => setFormData({ ...formData, matchIds: nextIds })}
+                  placeholder="Cari lawan / musim / babak..."
+                />
                 <p className="text-[10px] text-slate-500">
-                  Jika dipilih, berita ini juga akan muncul di menu <strong>Berita</strong> pada halaman detail pertandingan tersebut.
+                  Berita ini akan muncul di tab <strong>Berita</strong> pada semua halaman detail pertandingan yang dipilih.
                 </p>
               </div>
 

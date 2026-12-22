@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import { formatWibDate } from '@/lib/date';
 import { extractYoutubeId, getYoutubeThumbnailUrl } from '@/lib/videoUtils';
+import { parseMatchIds } from '@/lib/matchLinks';
+import MatchMultiSelect from '@/components/admin/MatchMultiSelect';
 
 interface VideoRecord {
   id: string;
@@ -25,6 +27,7 @@ interface VideoRecord {
   youtubeUrl: string;
   youtubeId: string | null;
   matchId: string | null;
+  matchIds?: string[];
   publishedAt: string;
 }
 
@@ -62,7 +65,7 @@ export default function AdminVideosPage() {
     title: '',
     publishedDate: toDateInputWib(),
     youtubeUrl: '',
-    matchId: '',
+    matchIds: [] as string[],
   });
 
   const showToast = (type: 'success' | 'error', text: string) => {
@@ -100,7 +103,7 @@ export default function AdminVideosPage() {
       title: '',
       publishedDate: toDateInputWib(),
       youtubeUrl: '',
-      matchId: '',
+      matchIds: [],
     });
     setShowModal(true);
   };
@@ -111,7 +114,7 @@ export default function AdminVideosPage() {
       title: v.title,
       publishedDate: toDateInputWib(v.publishedAt),
       youtubeUrl: v.youtubeUrl,
-      matchId: v.matchId || '',
+      matchIds: v.matchIds && v.matchIds.length > 0 ? v.matchIds : parseMatchIds(v.matchId),
     });
     setShowModal(true);
   };
@@ -137,7 +140,7 @@ export default function AdminVideosPage() {
           title: form.title.trim(),
           publishedAt: pubIso,
           youtubeUrl: form.youtubeUrl.trim(),
-          matchId: form.matchId || null,
+          matchIds: form.matchIds,
         }),
       });
       const data = await res.json();
@@ -173,13 +176,16 @@ export default function AdminVideosPage() {
     }
   };
 
-  const getMatchLabel = (matchId: string | null) => {
-    if (!matchId) return null;
-    const m = matches.find((item) => item.id === matchId);
-    if (!m) return null;
+  const formatMatchOptionLabel = (m: MatchOption) => {
     const d = formatWibDate(m.matchDate, { day: '2-digit', month: 'short', year: 'numeric' });
     const score = m.homeScore !== null && m.awayScore !== null ? ` (${m.homeScore}-${m.awayScore})` : '';
     return `${d} • vs ${m.opponentName}${score} [${m.competition}]`;
+  };
+
+  const getMatchLabel = (matchId: string | null) => {
+    if (!matchId) return null;
+    const m = matches.find((item) => item.id === matchId);
+    return m ? formatMatchOptionLabel(m) : null;
   };
 
   const previewYtId = extractYoutubeId(form.youtubeUrl);
@@ -252,7 +258,8 @@ export default function AdminVideosPage() {
           <div className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 overflow-hidden shadow-xs">
             {videos.map((v) => {
               const thumb = getYoutubeThumbnailUrl(v.youtubeUrl, v.youtubeId);
-              const matchLabel = getMatchLabel(v.matchId);
+              const linkedMatchIds =
+                v.matchIds && v.matchIds.length > 0 ? v.matchIds : parseMatchIds(v.matchId);
               return (
                 <div
                   key={v.id}
@@ -287,7 +294,7 @@ export default function AdminVideosPage() {
                         {v.title}
                         <ExternalLink className="w-3 h-3 shrink-0 text-slate-400" />
                       </a>
-                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
                         <span>
                           {formatWibDate(v.publishedAt, {
                             day: 'numeric',
@@ -295,11 +302,17 @@ export default function AdminVideosPage() {
                             year: 'numeric',
                           })}
                         </span>
-                        {matchLabel && (
-                          <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold">
-                            {matchLabel}
-                          </span>
-                        )}
+                        {linkedMatchIds.map((mid) => {
+                          const lbl = getMatchLabel(mid);
+                          return lbl ? (
+                            <span
+                              key={mid}
+                              className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold"
+                            >
+                              {lbl}
+                            </span>
+                          ) : null;
+                        })}
                       </div>
                     </div>
                   </div>
@@ -404,35 +417,17 @@ export default function AdminVideosPage() {
                 )}
               </div>
 
-              {/* 4. Pilihan Pertandingan */}
+              {/* 4. Pilihan Pertandingan (Multi-Select) */}
               <div>
-                <label className="text-xs font-bold uppercase text-slate-700 block mb-1">
-                  Pilihan Pertandingan
+                <label className="text-xs font-bold uppercase text-slate-700 block mb-1.5">
+                  Pilihan Pertandingan (Bisa Pilih Lebih dari 1)
                 </label>
-                <select
-                  value={form.matchId}
-                  onChange={(e) => setForm({ ...form, matchId: e.target.value })}
-                  className="w-full p-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 font-bold text-sm outline-none focus:border-blue-500 cursor-pointer"
-                >
-                  <option value="">-- Tidak Ditautkan ke Pertandingan --</option>
-                  {matches.map((m) => {
-                    const d = formatWibDate(m.matchDate, {
-                      day: '2-digit',
-                      month: 'short',
-                      year: 'numeric',
-                    });
-                    const score =
-                      m.homeScore !== null && m.awayScore !== null
-                        ? ` (${m.homeScore}-${m.awayScore})`
-                        : '';
-                    return (
-                      <option key={m.id} value={m.id}>
-                        {d} • vs {m.opponentName}
-                        {score} [{m.competition}]
-                      </option>
-                    );
-                  })}
-                </select>
+                <MatchMultiSelect
+                  options={matches.map((m) => ({ id: m.id, label: formatMatchOptionLabel(m) }))}
+                  selectedIds={form.matchIds}
+                  onChange={(nextIds) => setForm({ ...form, matchIds: nextIds })}
+                  placeholder="Cari lawan / tanggal / kompetisi..."
+                />
               </div>
 
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">

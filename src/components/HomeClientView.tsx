@@ -11,6 +11,7 @@ import MatchTimer from '@/components/MatchTimer';
 import LiveScoreDisplay from '@/components/LiveScoreDisplay';
 import VenueLink from '@/components/VenueLink';
 import CompetitionLink from '@/components/CompetitionLink';
+import { resolveCompetitionLogo } from '@/lib/competitionHubUtils';
 import { formatWibDate, formatWibTime } from '@/lib/date';
 import { getMainThumbnail } from '@/lib/articles';
 import CommunityRegistrationModal from '@/components/CommunityRegistrationModal';
@@ -61,6 +62,7 @@ interface HomeClientViewProps {
     allPlayers?: any[];
     defaultSelectedSeason?: string;
     venueMaps?: Record<string, string>;
+    competitionLogos?: Record<string, string>;
   };
   communityData: {
     nextFunMatch: any;
@@ -688,7 +690,23 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                 <div className="flex items-center justify-between border-b border-slate-400/80 pb-2 sm:pb-4 mb-3 sm:mb-6">
                   {/* Ujung Kiri: Kompetisi, Tahun Musim, dan Stage/Babak/Matchday */}
                   <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap min-w-0 pr-2">
-                    <Trophy className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-black shrink-0" strokeWidth={2.4} />
+                    {(() => {
+                      const nextCompLogo = resolveCompetitionLogo(mainSquadData.competitionLogos, {
+                        competitionId: currentNextMatch?.competitionId,
+                        slug: currentNextMatch?.competitionRef?.slug,
+                        name: currentNextMatch?.competition || 'FRIENDLY',
+                        season: currentNextMatch?.seasonName || selectedSeason,
+                      });
+                      return nextCompLogo ? (
+                        <img
+                          src={nextCompLogo}
+                          alt={currentNextMatch?.competition || 'Kompetisi'}
+                          className="w-4 h-4 sm:w-5 sm:h-5 object-contain shrink-0"
+                        />
+                      ) : (
+                        <Trophy className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-black shrink-0" strokeWidth={2.4} />
+                      );
+                    })()}
                     <CompetitionLink
                       name={currentNextMatch?.competition || 'FRIENDLY'}
                       slug={currentNextMatch?.competitionRef?.slug}
@@ -887,7 +905,23 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                           <div className="flex items-center justify-between border-b border-slate-400/80 pb-2 sm:pb-4 mb-3 sm:mb-6">
                             {/* UJUNG KIRI: KOMPETISI, TAHUN MUSIM, DAN STAGE/BABAK/MATCHDAY */}
                             <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap min-w-0 pr-2">
-                              <Trophy className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-black shrink-0" strokeWidth={2.4} />
+                              {(() => {
+                                const mCompLogo = resolveCompetitionLogo(mainSquadData.competitionLogos, {
+                                  competitionId: m.competitionId,
+                                  slug: m.competitionRef?.slug,
+                                  name: compName,
+                                  season: seasonYear,
+                                });
+                                return mCompLogo ? (
+                                  <img
+                                    src={mCompLogo}
+                                    alt={compName}
+                                    className="w-3.5 h-3.5 sm:w-4 sm:h-4 object-contain shrink-0"
+                                  />
+                                ) : (
+                                  <Trophy className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-black shrink-0" strokeWidth={2.4} />
+                                );
+                              })()}
                               <CompetitionLink
                                 name={compName}
                                 slug={m.competitionRef?.slug}

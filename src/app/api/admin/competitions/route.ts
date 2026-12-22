@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getAdminSession } from '@/lib/auth';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { getAllCompetitionHubLogos, saveCompetitionHubData, slugifyCompetitionName } from '@/lib/competitionHub';
 
 export async function GET(req: Request) {
@@ -106,9 +106,11 @@ export async function POST(req: Request) {
       await saveCompetitionHubData(competition.id, { logoUrl: String(logoUrl).trim() }).catch(() => {});
     }
 
+    revalidatePath('/');
     revalidatePath('/matches');
     revalidatePath(`/competitions/${slug}`);
     revalidatePath(`/competitions/${slugifyCompetitionName(cleanName)}`);
+    try { revalidateTag('matches', 'max'); } catch {}
 
     return NextResponse.json(competition);
   } catch (error: any) {
@@ -191,9 +193,11 @@ export async function PUT(req: Request) {
       await saveCompetitionHubData(id, { logoUrl: logoUrl ? String(logoUrl).trim() : null }).catch(() => {});
     }
 
+    revalidatePath('/');
     revalidatePath('/matches');
     revalidatePath(`/competitions/${newSlug}`);
     revalidatePath(`/competitions/${slugifyCompetitionName(cleanName)}`);
+    try { revalidateTag('matches', 'max'); } catch {}
 
     return NextResponse.json(updated);
   } catch (error: any) {

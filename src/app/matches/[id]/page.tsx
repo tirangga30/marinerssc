@@ -19,11 +19,14 @@ import { getAllVenues, buildVenueMapsLookup } from '@/lib/venues';
 import VenueLink from '@/components/VenueLink';
 import CompetitionLink from '@/components/CompetitionLink';
 import { getVideosByMatchId } from '@/lib/videos';
+import { parseMatchIds } from '@/lib/matchLinks';
 import {
   getCompetitionHubData,
+  getCompetitionLogosLookup,
   normalizeCompetitionMode,
   normalizeStageLabel,
   calculateFifaStandings,
+  resolveCompetitionLogo,
   slugifyCompetitionName,
   UnifiedCompetitionMatch,
   StandingsRow,
@@ -271,7 +274,7 @@ export default async function MatchDetailPage({
     const [fetchedArticles, fetchedVideos] = await Promise.all([
       (prisma.article as any).findMany({
         where: {
-          matchId: match.id,
+          matchId: { contains: match.id },
           isHidden: false,
         },
         orderBy: { publishedAt: 'desc' },
@@ -283,11 +286,14 @@ export default async function MatchDetailPage({
           thumbnail: true,
           content: true,
           publishedAt: true,
+          matchId: true,
         },
       }),
       getVideosByMatchId(match.id).catch(() => []),
     ]);
-    matchArticles = fetchedArticles || [];
+    matchArticles = (fetchedArticles || []).filter((art: any) =>
+      parseMatchIds(art.matchId).includes(match.id)
+    );
     matchVideos = fetchedVideos || [];
   } catch (artErr) {
     console.warn('Error fetching match articles/videos:', artErr);
@@ -295,6 +301,7 @@ export default async function MatchDetailPage({
 
   // Resolve Competition Hub Data (Logo + Klasemen/Bagan tab for League / Tournament)
   let competitionLogoUrl: string | null = null;
+  let competitionLogos: Record<string, string> = {};
   let competitionTabData: {
     mode: 'LEAGUE' | 'TOURNAMENT';
     competitionName: string;
@@ -303,6 +310,7 @@ export default async function MatchDetailPage({
   } | null = null;
 
   try {
+    competitionLogos = await getCompetitionLogosLookup().catch(() => ({}));
     let compRecord: { id: string; slug: string; name: string; season: string; type: string } | null =
       match.competitionRef || null;
 
@@ -322,7 +330,14 @@ export default async function MatchDetailPage({
 
     const compMode = normalizeCompetitionMode(compRecord?.type, match.competition);
     const hubData = compRecord ? await getCompetitionHubData(compRecord.id) : null;
-    competitionLogoUrl = hubData?.logoUrl || null;
+    competitionLogoUrl =
+      hubData?.logoUrl ||
+      resolveCompetitionLogo(competitionLogos, {
+        competitionId: compRecord?.id,
+        slug: compRecord?.slug,
+        name: compRecord?.name || match.competition || 'FRIENDLY',
+        season: seasonYear,
+      });
 
     if (compMode === 'LEAGUE' || compMode === 'TOURNAMENT') {
       const targetNameSlug = slugifyCompetitionName(compRecord?.name || match.competition || '');
@@ -590,6 +605,7 @@ export default async function MatchDetailPage({
           matchArticles={matchArticles}
           matchVideos={matchVideos}
           competitionTabData={competitionTabData}
+          competitionLogos={competitionLogos}
         />
       </React.Suspense>
 

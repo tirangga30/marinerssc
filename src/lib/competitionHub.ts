@@ -4,6 +4,7 @@ import {
   CompetitionTeam,
   CompetitionExternalMatch,
   CompetitionHubData,
+  slugifyCompetitionName,
 } from './competitionHubUtils';
 
 export * from './competitionHubUtils';
@@ -123,6 +124,37 @@ export async function getAllCompetitionHubLogos(): Promise<
     console.warn('getAllCompetitionHubLogos error:', err);
   }
   return map;
+}
+
+export async function getCompetitionLogosLookup(): Promise<Record<string, string>> {
+  const lookup: Record<string, string> = {};
+  try {
+    const [comps, hubMap] = await Promise.all([
+      prisma.competition.findMany({
+        select: { id: true, name: true, slug: true, season: true },
+        orderBy: [{ season: 'desc' }, { createdAt: 'desc' }],
+      }),
+      getAllCompetitionHubLogos(),
+    ]);
+
+    for (const c of comps) {
+      const logo = hubMap[c.id]?.logoUrl;
+      if (!logo) continue;
+      lookup[`id:${c.id}`] = logo;
+      if (c.slug) lookup[`slug:${c.slug.trim().toLowerCase()}`] = logo;
+      const nameSlug = slugifyCompetitionName(c.name);
+      const yr = c.season ? c.season.match(/\d{4}/)?.[0] || c.season.trim() : '';
+      if (yr && !lookup[`name:${nameSlug}::${yr}`]) {
+        lookup[`name:${nameSlug}::${yr}`] = logo;
+      }
+      if (!lookup[`name:${nameSlug}`]) {
+        lookup[`name:${nameSlug}`] = logo;
+      }
+    }
+  } catch (err) {
+    console.warn('getCompetitionLogosLookup error:', err);
+  }
+  return lookup;
 }
 
 export async function saveCompetitionHubData(

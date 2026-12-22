@@ -6,6 +6,7 @@ import { Shield, ChevronDown, ChevronUp, Trophy } from 'lucide-react';
 import { useSystemSetting } from '@/context/SystemSettingContext';
 import { isMatchOnOrAfterEnrollment, resolveNonSquadMatchStatus, toWibDateKey } from '@/lib/seasonPlayer';
 import CompetitionLink from '@/components/CompetitionLink';
+import { resolveCompetitionLogo } from '@/lib/competitionHubUtils';
 
 /* FontAwesome soccer ball icon */
 const BallIcon = ({ size = 16 }: { size?: number }) => (
@@ -44,6 +45,7 @@ interface PlayerMatchHistoryProps {
   selectedSeason?: string;
   onSelectSeason?: (season: string) => void;
   hideSeasonTabs?: boolean;
+  competitionLogos?: Record<string, string>;
 }
 
 export default function PlayerMatchHistory({
@@ -52,6 +54,7 @@ export default function PlayerMatchHistory({
   selectedSeason: selectedSeasonProp,
   onSelectSeason,
   hideSeasonTabs = false,
+  competitionLogos = {},
 }: PlayerMatchHistoryProps) {
   const { teamName, teamLogo } = useSystemSetting();
   const displayTeamName = (teamName || 'TEAM').toUpperCase();
@@ -499,7 +502,23 @@ export default function PlayerMatchHistory({
                         }`}
                       >
                         <div className="flex items-center gap-1.5 sm:gap-2">
-                          <Trophy className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-black shrink-0" strokeWidth={2.4} />
+                          {(() => {
+                            const compLogo = resolveCompetitionLogo(competitionLogos, {
+                              competitionId: match.competitionId,
+                              slug: match.competitionRef?.slug,
+                              name: match.competition || 'FRIENDLY',
+                              season: seasonYear,
+                            });
+                            return compLogo ? (
+                              <img
+                                src={compLogo}
+                                alt={match.competition || 'Kompetisi'}
+                                className="w-3.5 h-3.5 sm:w-4 sm:h-4 object-contain shrink-0"
+                              />
+                            ) : (
+                              <Trophy className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-black shrink-0" strokeWidth={2.4} />
+                            );
+                          })()}
                           <CompetitionLink
                             name={match.competition || 'FRIENDLY'}
                             slug={match.competitionRef?.slug}

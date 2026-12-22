@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { prisma } from './db';
 import { extractYoutubeId, normalizeYoutubeUrl } from './videoUtils';
+import { parseMatchIds, serializeMatchIds } from './matchLinks';
 
 export * from './videoUtils';
 
@@ -10,6 +11,7 @@ export interface MatchVideoItem {
   youtubeUrl: string;
   youtubeId: string | null;
   matchId: string | null;
+  matchIds: string[];
   publishedAt: string;
   createdAt: string;
   updatedAt: string;
@@ -65,12 +67,14 @@ export async function ensureMatchVideoTable(): Promise<void> {
 
 function mapVideoRow(r: any): MatchVideoItem {
   const ytUrl = String(r.youtubeUrl || '');
+  const rawMatchId = r.matchId ? String(r.matchId) : null;
   return {
     id: String(r.id),
     title: String(r.title || ''),
     youtubeUrl: ytUrl,
     youtubeId: r.youtubeId ? String(r.youtubeId) : extractYoutubeId(ytUrl),
-    matchId: r.matchId ? String(r.matchId) : null,
+    matchId: rawMatchId,
+    matchIds: parseMatchIds(rawMatchId),
     publishedAt: r.publishedAt ? new Date(r.publishedAt).toISOString() : new Date().toISOString(),
     createdAt: r.createdAt ? new Date(r.createdAt).toISOString() : new Date().toISOString(),
     updatedAt: r.updatedAt ? new Date(r.updatedAt).toISOString() : new Date().toISOString(),
@@ -95,15 +99,11 @@ export async function getVideosByMatchId(matchId: string): Promise<MatchVideoIte
   await ensureMatchVideoTable();
   try {
     const rows = await prisma.$queryRawUnsafe<any[]>(
-      `SELECT * FROM "MatchVideo" WHERE "matchId" = $1 ORDER BY "publishedAt" DESC, "createdAt" DESC`,
-      matchId
-    ).catch(async () => {
-      return prisma.$queryRawUnsafe<any[]>(
-        `SELECT * FROM "MatchVideo" WHERE "matchId" = ? ORDER BY "publishedAt" DESC, "createdAt" DESC`,
-        matchId
-      );
-    });
-    return (rows || []).map(mapVideoRow);
+      `SELECT * FROM "MatchVideo" WHERE "matchId" IS NOT NULL ORDER BY "publishedAt" DESC, "createdAt" DESC`
+    );
+    return (rows || [])
+      .map(mapVideoRow)
+      .filter((v) => v.matchIds.includes(matchId));
   } catch (err) {
     console.warn('getVideosByMatchId error:', err);
     return [];
@@ -115,16 +115,38 @@ export async function saveMatchVideo(input: {
   title: string;
   youtubeUrl: string;
   matchId?: string | null;
+  matchIds?: string[] | null;
   publishedAt?: string | Date | null;
-}): Promise<MatchVideoItem> {
+}): Promise<{ video: MatchVideoItem; previousMatchIds: string[] }> {
   await ensureMatchVideoTable();
   const id = input.id && input.id.trim() ? input.id.trim() : crypto.randomUUID();
   const title = input.title.trim();
   const youtubeUrl = normalizeYoutubeUrl(input.youtubeUrl);
   const youtubeId = extractYoutubeId(youtubeUrl);
-  const matchId = input.matchId && input.matchId.trim() ? input.matchId.trim() : null;
+  const nextMatchIds = parseMatchIds(
+    input.matchIds !== undefined ? input.matchIds : input.matchId
+  );
+  const matchId = serializeMatchIds(nextMatchIds);
   const pubDate = input.publishedAt ? new Date(input.publishedAt) : new Date();
   const publishedAtIso = isNaN(pubDate.getTime()) ? new Date().toISOString() : pubDate.toISOString();
+
+  let previousMatchIds: string[] = [];
+  if (input.id && input.id.trim()) {
+    try {
+      const prevRows = await prisma.$queryRawUnsafe<any[]>(
+        `SELECT "matchId" FROM "MatchVideo" WHERE "id" = $1 LIMIT 1`,
+        id
+      ).catch(async () => {
+        return prisma.$queryRawUnsafe<any[]>(
+          `SELECT "matchId" FROM "MatchVideo" WHERE "id" = ? LIMIT 1`,
+          id
+        );
+      });
+      if (prevRows?.[0]?.matchId) {
+        previousMatchIds = parseMatchIds(String(prevRows[0].matchId));
+      }
+    } catch {}
+  }
 
   if (isPostgresEnv()) {
     await prisma.$executeRawUnsafe(
@@ -165,20 +187,24 @@ export async function saveMatchVideo(input: {
   }
 
   return {
-    id,
-    title,
-    youtubeUrl,
-    youtubeId,
-    matchId,
-    publishedAt: publishedAtIso,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+    video: {
+      id,
+      title,
+      youtubeUrl,
+      youtubeId,
+      matchId,
+      matchIds: nextMatchIds,
+      publishedAt: publishedAtIso,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    },
+    previousMatchIds,
   };
 }
 
-export async function deleteMatchVideo(id: string): Promise<{ deletedMatchId: string | null }> {
+export async function deleteMatchVideo(id: string): Promise<{ deletedMatchIds: string[] }> {
   await ensureMatchVideoTable();
-  let deletedMatchId: string | null = null;
+  let deletedMatchIds: string[] = [];
   try {
     const existing = await prisma.$queryRawUnsafe<any[]>(
       `SELECT "matchId" FROM "MatchVideo" WHERE "id" = $1 LIMIT 1`,
@@ -190,7 +216,7 @@ export async function deleteMatchVideo(id: string): Promise<{ deletedMatchId: st
       );
     });
     if (existing?.[0]?.matchId) {
-      deletedMatchId = String(existing[0].matchId);
+      deletedMatchIds = parseMatchIds(String(existing[0].matchId));
     }
   } catch {}
 
@@ -199,5 +225,5 @@ export async function deleteMatchVideo(id: string): Promise<{ deletedMatchId: st
   } else {
     await prisma.$executeRawUnsafe(`DELETE FROM "MatchVideo" WHERE "id" = ?`, id);
   }
-  return { deletedMatchId };
+  return { deletedMatchIds };
 }
