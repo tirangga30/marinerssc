@@ -13,6 +13,13 @@ import {
 } from 'lucide-react';
 import { formatWibDate, formatWibTime, parseWibDate } from '@/lib/date';
 import ScrollReveal from '@/components/ScrollReveal';
+import CompetitionLink from '@/components/CompetitionLink';
+import { getYoutubeThumbnailUrl } from '@/lib/videoUtils';
+import {
+  StandingsRow,
+  UnifiedCompetitionMatch,
+  getStageSortOrder,
+} from '@/lib/competitionHubUtils';
 
 const BallIcon = ({ size = 16 }: { size?: number }) => (
   <i className="fa-regular fa-futbol text-amber-400 shrink-0 inline-block align-middle" style={{ fontSize: `${size}px` }} />
@@ -75,6 +82,7 @@ interface MatchTabsProps {
     duration?: number;
     extraTime?: number;
     isLiveEnabled?: boolean;
+    sendWhatsAppInvite?: boolean;
     lineups: LineupItem[];
     events: EventItem[];
     attendances?: AttendanceItem[];
@@ -103,6 +111,19 @@ interface MatchTabsProps {
     content: string;
     publishedAt: Date | string;
   }>;
+  matchVideos?: Array<{
+    id: string;
+    title: string;
+    youtubeUrl: string;
+    youtubeId?: string | null;
+    publishedAt: Date | string;
+  }>;
+  competitionTabData?: {
+    mode: 'LEAGUE' | 'TOURNAMENT';
+    competitionName: string;
+    standings: StandingsRow[];
+    matches: UnifiedCompetitionMatch[];
+  } | null;
 }
 
 const getArticleMainThumb = (thumbnail: string) => {
@@ -129,13 +150,39 @@ const positionCoordinates: Record<string, { top: number; left: number }> = {
   CF: { top: 14, left: 50 },
 };
 
-export default function MatchTabs({ match, h2hMatches = [], matchArticles = [] }: MatchTabsProps) {
+export default function MatchTabs({
+  match,
+  h2hMatches = [],
+  matchArticles = [],
+  matchVideos = [],
+  competitionTabData = null,
+}: MatchTabsProps) {
   const { teamName, teamLogo, playerDefaultPhoto } = useSystemSetting();
   const defaultPlayerTemplate = playerDefaultPhoto || '/playertemplate.webp';
-  const [activeTab, setActiveTab] = useState<'summary' | 'lineup' | 'squad' | 'h2h' | 'news'>('lineup');
+  const [activeTab, setActiveTab] = useState<'summary' | 'lineup' | 'squad' | 'competition' | 'h2h' | 'news' | 'video'>('lineup');
+  const [activeBracketRound, setActiveBracketRound] = useState<string>('ALL');
 
+  const hasCompetitionTab = Boolean(
+    competitionTabData &&
+      (competitionTabData.mode === 'LEAGUE' || competitionTabData.mode === 'TOURNAMENT')
+  );
   const hasH2H = Array.isArray(h2hMatches) && h2hMatches.length > 0;
   const hasNews = Array.isArray(matchArticles) && matchArticles.length > 0;
+  const hasVideos = Array.isArray(matchVideos) && matchVideos.length > 0;
+
+  const compBracketRounds = React.useMemo(() => {
+    if (!competitionTabData || competitionTabData.mode !== 'TOURNAMENT') return [];
+    const map = new Map<string, UnifiedCompetitionMatch[]>();
+    for (const m of competitionTabData.matches || []) {
+      const key = m.stage || 'PERTANDINGAN';
+      const arr = map.get(key) || [];
+      arr.push(m);
+      map.set(key, arr);
+    }
+    return Array.from(map.entries()).sort(
+      ([a], [b]) => getStageSortOrder(a, 'TOURNAMENT') - getStageSortOrder(b, 'TOURNAMENT')
+    );
+  }, [competitionTabData]);
 
   // Attendance local state (synced with parent & live updates)
   const [localAttendances, setLocalAttendances] = React.useState<AttendanceItem[]>(match.attendances || []);
@@ -329,22 +376,46 @@ export default function MatchTabs({ match, h2hMatches = [], matchArticles = [] }
   );
 
   const hasKickedOff = isStarted;
+  // Jika pertandingan non-invite WA & admin baru memasukkan pemain ke cadangan saja (belum masuk starting/lapangan),
+  // tampilkan sebagai Squad List sampai susunan starting diisi.
+  const isNonInviteBenchAsSquad =
+    match.sendWhatsAppInvite === false && starters.length === 0 && bench.length > 0;
+
+  const squadListItems: Array<{ id: string; player: Player; playerType?: string }> =
+    isNonInviteBenchAsSquad
+      ? bench
+          .filter((b) => Boolean(b.player))
+          .map((b) => ({
+            id: b.id,
+            player: b.player,
+            playerType: b.player?.isGuest ? 'LOAN' : 'SQUAD',
+          }))
+      : sortedConfirmedAttendances
+          .filter((a) => Boolean(a.player))
+          .map((a) => ({
+            id: a.id,
+            player: a.player!,
+            playerType: a.playerType,
+          }));
+
   const showSummaryTab = hasLineup && hasKickedOff;
   const showLineupTab = hasLineup;
-  const showSquadTab = !hasKickedOff && hasInvitedPlayers;
+  const showSquadTab = (!hasKickedOff && hasInvitedPlayers) || isNonInviteBenchAsSquad;
 
-  const normalizeTab = (t?: string | null): 'summary' | 'lineup' | 'squad' | 'h2h' | 'news' | null => {
+  const normalizeTab = (t?: string | null): 'summary' | 'lineup' | 'squad' | 'competition' | 'h2h' | 'news' | 'video' | null => {
     if (!t) return null;
     const clean = t.toLowerCase().trim();
     if (clean === 'lineup' || clean === 'line-up' || clean === 'susunan-pemain') return 'lineup';
     if (clean === 'summary' || clean === 'ringkasan') return 'summary';
     if (clean === 'squad' || clean === 'skuad' || clean === 'squad-list') return 'squad';
+    if (clean === 'competition' || clean === 'klasemen' || clean === 'standings' || clean === 'bagan' || clean === 'bracket') return 'competition';
     if (clean === 'h2h' || clean === 'head-to-head') return 'h2h';
     if (clean === 'news' || clean === 'berita' || clean === 'artikel') return 'news';
+    if (clean === 'video' || clean === 'videos' || clean === 'youtube') return 'video';
     return null;
   };
 
-  const handleTabChange = (tab: 'summary' | 'lineup' | 'squad' | 'h2h' | 'news') => {
+  const handleTabChange = (tab: 'summary' | 'lineup' | 'squad' | 'competition' | 'h2h' | 'news' | 'video') => {
     setActiveTab(tab);
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
@@ -357,7 +428,7 @@ export default function MatchTabs({ match, h2hMatches = [], matchArticles = [] }
     const rawTab = searchParams?.get('tab');
     const requested = normalizeTab(rawTab);
 
-    let targetTab: 'summary' | 'lineup' | 'squad' | 'h2h' | 'news';
+    let targetTab: 'summary' | 'lineup' | 'squad' | 'competition' | 'h2h' | 'news' | 'video';
 
     if (requested === 'lineup' && showLineupTab) {
       targetTab = 'lineup';
@@ -365,10 +436,14 @@ export default function MatchTabs({ match, h2hMatches = [], matchArticles = [] }
       targetTab = 'summary';
     } else if (requested === 'squad' && showSquadTab) {
       targetTab = 'squad';
+    } else if (requested === 'competition' && hasCompetitionTab) {
+      targetTab = 'competition';
     } else if (requested === 'h2h' && hasH2H) {
       targetTab = 'h2h';
     } else if (requested === 'news' && hasNews) {
       targetTab = 'news';
+    } else if (requested === 'video' && hasVideos) {
+      targetTab = 'video';
     } else if (isInvite && showSquadTab) {
       targetTab = 'squad';
     } else if (showLineupTab) {
@@ -377,10 +452,14 @@ export default function MatchTabs({ match, h2hMatches = [], matchArticles = [] }
       targetTab = 'summary';
     } else if (showSquadTab) {
       targetTab = 'squad';
+    } else if (hasCompetitionTab) {
+      targetTab = 'competition';
     } else if (hasH2H) {
       targetTab = 'h2h';
     } else if (hasNews) {
       targetTab = 'news';
+    } else if (hasVideos) {
+      targetTab = 'video';
     } else {
       targetTab = 'lineup';
     }
@@ -394,7 +473,7 @@ export default function MatchTabs({ match, h2hMatches = [], matchArticles = [] }
         window.history.replaceState(null, '', url.toString());
       }
     }
-  }, [showLineupTab, showSummaryTab, showSquadTab, hasH2H, hasNews, isInvite, searchParams]);
+  }, [showLineupTab, showSummaryTab, showSquadTab, hasCompetitionTab, hasH2H, hasNews, hasVideos, isInvite, searchParams]);
 
   React.useEffect(() => {
     const handlePopState = () => {
@@ -404,12 +483,14 @@ export default function MatchTabs({ match, h2hMatches = [], matchArticles = [] }
       if (req === 'lineup' && showLineupTab) setActiveTab('lineup');
       else if (req === 'summary' && showSummaryTab) setActiveTab('summary');
       else if (req === 'squad' && showSquadTab) setActiveTab('squad');
+      else if (req === 'competition' && hasCompetitionTab) setActiveTab('competition');
       else if (req === 'h2h' && hasH2H) setActiveTab('h2h');
       else if (req === 'news' && hasNews) setActiveTab('news');
+      else if (req === 'video' && hasVideos) setActiveTab('video');
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [showLineupTab, showSummaryTab, showSquadTab, hasH2H, hasNews]);
+  }, [showLineupTab, showSummaryTab, showSquadTab, hasCompetitionTab, hasH2H, hasNews, hasVideos]);
 
   const isLiveMode = match.isLiveEnabled !== false;
 
@@ -466,7 +547,7 @@ export default function MatchTabs({ match, h2hMatches = [], matchArticles = [] }
       {/* ═══════════════════════════════════════════════════ */}
       {/* TAB NAVIGATION: SUMMARY & LINE UP / SQUAD LIST      */}
       {/* ═══════════════════════════════════════════════════ */}
-      {(showSummaryTab || showLineupTab || showSquadTab || hasH2H || hasNews) ? (
+      {(showSummaryTab || showLineupTab || showSquadTab || hasCompetitionTab || hasH2H || hasNews || hasVideos) ? (
         <div className="-mx-3 sm:-mx-6 lg:mx-0 px-3 sm:px-6 lg:px-0 flex items-center gap-6 sm:gap-8 border-b border-slate-200 overflow-x-auto no-scrollbar">
           {showSummaryTab && (
             <button
@@ -507,6 +588,19 @@ export default function MatchTabs({ match, h2hMatches = [], matchArticles = [] }
             </button>
           )}
 
+          {hasCompetitionTab && competitionTabData && (
+            <button
+              onClick={() => handleTabChange('competition')}
+              className={`pb-2.5 sm:pb-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition-all duration-200 border-b-2 shrink-0 cursor-pointer ${
+                activeTab === 'competition'
+                  ? 'border-blue-600 text-blue-600 font-black'
+                  : 'border-transparent text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              {competitionTabData.mode === 'LEAGUE' ? 'Klasemen' : 'Bagan'}
+            </button>
+          )}
+
           {hasH2H && (
             <button
               onClick={() => handleTabChange('h2h')}
@@ -532,11 +626,24 @@ export default function MatchTabs({ match, h2hMatches = [], matchArticles = [] }
               Berita
             </button>
           )}
+
+          {hasVideos && (
+            <button
+              onClick={() => handleTabChange('video')}
+              className={`pb-2.5 sm:pb-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition-all duration-200 border-b-2 shrink-0 cursor-pointer ${
+                activeTab === 'video'
+                  ? 'border-blue-600 text-blue-600 font-black'
+                  : 'border-transparent text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              Video
+            </button>
+          )}
         </div>
       ) : null}
 
       {/* Fallback jika jadwal dibuat tapi pemain belum di-invite & lineup belum rilis */}
-      {!showSummaryTab && !showLineupTab && !showSquadTab && !hasH2H && !hasNews && (
+      {!showSummaryTab && !showLineupTab && !showSquadTab && !hasCompetitionTab && !hasH2H && !hasNews && !hasVideos && (
         <div className="bg-white p-6 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 text-center space-y-2 py-10 shadow-xs max-w-xl mx-auto">
           <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto text-xl font-bold shadow-xs">
             📋
@@ -1059,17 +1166,17 @@ export default function MatchTabs({ match, h2hMatches = [], matchArticles = [] }
                 </h4>
               </div>
               <span className="text-xs font-bold text-slate-500">
-                {sortedConfirmedAttendances.length} Pemain
+                {squadListItems.length} Pemain
               </span>
             </div>
 
-            {sortedConfirmedAttendances.length === 0 ? (
+            {squadListItems.length === 0 ? (
               <p className="text-xs text-slate-500 py-6 text-center">
                 Belum ada pemain yang mengonfirmasi kehadiran.
               </p>
             ) : (
               <div className="divide-y divide-slate-100">
-                {sortedConfirmedAttendances.map((item) => {
+                {squadListItems.map((item) => {
                   const p = item.player!;
                   const isLoan = Boolean(
                     p.isGuest ||
@@ -1126,6 +1233,224 @@ export default function MatchTabs({ match, h2hMatches = [], matchArticles = [] }
             )}
             </div>
           </ScrollReveal>
+        </div>
+      )}
+
+      {/* ═══════════════════════════════════════════════════ */}
+      {/* TAB CONTENT: KLASEMEN / BAGAN KOMPETISI             */}
+      {/* ═══════════════════════════════════════════════════ */}
+      {hasCompetitionTab && competitionTabData && activeTab === 'competition' && (
+        <div className="lg:pt-4 animate-fadeIn">
+          {competitionTabData.mode === 'LEAGUE' ? (
+            <div className="-mx-3 sm:-mx-6 lg:mx-0 rounded-none lg:rounded-2xl overflow-hidden border-x-0 border-t-0 border-b lg:border border-slate-200 bg-transparent">
+              {competitionTabData.standings.length === 0 ? (
+                <div className="py-12 px-4 text-center text-xs sm:text-sm text-slate-500 font-semibold">
+                  Belum ada data klasemen untuk liga ini.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs text-left">
+                    <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      <tr>
+                        <th className="py-2.5 pl-3 pr-1.5 w-8 text-center">#</th>
+                        <th className="py-2.5 px-2">Tim</th>
+                        <th className="py-2.5 px-1.5 text-center w-8" title="Main">M</th>
+                        <th className="py-2.5 px-1.5 text-center w-8" title="Menang">M</th>
+                        <th className="py-2.5 px-1.5 text-center w-8" title="Seri">S</th>
+                        <th className="py-2.5 px-1.5 text-center w-8" title="Kalah">K</th>
+                        <th className="py-2.5 px-1.5 text-center w-10" title="Goal Agregat">GA</th>
+                        <th className="py-2.5 pl-1.5 pr-3 text-center w-10" title="Poin">P</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {competitionTabData.standings.map((row) => (
+                        <tr
+                          key={row.teamKey}
+                          className={row.isOurClub ? 'bg-blue-500/10' : 'bg-transparent'}
+                        >
+                          <td className="py-2.5 pl-3 pr-1.5 text-center font-mono font-black text-[11px] sm:text-xs text-slate-700">
+                            {row.rank}
+                          </td>
+                          <td className="py-2.5 px-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <img
+                                src={row.logoUrl || '/defaultteam.webp'}
+                                alt={row.teamName}
+                                className="w-5 h-5 object-contain shrink-0"
+                              />
+                              <span
+                                className={`text-xs uppercase tracking-wide truncate ${
+                                  row.isOurClub
+                                    ? 'font-black text-blue-600'
+                                    : 'font-bold text-slate-900'
+                                }`}
+                              >
+                                {row.teamName}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="py-2.5 px-1.5 text-center font-mono font-semibold text-slate-700">
+                            {row.played}
+                          </td>
+                          <td className="py-2.5 px-1.5 text-center font-mono text-slate-700">
+                            {row.won}
+                          </td>
+                          <td className="py-2.5 px-1.5 text-center font-mono text-slate-700">
+                            {row.drawn}
+                          </td>
+                          <td className="py-2.5 px-1.5 text-center font-mono text-slate-700">
+                            {row.lost}
+                          </td>
+                          <td className="py-2.5 px-1.5 text-center font-mono font-semibold text-slate-700">
+                            {row.goalDiff > 0 ? `+${row.goalDiff}` : row.goalDiff}
+                          </td>
+                          <td className="py-2.5 pl-1.5 pr-3 text-center font-mono font-black text-slate-900">
+                            {row.points}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div>
+              {compBracketRounds.length > 0 && (
+                <div className="-mx-3 sm:-mx-6 lg:mx-0 px-3 sm:px-6 lg:px-0 flex items-center gap-4 sm:gap-6 border-b border-slate-200 overflow-x-auto no-scrollbar bg-slate-50/60">
+                  <button
+                    type="button"
+                    onClick={() => setActiveBracketRound('ALL')}
+                    className={`py-2.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider border-b-2 transition-colors shrink-0 cursor-pointer ${
+                      activeBracketRound === 'ALL'
+                        ? 'border-blue-600 text-blue-600 font-black'
+                        : 'border-transparent text-slate-500 hover:text-slate-900'
+                    }`}
+                  >
+                    Semua Babak
+                  </button>
+                  {compBracketRounds.map(([roundName]) => (
+                    <button
+                      key={roundName}
+                      type="button"
+                      onClick={() => setActiveBracketRound(roundName)}
+                      className={`py-2.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider border-b-2 transition-colors shrink-0 cursor-pointer ${
+                        activeBracketRound === roundName
+                          ? 'border-blue-600 text-blue-600 font-black'
+                          : 'border-transparent text-slate-500 hover:text-slate-900'
+                      }`}
+                    >
+                      {roundName}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {compBracketRounds.length === 0 ? (
+                <div className="py-12 px-4 text-center text-xs sm:text-sm text-slate-500 font-semibold">
+                  Belum ada bagan pertandingan untuk turnamen ini.
+                </div>
+              ) : (
+                <div className="pt-4 overflow-x-auto pb-4">
+                  <div className={activeBracketRound === 'ALL' ? 'flex items-stretch gap-5 sm:gap-7 min-w-max' : 'space-y-3 max-w-2xl'}>
+                    {(activeBracketRound === 'ALL'
+                      ? compBracketRounds
+                      : compBracketRounds.filter(([rn]) => rn === activeBracketRound)
+                    ).map(([roundName, roundMatches], roundIdx, arr) => (
+                      <div
+                        key={roundName}
+                        className={activeBracketRound === 'ALL' ? 'w-[240px] sm:w-[260px] flex flex-col shrink-0' : 'space-y-3'}
+                      >
+                        <div className="mb-3 px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-center text-[11px] font-black uppercase tracking-wider text-slate-800">
+                          {roundName}
+                        </div>
+                        <div className={activeBracketRound === 'ALL' ? 'flex-1 flex flex-col justify-around gap-3 relative' : 'grid grid-cols-1 sm:grid-cols-2 gap-3'}>
+                          {roundMatches.map((bm) => {
+                            const hasScore = bm.status === 'finished' && bm.homeScore !== null && bm.awayScore !== null;
+                            const homeWon = hasScore && Number(bm.homeScore) > Number(bm.awayScore);
+                            const awayWon = hasScore && Number(bm.awayScore) > Number(bm.homeScore);
+                            const isCurrentOpened = bm.isOurMatch && bm.ourMatchId === match.id;
+                            const ourLower = (teamName || '').trim().toLowerCase();
+                            const isHomeOurs = (bm.isOurMatch && bm.isHomeOurTeam === true) || (ourLower && bm.homeTeamName.trim().toLowerCase() === ourLower);
+                            const isAwayOurs = (bm.isOurMatch && bm.isHomeOurTeam === false) || (ourLower && bm.awayTeamName.trim().toLowerCase() === ourLower);
+                            const bmD = parseWibDate(bm.matchDate);
+                            const bmDateLbl = !isNaN(bmD.getTime())
+                              ? bmD.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' })
+                              : '';
+
+                            const card = (
+                              <div
+                                className={`rounded-xl border overflow-hidden transition-colors ${
+                                  isCurrentOpened
+                                    ? 'border-blue-600 ring-1 ring-blue-500/30 bg-white'
+                                    : bm.isOurMatch
+                                    ? 'border-blue-400/70 hover:border-blue-500 bg-white'
+                                    : 'border-slate-200 bg-white'
+                                }`}
+                              >
+                                <div className="px-3 py-1 bg-slate-50 border-b border-slate-100 flex items-center justify-between text-[9px] font-bold uppercase text-slate-500">
+                                  <span>{bmDateLbl || bm.stage}</span>
+                                  {bm.status === 'live' ? (
+                                    <span className="text-red-600 font-black">LIVE</span>
+                                  ) : hasScore ? (
+                                    <span className="text-emerald-600 font-black">FT</span>
+                                  ) : (
+                                    <span>JADWAL</span>
+                                  )}
+                                </div>
+                                <div className="divide-y divide-slate-100">
+                                  <div className={`px-3 py-2 flex items-center justify-between gap-2 text-xs ${homeWon ? 'font-black' : 'font-semibold'}`}>
+                                    <div className="flex items-center gap-2 min-w-0">
+                                      <img src={bm.homeTeamLogo || '/defaultteam.webp'} alt={bm.homeTeamName} className="w-4 h-4 object-contain shrink-0" />
+                                      <span className={`uppercase truncate ${isHomeOurs ? 'text-blue-600 font-black' : 'text-slate-900'}`}>
+                                        {bm.homeTeamName}
+                                      </span>
+                                    </div>
+                                    <span className={`font-mono text-xs shrink-0 ${homeWon ? 'font-black text-blue-600' : 'font-bold text-slate-500'}`}>
+                                      {hasScore ? bm.homeScore : '-'}
+                                    </span>
+                                  </div>
+                                  <div className={`px-3 py-2 flex items-center justify-between gap-2 text-xs ${awayWon ? 'font-black' : 'font-semibold'}`}>
+                                    <div className="flex items-center gap-2 min-w-0">
+                                      <img src={bm.awayTeamLogo || '/defaultteam.webp'} alt={bm.awayTeamName} className="w-4 h-4 object-contain shrink-0" />
+                                      <span className={`uppercase truncate ${isAwayOurs ? 'text-blue-600 font-black' : 'text-slate-900'}`}>
+                                        {bm.awayTeamName}
+                                      </span>
+                                    </div>
+                                    <span className={`font-mono text-xs shrink-0 ${awayWon ? 'font-black text-blue-600' : 'font-bold text-slate-500'}`}>
+                                      {hasScore ? bm.awayScore : '-'}
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+
+                            return (
+                              <div key={bm.id} className="relative">
+                                {bm.isOurMatch && bm.ourMatchId && !isCurrentOpened ? (
+                                  <Link href={`/matches/${bm.ourMatchId}`} className="block cursor-pointer">
+                                    {card}
+                                  </Link>
+                                ) : (
+                                  card
+                                )}
+                                {activeBracketRound === 'ALL' && roundIdx < arr.length - 1 && (
+                                  <span
+                                    aria-hidden="true"
+                                    className="hidden sm:block absolute top-1/2 -right-5 w-5 h-px bg-slate-300"
+                                  />
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -1274,7 +1599,11 @@ export default function MatchTabs({ match, h2hMatches = [], matchArticles = [] }
                       >
                         <div className="flex items-center gap-1.5 sm:gap-2">
                           <Trophy className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-black shrink-0" strokeWidth={2.4} />
-                          <span className="text-slate-900 font-black">{hMatch.competition || 'FRIENDLY'}</span>
+                          <CompetitionLink
+                            name={hMatch.competition || 'FRIENDLY'}
+                            season={seasonYear}
+                            className="text-slate-900 font-black"
+                          />
                           {seasonYear && (
                             <span className="text-slate-500 font-mono text-[10px] font-bold">
                               {seasonYear}
@@ -1345,6 +1674,49 @@ export default function MatchTabs({ match, h2hMatches = [], matchArticles = [] }
                   </span>
                 </div>
               </Link>
+            ))}
+          </div>
+        </div>
+      )}
+      {/* ═══════════════════════════════════════════════════ */}
+      {/* TAB CONTENT: VIDEO PERTANDINGAN (Tampilan Daftar)   */}
+      {/* ═══════════════════════════════════════════════════ */}
+      {hasVideos && activeTab === 'video' && (
+        <div className="animate-fadeIn">
+          <div className="divide-y divide-slate-100 border-b border-slate-100 max-w-3xl">
+            {matchVideos.map((video) => (
+              <a
+                key={video.id}
+                href={video.youtubeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-3 sm:gap-4 py-3 hover:bg-slate-50/40 transition-colors group"
+              >
+                <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-lg overflow-hidden shrink-0 bg-slate-900">
+                  <img
+                    src={getYoutubeThumbnailUrl(video.youtubeUrl, video.youtubeId)}
+                    alt={video.title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-black/25 flex items-center justify-center">
+                    <span className="w-7 h-7 rounded-full bg-red-600/90 text-white flex items-center justify-center shadow">
+                      <Play className="w-3.5 h-3.5 fill-white ml-0.5" />
+                    </span>
+                  </div>
+                </div>
+                <div className="flex-1 min-w-0 space-y-1 text-left">
+                  <h3 className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors leading-snug line-clamp-2">
+                    {video.title}
+                  </h3>
+                  <span className="text-[10px] sm:text-xs text-slate-500 font-medium block">
+                    {formatWibDate(video.publishedAt, {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    })}
+                  </span>
+                </div>
+              </a>
             ))}
           </div>
         </div>

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getAdminSession } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
+import { getAllCompetitionHubLogos, saveCompetitionHubData, slugifyCompetitionName } from '@/lib/competitionHub';
 
 export async function GET(req: Request) {
   try {
@@ -16,20 +17,30 @@ export async function GET(req: Request) {
       where.season = seasonName;
     }
 
-    const competitions = await prisma.competition.findMany({
-      where,
-      include: {
-        seasonRef: {
-          select: { id: true, name: true, year: true, isCurrent: true },
+    const [competitions, hubMeta] = await Promise.all([
+      prisma.competition.findMany({
+        where,
+        include: {
+          seasonRef: {
+            select: { id: true, name: true, year: true, isCurrent: true },
+          },
+          _count: {
+            select: { matches: true },
+          },
         },
-        _count: {
-          select: { matches: true },
-        },
-      },
-      orderBy: [{ createdAt: 'asc' }],
-    });
+        orderBy: [{ createdAt: 'asc' }],
+      }),
+      getAllCompetitionHubLogos().catch(() => ({} as Record<string, { logoUrl: string | null; externalMatchCount: number; teamCount: number }>)),
+    ]);
 
-    return NextResponse.json(competitions);
+    const enriched = competitions.map((c) => ({
+      ...c,
+      hubLogoUrl: hubMeta[c.id]?.logoUrl || null,
+      externalMatchCount: hubMeta[c.id]?.externalMatchCount || 0,
+      teamCount: hubMeta[c.id]?.teamCount || 0,
+    }));
+
+    return NextResponse.json(enriched);
   } catch (error: any) {
     console.error('Failed to fetch competitions:', error);
     return NextResponse.json({ error: 'Gagal mengambil kompetisi' }, { status: 500 });
@@ -44,7 +55,7 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
-    const { name, seasonId, seasonName, type, isPrimary } = body;
+    const { name, seasonId, seasonName, type, isPrimary, logoUrl } = body;
 
     if (!name || !name.trim()) {
       return NextResponse.json({ error: 'Nama kompetisi harus diisi' }, { status: 400 });
@@ -91,7 +102,13 @@ export async function POST(req: Request) {
       },
     });
 
+    if (logoUrl) {
+      await saveCompetitionHubData(competition.id, { logoUrl: String(logoUrl).trim() }).catch(() => {});
+    }
+
     revalidatePath('/matches');
+    revalidatePath(`/competitions/${slug}`);
+    revalidatePath(`/competitions/${slugifyCompetitionName(cleanName)}`);
 
     return NextResponse.json(competition);
   } catch (error: any) {
@@ -111,7 +128,7 @@ export async function PUT(req: Request) {
     const queryId = searchParams.get('id');
     const body = await req.json();
     const id = body.id || queryId;
-    const { name, seasonId, seasonName, type, isPrimary } = body;
+    const { name, seasonId, seasonName, type, isPrimary, logoUrl } = body;
 
     if (!id) {
       return NextResponse.json({ error: 'ID kompetisi wajib diisi' }, { status: 400 });
@@ -170,7 +187,13 @@ export async function PUT(req: Request) {
       });
     }
 
+    if (logoUrl !== undefined) {
+      await saveCompetitionHubData(id, { logoUrl: logoUrl ? String(logoUrl).trim() : null }).catch(() => {});
+    }
+
     revalidatePath('/matches');
+    revalidatePath(`/competitions/${newSlug}`);
+    revalidatePath(`/competitions/${slugifyCompetitionName(cleanName)}`);
 
     return NextResponse.json(updated);
   } catch (error: any) {

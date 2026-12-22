@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Trophy,
   Plus,
@@ -15,6 +16,7 @@ import {
   AlertCircle,
   X,
   Filter,
+  Upload,
 } from 'lucide-react';
 import { getClientAdminSeason } from '@/lib/adminSeason';
 
@@ -33,6 +35,7 @@ interface Competition {
   seasonId?: string | null;
   type: string;
   isPrimary: boolean;
+  hubLogoUrl?: string | null;
   _count?: {
     matches: number;
   };
@@ -44,6 +47,7 @@ interface Competition {
 }
 
 export default function AdminCompetitionsPage() {
+  const router = useRouter();
   const [seasons, setSeasons] = useState<Season[]>([]);
   const [competitions, setCompetitions] = useState<Competition[]>([]);
   const [loading, setLoading] = useState(true);
@@ -52,6 +56,7 @@ export default function AdminCompetitionsPage() {
   const [showModal, setShowModal] = useState(false);
   const [editingComp, setEditingComp] = useState<Competition | null>(null);
   const [saving, setSaving] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const [compForm, setCompForm] = useState({
@@ -60,6 +65,7 @@ export default function AdminCompetitionsPage() {
     seasonId: '',
     type: 'Turnamen',
     isPrimary: false,
+    logoUrl: '',
   });
 
   const showNotification = (type: 'success' | 'error', text: string) => {
@@ -122,6 +128,7 @@ export default function AdminCompetitionsPage() {
       seasonId: activeSeasonObj ? activeSeasonObj.id : '',
       type: 'Turnamen',
       isPrimary: false,
+      logoUrl: '',
     });
     setShowModal(true);
   };
@@ -134,8 +141,32 @@ export default function AdminCompetitionsPage() {
       seasonId: comp.seasonId || '',
       type: comp.type || 'Turnamen',
       isPrimary: comp.isPrimary || false,
+      logoUrl: comp.hubLogoUrl || '',
     });
     setShowModal(true);
+  };
+
+  const handleUploadCompLogo = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingLogo(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('folder', 'team');
+      const res = await fetch('/api/upload', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (res.ok && data.url) {
+        setCompForm((prev) => ({ ...prev, logoUrl: data.url }));
+      } else {
+        showNotification('error', data.error || 'Gagal mengunggah logo kompetisi');
+      }
+    } catch {
+      showNotification('error', 'Terjadi kesalahan saat mengunggah logo');
+    } finally {
+      setUploadingLogo(false);
+      e.target.value = '';
+    }
   };
 
   const handleSaveComp = async (e: React.FormEvent) => {
@@ -159,6 +190,7 @@ export default function AdminCompetitionsPage() {
         seasonId: compForm.seasonId || null,
         type: compForm.type,
         isPrimary: compForm.isPrimary,
+        logoUrl: compForm.logoUrl || null,
       };
 
       const res = await fetch(url, {
@@ -293,28 +325,42 @@ export default function AdminCompetitionsPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredCompetitions.map((comp) => {
-              const matchCount = comp._count?.matches ?? 0;
-              const typeBadgeColor =
-                comp.type === 'Turnamen'
-                  ? 'bg-amber-50 text-amber-800 border-amber-200'
-                  : comp.type === 'Liga'
-                  ? 'bg-blue-50 text-blue-800 border-blue-200'
-                  : 'bg-emerald-50 text-emerald-800 border-emerald-200';
+            {filteredCompetitions.map((comp: any) => {
+              const matchCount = (comp._count?.matches ?? 0) + (comp.externalMatchCount ?? 0);
+              const isLeague = (comp.type || '').toLowerCase().includes('liga');
+              const isTournament = (comp.type || '').toLowerCase().includes('turnamen');
+              const typeBadgeColor = isTournament
+                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                : isLeague
+                ? 'bg-blue-50 text-blue-800 border-blue-200'
+                : 'bg-emerald-50 text-emerald-800 border-emerald-200';
 
               return (
                 <div
                   key={comp.id}
-                  className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 hover:border-blue-400 shadow-sm transition-all flex flex-col justify-between space-y-4"
+                  onClick={() => router.push(`/admin/competitions/${comp.id}`)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      router.push(`/admin/competitions/${comp.id}`);
+                    }
+                  }}
+                  className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 hover:border-blue-500 hover:shadow-md shadow-sm transition-all flex flex-col justify-between space-y-4 cursor-pointer group"
                 >
                   <div className="space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center font-bold">
-                          <Trophy className="w-4 h-4" />
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center font-bold shrink-0 overflow-hidden p-1">
+                          {comp.hubLogoUrl ? (
+                            <img src={comp.hubLogoUrl} alt={comp.name} className="w-full h-full object-contain" />
+                          ) : (
+                            <Trophy className="w-4 h-4" />
+                          )}
                         </div>
-                        <div>
-                          <h3 className="text-sm sm:text-base font-black uppercase text-slate-900 tracking-wide">
+                        <div className="min-w-0">
+                          <h3 className="text-sm sm:text-base font-black uppercase text-slate-900 group-hover:text-blue-700 transition-colors tracking-wide truncate">
                             {comp.name}
                           </h3>
                           <span className="text-[10px] text-slate-500 font-mono">
@@ -323,26 +369,42 @@ export default function AdminCompetitionsPage() {
                         </div>
                       </div>
 
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${typeBadgeColor}`}>
-                        {comp.type}
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border shrink-0 ${typeBadgeColor}`}>
+                        {isLeague ? 'Liga Reguler' : comp.type}
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2 text-xs text-slate-600 pt-1">
-                      <Calendar className="w-3.5 h-3.5 text-blue-600" />
-                      <span>{matchCount} Pertandingan Terdaftar</span>
+                    <div className="flex items-center justify-between text-xs text-slate-600 pt-1">
+                      <span className="flex items-center gap-1.5">
+                        <Calendar className="w-3.5 h-3.5 text-blue-600" />
+                        <span>{matchCount} Pertandingan</span>
+                      </span>
+                      <span className="text-[10px] font-bold text-blue-600 uppercase group-hover:underline">
+                        Kelola Detail →
+                      </span>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-end gap-1.5 pt-3 border-t border-slate-100">
+                  <div
+                    className="flex items-center justify-end gap-1.5 pt-3 border-t border-slate-100"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <button
-                      onClick={() => openEditModal(comp)}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openEditModal(comp);
+                      }}
                       className="px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white transition-colors text-xs font-bold flex items-center gap-1 cursor-pointer border border-blue-200"
                     >
                       <Edit className="w-3.5 h-3.5" /> Edit
                     </button>
                     <button
-                      onClick={() => handleDeleteComp(comp)}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteComp(comp);
+                      }}
                       className="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white transition-colors text-xs font-bold flex items-center gap-1 cursor-pointer border border-rose-200"
                     >
                       <Trash2 className="w-3.5 h-3.5" /> Hapus
@@ -374,6 +436,47 @@ export default function AdminCompetitionsPage() {
 
             <form onSubmit={handleSaveComp} className="space-y-4">
               <div>
+                <label className="text-xs font-bold uppercase text-slate-700 block mb-1.5">
+                  Logo Kompetisi (Opsional)
+                </label>
+                <div className="flex items-center gap-3">
+                  <div className="w-14 h-14 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden p-1.5 shrink-0">
+                    {uploadingLogo ? (
+                      <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
+                    ) : compForm.logoUrl ? (
+                      <img
+                        src={compForm.logoUrl}
+                        alt="Logo kompetisi"
+                        className="w-full h-full object-contain"
+                      />
+                    ) : (
+                      <Trophy className="w-6 h-6 text-slate-400" />
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white border border-blue-200 text-xs font-bold uppercase cursor-pointer inline-flex items-center gap-1.5 transition-colors">
+                      <Upload className="w-3.5 h-3.5" /> Upload Logo
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleUploadCompLogo}
+                        className="hidden"
+                      />
+                    </label>
+                    {compForm.logoUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setCompForm((prev) => ({ ...prev, logoUrl: '' }))}
+                        className="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white border border-rose-200 text-xs font-bold uppercase cursor-pointer transition-colors"
+                      >
+                        Hapus
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div>
                 <label className="text-xs font-bold uppercase text-slate-700 block mb-1">
                   Nama Kompetisi *
                 </label>
@@ -396,9 +499,9 @@ export default function AdminCompetitionsPage() {
                   onChange={(e) => setCompForm({ ...compForm, type: e.target.value })}
                   className="w-full p-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 font-bold focus:border-blue-500 outline-none text-xs cursor-pointer"
                 >
-                  <option value="Turnamen">Turnamen (Knockout / Group + Playoff)</option>
-                  <option value="Liga">Liga (Regular League)</option>
-                  <option value="Friendly">Friendly Match (Persahabatan / Matchday)</option>
+                  <option value="Turnamen">Turnamen (Bagan / Knockout)</option>
+                  <option value="Liga">Liga Reguler (Klasemen FIFA)</option>
+                  <option value="Friendly">Friendly Match (Persahabatan)</option>
                 </select>
               </div>
 

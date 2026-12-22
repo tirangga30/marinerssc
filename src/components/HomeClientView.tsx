@@ -10,6 +10,7 @@ import {
 import MatchTimer from '@/components/MatchTimer';
 import LiveScoreDisplay from '@/components/LiveScoreDisplay';
 import VenueLink from '@/components/VenueLink';
+import CompetitionLink from '@/components/CompetitionLink';
 import { formatWibDate, formatWibTime } from '@/lib/date';
 import { getMainThumbnail } from '@/lib/articles';
 import CommunityRegistrationModal from '@/components/CommunityRegistrationModal';
@@ -688,9 +689,13 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                   {/* Ujung Kiri: Kompetisi, Tahun Musim, dan Stage/Babak/Matchday */}
                   <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap min-w-0 pr-2">
                     <Trophy className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-black shrink-0" strokeWidth={2.4} />
-                    <span className="text-[10px] sm:text-sm font-black uppercase tracking-widest text-slate-900 group-hover:text-blue-600 transition-colors">
-                      {currentNextMatch?.competition || 'FRIENDLY'}
-                    </span>
+                    <CompetitionLink
+                      name={currentNextMatch?.competition || 'FRIENDLY'}
+                      slug={currentNextMatch?.competitionRef?.slug}
+                      season={currentNextMatch?.seasonName || selectedSeason}
+                      insideLinkCard={true}
+                      className="text-[10px] sm:text-sm font-black uppercase tracking-widest text-slate-900"
+                    />
                     <span className="text-[10px] sm:text-sm font-bold text-slate-500 uppercase tracking-wider">
                       {currentNextMatch?.seasonName ? (currentNextMatch.seasonName.replace(/[^0-9]/g, '') || currentNextMatch.seasonName) : (selectedSeason || '')}
                     </span>
@@ -883,9 +888,13 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                             {/* UJUNG KIRI: KOMPETISI, TAHUN MUSIM, DAN STAGE/BABAK/MATCHDAY */}
                             <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap min-w-0 pr-2">
                               <Trophy className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-black shrink-0" strokeWidth={2.4} />
-                              <span className="text-[10px] sm:text-xs font-black uppercase text-slate-800 tracking-wider">
-                                {compName}
-                              </span>
+                              <CompetitionLink
+                                name={compName}
+                                slug={m.competitionRef?.slug}
+                                season={seasonYear}
+                                insideLinkCard={true}
+                                className="text-[10px] sm:text-xs font-black uppercase text-slate-800 tracking-wider"
+                              />
                               {seasonYear && (
                                 <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">
                                   {seasonYear}

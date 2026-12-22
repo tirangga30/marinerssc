@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { prisma } from '@/lib/db';
 import { getAdminSession } from '@/lib/auth';
-import { Users, Calendar, Newspaper, Activity, LogOut, ArrowRight, Shield, Sparkles, Trophy, Lock, Layers, Wallet } from 'lucide-react';
+import { Users, Calendar, Newspaper, Activity, LogOut, ArrowRight, Shield, Sparkles, Trophy, Lock, Layers, Wallet, Youtube } from 'lucide-react';
 import { ensureDbColumns } from '@/lib/dbMigrations';
 import DashboardSeasonSelector from '@/components/admin/DashboardSeasonSelector';
 import BirthdayAlertBanner from '@/components/admin/BirthdayAlertBanner';
@@ -423,6 +423,27 @@ export default async function AdminDashboardPage({
           </div>
           <div className="pt-2 border-t border-slate-100 text-[11px] font-bold text-emerald-700 flex items-center gap-1">
             Buka Catatan <ArrowRight className="w-3.5 h-3.5" />
+          </div>
+        </Link>
+
+        {/* Module 9: Kelola Video */}
+        <Link
+          href="/admin/videos"
+          className="group glass-panel p-4 sm:p-5 rounded-xl sm:rounded-2xl border border-rose-200 hover:border-rose-400 card-glow-hover space-y-3 bg-rose-50/20 relative overflow-hidden shadow-sm"
+        >
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-red-500 to-rose-700 text-white flex items-center justify-center shadow-lg border border-white/20">
+            <Youtube className="w-5 h-5 text-white" />
+          </div>
+          <div>
+            <h3 className="text-base font-black text-slate-900 group-hover:text-rose-700 transition-colors uppercase">
+              Kelola Video
+            </h3>
+            <p className="text-[11px] text-slate-600 mt-1">
+              Tambahkan link video YouTube highlight atau rekaman penuh untuk ditampilkan di detail pertandingan.
+            </p>
+          </div>
+          <div className="pt-2 border-t border-slate-100 text-[11px] font-bold text-rose-700 flex items-center gap-1">
+            Buka Video <ArrowRight className="w-3.5 h-3.5" />
           </div>
         </Link>
 

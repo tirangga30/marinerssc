@@ -11,6 +11,7 @@ import SeasonSubNav from '@/components/SeasonSubNav';
 import ScrollReveal from '@/components/ScrollReveal';
 import { getAllVenues, buildVenueMapsLookup } from '@/lib/venues';
 import VenueLink from '@/components/VenueLink';
+import CompetitionLink from '@/components/CompetitionLink';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 30;
@@ -25,7 +26,10 @@ const getCachedMatchesData = unstable_cache(
           select: { id: true, name: true, year: true, isCurrent: true },
         }),
         prisma.footballMatch.findMany({
-          include: { events: true },
+          include: {
+            events: true,
+            competitionRef: { select: { slug: true } },
+          },
           orderBy: { matchDate: 'asc' },
         }),
         (prisma as any).systemSetting.findUnique({
@@ -281,7 +285,12 @@ function MatchListGroupedByCompetition({
                 <div className="flex items-center gap-2 pt-4 pb-2 border-b border-slate-200 mt-4 first:mt-0">
                   <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black shrink-0" strokeWidth={2.4} />
                   <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
-                    <span>{m.competition || 'FRIENDLY'}</span>
+                    <CompetitionLink
+                      name={m.competition || 'FRIENDLY'}
+                      slug={m.competitionRef?.slug}
+                      season={m.seasonName}
+                      className="text-slate-900 font-black"
+                    />
                     {m.seasonName && (
                       <span className="text-slate-500 font-mono text-[11px] font-bold">
                         {m.seasonName.replace(/[^0-9]/g, '') || m.seasonName}

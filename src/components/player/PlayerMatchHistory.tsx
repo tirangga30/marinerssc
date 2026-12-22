@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Shield, ChevronDown, ChevronUp, Trophy } from 'lucide-react';
 import { useSystemSetting } from '@/context/SystemSettingContext';
 import { isMatchOnOrAfterEnrollment, resolveNonSquadMatchStatus, toWibDateKey } from '@/lib/seasonPlayer';
+import CompetitionLink from '@/components/CompetitionLink';
 
 /* FontAwesome soccer ball icon */
 const BallIcon = ({ size = 16 }: { size?: number }) => (
@@ -499,7 +500,12 @@ export default function PlayerMatchHistory({
                       >
                         <div className="flex items-center gap-1.5 sm:gap-2">
                           <Trophy className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-black shrink-0" strokeWidth={2.4} />
-                          <span className="text-slate-900 font-black">{match.competition || 'FRIENDLY'}</span>
+                          <CompetitionLink
+                            name={match.competition || 'FRIENDLY'}
+                            slug={match.competitionRef?.slug}
+                            season={seasonYear}
+                            className="text-slate-900 font-black"
+                          />
                           {seasonYear && (
                             <span className="text-slate-500 font-mono text-[10px] font-bold">
                               {seasonYear}

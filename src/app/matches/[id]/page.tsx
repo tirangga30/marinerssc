@@ -17,6 +17,17 @@ import { ensureDbColumns } from '@/lib/dbMigrations';
 import { normalizeExternalUrl } from '@/lib/url';
 import { getAllVenues, buildVenueMapsLookup } from '@/lib/venues';
 import VenueLink from '@/components/VenueLink';
+import CompetitionLink from '@/components/CompetitionLink';
+import { getVideosByMatchId } from '@/lib/videos';
+import {
+  getCompetitionHubData,
+  normalizeCompetitionMode,
+  normalizeStageLabel,
+  calculateFifaStandings,
+  slugifyCompetitionName,
+  UnifiedCompetitionMatch,
+  StandingsRow,
+} from '@/lib/competitionHub';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 60;
@@ -139,6 +150,9 @@ export default async function MatchDetailPage({
             include: { player: true },
             orderBy: { createdAt: 'asc' },
           },
+          competitionRef: {
+            select: { id: true, slug: true, name: true, season: true, type: true },
+          },
         },
       }),
       (prisma as any).systemSetting.findUnique({
@@ -249,28 +263,132 @@ export default async function MatchDetailPage({
     console.warn('Error fetching H2H matches:', h2hErr);
   }
 
-  // Query Articles linked to this match (if any)
+  // Query Articles & Videos linked to this match (if any)
   let matchArticles: any[] = [];
+  let matchVideos: any[] = [];
   try {
     await ensureDbColumns().catch(() => {});
-    matchArticles = await (prisma.article as any).findMany({
-      where: {
-        matchId: match.id,
-        isHidden: false,
-      },
-      orderBy: { publishedAt: 'desc' },
-      select: {
-        id: true,
-        title: true,
-        slug: true,
-        category: true,
-        thumbnail: true,
-        content: true,
-        publishedAt: true,
-      },
-    });
+    const [fetchedArticles, fetchedVideos] = await Promise.all([
+      (prisma.article as any).findMany({
+        where: {
+          matchId: match.id,
+          isHidden: false,
+        },
+        orderBy: { publishedAt: 'desc' },
+        select: {
+          id: true,
+          title: true,
+          slug: true,
+          category: true,
+          thumbnail: true,
+          content: true,
+          publishedAt: true,
+        },
+      }),
+      getVideosByMatchId(match.id).catch(() => []),
+    ]);
+    matchArticles = fetchedArticles || [];
+    matchVideos = fetchedVideos || [];
   } catch (artErr) {
-    console.warn('Error fetching match articles:', artErr);
+    console.warn('Error fetching match articles/videos:', artErr);
+  }
+
+  // Resolve Competition Hub Data (Logo + Klasemen/Bagan tab for League / Tournament)
+  let competitionLogoUrl: string | null = null;
+  let competitionTabData: {
+    mode: 'LEAGUE' | 'TOURNAMENT';
+    competitionName: string;
+    standings: StandingsRow[];
+    matches: UnifiedCompetitionMatch[];
+  } | null = null;
+
+  try {
+    let compRecord: { id: string; slug: string; name: string; season: string; type: string } | null =
+      match.competitionRef || null;
+
+    if (!compRecord && match.competition) {
+      const targetSlug = slugifyCompetitionName(match.competition);
+      const allComps = await prisma.competition.findMany({
+        select: { id: true, slug: true, name: true, season: true, type: true },
+      });
+      const sameName = allComps.filter((c) => slugifyCompetitionName(c.name) === targetSlug);
+      compRecord =
+        (seasonYear
+          ? sameName.find((c) => (c.season || '').includes(seasonYear))
+          : null) ||
+        sameName[0] ||
+        null;
+    }
+
+    const compMode = normalizeCompetitionMode(compRecord?.type, match.competition);
+    const hubData = compRecord ? await getCompetitionHubData(compRecord.id) : null;
+    competitionLogoUrl = hubData?.logoUrl || null;
+
+    if (compMode === 'LEAGUE' || compMode === 'TOURNAMENT') {
+      const targetNameSlug = slugifyCompetitionName(compRecord?.name || match.competition || '');
+      const allOurRaw = await prisma.footballMatch.findMany({
+        include: { events: { select: { type: true } } },
+        orderBy: { matchDate: 'asc' },
+      });
+
+      const ourCompMatches = allOurRaw.filter((m) => {
+        if (compRecord && m.competitionId === compRecord.id) return true;
+        if (slugifyCompetitionName(m.competition || '') !== targetNameSlug) return false;
+        const mYear = m.seasonName
+          ? m.seasonName.match(/\d{4}/)?.[0] || m.seasonName
+          : new Date(m.matchDate).getFullYear().toString();
+        const refYear = compRecord?.season
+          ? compRecord.season.match(/\d{4}/)?.[0] || compRecord.season
+          : seasonYear;
+        return !refYear || mYear === refYear;
+      });
+
+      const unifiedOur: UnifiedCompetitionMatch[] = ourCompMatches.map((m, idx) => ({
+        id: `our-${m.id}`,
+        isOurMatch: true,
+        ourMatchId: m.id,
+        isHomeOurTeam: m.isHome,
+        stage: normalizeStageLabel(m.stage, compMode, idx + 1),
+        matchDate: new Date(m.matchDate).toISOString(),
+        homeTeamName: m.isHome ? teamName : m.opponentName,
+        homeTeamLogo: m.isHome ? teamLogo : (m.opponentLogo || '/defaultteam.webp'),
+        awayTeamName: !m.isHome ? teamName : m.opponentName,
+        awayTeamLogo: !m.isHome ? teamLogo : (m.opponentLogo || '/defaultteam.webp'),
+        status: getDynamicMatchStatus(m),
+        homeScore: m.homeScore !== null && m.homeScore !== undefined ? Number(m.homeScore) : null,
+        awayScore: m.awayScore !== null && m.awayScore !== undefined ? Number(m.awayScore) : null,
+      }));
+
+      const unifiedExt: UnifiedCompetitionMatch[] = (hubData?.externalMatches || []).map((em) => ({
+        id: em.id,
+        isOurMatch: false,
+        stage: normalizeStageLabel(em.stage, compMode),
+        matchDate: em.matchDate,
+        homeTeamName: em.homeTeamName,
+        homeTeamLogo: em.homeTeamLogo || '/defaultteam.webp',
+        awayTeamName: em.awayTeamName,
+        awayTeamLogo: em.awayTeamLogo || '/defaultteam.webp',
+        status: em.status === 'finished' ? 'finished' : 'scheduled',
+        homeScore: em.homeScore !== null && em.homeScore !== undefined ? Number(em.homeScore) : null,
+        awayScore: em.awayScore !== null && em.awayScore !== undefined ? Number(em.awayScore) : null,
+        bracketOrder: em.bracketOrder,
+      }));
+
+      const allUnified = [...unifiedOur, ...unifiedExt];
+      const standings =
+        compMode === 'LEAGUE'
+          ? calculateFifaStandings(hubData?.teams || [], allUnified, teamName, teamLogo)
+          : [];
+
+      competitionTabData = {
+        mode: compMode,
+        competitionName: (compRecord?.name || match.competition || '').toUpperCase(),
+        standings,
+        matches: allUnified,
+      };
+    }
+  } catch (compErr) {
+    console.warn('Error loading competition hub data for match detail:', compErr);
   }
 
   // Query adjacent matches (chronological) for swipe left/right navigation
@@ -318,10 +436,21 @@ export default async function MatchDetailPage({
         <div className="flex items-center justify-between border-b border-slate-300/80 pb-2 sm:pb-2.5 text-[10px] sm:text-xs font-bold uppercase">
           {/* Ujung Kiri: Kompetisi, Tahun, dan Stage */}
           <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap min-w-0 pr-2">
-            <Trophy className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-black shrink-0" strokeWidth={2.4} />
-            <span className="text-[10px] sm:text-sm font-black uppercase text-slate-900 tracking-wider">
-              {(match.competition || 'FRIENDLY').toUpperCase()}
-            </span>
+            {competitionLogoUrl ? (
+              <img
+                src={competitionLogoUrl}
+                alt={match.competition || 'Kompetisi'}
+                className="w-4 h-4 sm:w-5 sm:h-5 object-contain shrink-0"
+              />
+            ) : (
+              <Trophy className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-black shrink-0" strokeWidth={2.4} />
+            )}
+            <CompetitionLink
+              name={match.competition || 'FRIENDLY'}
+              slug={match.competitionRef?.slug}
+              season={seasonYear}
+              className="text-[10px] sm:text-sm font-black uppercase text-slate-900 tracking-wider"
+            />
             {seasonYear && (
               <span className="text-[10px] sm:text-sm font-bold text-slate-500 uppercase tracking-wider">
                 {seasonYear}
@@ -453,9 +582,15 @@ export default async function MatchDetailPage({
         />
       </React.Suspense>
 
-      {/* Match Content Tabs (Summary & Timeline / Lineup & Formasi / H2H / Berita) */}
+      {/* Match Content Tabs (Summary & Timeline / Lineup & Formasi / Klasemen / Bagan / H2H / Berita / Video) */}
       <React.Suspense fallback={null}>
-        <MatchTabs match={resolvedMatch} h2hMatches={h2hMatches} matchArticles={matchArticles} />
+        <MatchTabs
+          match={resolvedMatch}
+          h2hMatches={h2hMatches}
+          matchArticles={matchArticles}
+          matchVideos={matchVideos}
+          competitionTabData={competitionTabData}
+        />
       </React.Suspense>
 
     </div>
