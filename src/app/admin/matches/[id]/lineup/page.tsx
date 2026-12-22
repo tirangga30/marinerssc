@@ -6,7 +6,8 @@ import { useRouter } from 'next/navigation';
 import {
   ArrowLeft, Save, Plus, Edit, Trash2, CheckCircle2, Activity,
   Clock, Zap, Shield, Star, AlertCircle, GripVertical, X,
-  UserCheck, Upload, Loader2, Play, Pause, RotateCcw, Flag, Users, UserPlus, UserX, Lock, Unlock
+  UserCheck, Upload, Loader2, Play, Pause, RotateCcw, Flag, Users, UserPlus, UserX, Lock, Unlock,
+  ChevronDown, ChevronUp
 } from 'lucide-react';
 import { formatWibDate, formatWibTime } from '@/lib/date';
 import { resolvePlayerForSeason, resolveNonSquadMatchStatus } from '@/lib/seasonPlayer';
@@ -275,8 +276,9 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
     await handleManualClockAction('set_mode', { mode: nextMode });
   };
 
-  // Mobile Screen Lock & Touch Drag for Tactical Pitch
+  // Mobile Screen Lock, Collapsible Roster & Touch Drag for Tactical Pitch
   const [isPitchScrollLocked, setIsPitchScrollLocked] = useState(false);
+  const [isRosterOpenMobile, setIsRosterOpenMobile] = useState(true);
   const [touchDraggingPlayerId, setTouchDraggingPlayerId] = useState<string | null>(null);
   const pitchRef = useRef<HTMLDivElement | null>(null);
 
@@ -1022,10 +1024,12 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
     return true;
   };
 
+  const isMatchFinished = getEffectiveStatus() === 'finished';
+
   const mainSquadAvailable = sortRosterList(
     availablePlayers.filter((p) => {
       if (!isEligibleMainSquadPlayer(p)) return false;
-      if (hasAttendanceSystem) {
+      if (hasAttendanceSystem && !isMatchFinished) {
         return confirmedPlayerIds.has(p.id);
       }
       return true;
@@ -1034,7 +1038,7 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
   const guestPlayersAvailable = sortRosterList(
     availablePlayers.filter((p) => {
       if (!p.isGuest) return false;
-      if (hasAttendanceSystem) {
+      if (hasAttendanceSystem && !isMatchFinished) {
         return confirmedPlayerIds.has(p.id);
       }
       return true;
@@ -1549,8 +1553,8 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
                 <div className="px-2 py-2 border-b border-slate-200 bg-slate-100 flex items-center gap-1 shrink-0">
                   <button
                     type="button"
-                    onClick={() => setRosterTab('main')}
-                    className={`flex-1 py-1.5 px-2 rounded-xl text-[9px] sm:text-[10px] font-extrabold uppercase transition-all flex items-center justify-center gap-1 ${rosterTab === 'main'
+                    onClick={() => { setRosterTab('main'); setIsRosterOpenMobile(true); }}
+                    className={`flex-1 py-1.5 px-2 rounded-xl text-[9px] sm:text-[10px] font-extrabold uppercase transition-all flex items-center justify-center gap-1 cursor-pointer ${rosterTab === 'main'
                         ? 'bg-blue-600 text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
                       }`}
@@ -1562,8 +1566,8 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
                   {isCommunityEnabled !== false && (
                     <button
                       type="button"
-                      onClick={() => setRosterTab('members')}
-                      className={`flex-1 py-1.5 px-2 rounded-xl text-[9px] sm:text-[10px] font-extrabold uppercase transition-all flex items-center justify-center gap-1 ${rosterTab === 'members'
+                      onClick={() => { setRosterTab('members'); setIsRosterOpenMobile(true); }}
+                      className={`flex-1 py-1.5 px-2 rounded-xl text-[9px] sm:text-[10px] font-extrabold uppercase transition-all flex items-center justify-center gap-1 cursor-pointer ${rosterTab === 'members'
                           ? 'bg-amber-600 text-white shadow-xs'
                           : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
                         }`}
@@ -1575,8 +1579,8 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
 
                   <button
                     type="button"
-                    onClick={() => setRosterTab('guests')}
-                    className={`flex-1 py-1.5 px-2 rounded-xl text-[9px] sm:text-[10px] font-extrabold uppercase transition-all flex items-center justify-center gap-1 ${rosterTab === 'guests'
+                    onClick={() => { setRosterTab('guests'); setIsRosterOpenMobile(true); }}
+                    className={`flex-1 py-1.5 px-2 rounded-xl text-[9px] sm:text-[10px] font-extrabold uppercase transition-all flex items-center justify-center gap-1 cursor-pointer ${rosterTab === 'guests'
                         ? 'bg-emerald-600 text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
                       }`}
@@ -1584,10 +1588,25 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
                     <UserCheck className="w-3 h-3 text-emerald-400" />
                     Loan ({guestPlayersAvailable.length})
                   </button>
+
+                  {/* Khusus Mobile: Tombol Buka / Tutup Box Skuad & Loan */}
+                  <button
+                    type="button"
+                    onClick={() => setIsRosterOpenMobile((prev) => !prev)}
+                    title={isRosterOpenMobile ? 'Tutup daftar Skuad & Loan' : 'Buka daftar Skuad & Loan'}
+                    aria-label={isRosterOpenMobile ? 'Tutup daftar Skuad & Loan' : 'Buka daftar Skuad & Loan'}
+                    className="md:hidden shrink-0 px-2 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 hover:text-blue-600 hover:border-blue-400 flex items-center justify-center cursor-pointer transition-colors"
+                  >
+                    {isRosterOpenMobile ? (
+                      <ChevronUp className="w-3.5 h-3.5" />
+                    ) : (
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    )}
+                  </button>
                 </div>
 
                 <div
-                  className="p-2 space-y-1.5 overflow-y-auto flex-1 max-h-[calc(115%+32px)]"
+                  className={`${isRosterOpenMobile ? 'block' : 'hidden md:block'} p-2 space-y-1.5 overflow-y-auto flex-1 max-h-[calc(115%+32px)]`}
                   onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }}
                   onDragEnter={(e) => e.preventDefault()}
                   onDrop={handleDropOnRoster}
@@ -1599,7 +1618,7 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
                         <p className="text-[10px] text-slate-500 text-center py-6 px-3">
                           {dragPlayerId
                             ? '📥 Lepas pemain di sini untuk kembalikan ke skuad utama'
-                            : hasAttendanceSystem
+                            : hasAttendanceSystem && !isMatchFinished
                             ? 'Belum ada pemain skuad utama yang konfirmasi hadir (IKUT).'
                             : 'Semua pemain skuad utama sudah ditempatkan.'}
                         </p>
@@ -1633,6 +1652,17 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
                               <span className="block text-xs font-bold text-slate-900 truncate">{p.name}</span>
                               <span className="text-[9px] text-slate-600 font-medium">{formatPosition(p.position)}</span>
                             </span>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setBenchPlayerIds((prev) => (prev.includes(p.id) ? prev : [...prev, p.id]));
+                              }}
+                              className="p-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white transition-colors border border-blue-200 cursor-pointer shrink-0"
+                              title="Masukkan ke Cadangan Match Ini"
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                            </button>
                           </div>
                         ))
                       )}
