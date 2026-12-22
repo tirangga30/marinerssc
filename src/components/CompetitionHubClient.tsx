@@ -70,7 +70,11 @@ export default function CompetitionHubClient({
   );
 
   // Group matches by stage (e.g. SEMI FINAL, FINAL, MATCH 1, MATCH 2)
-  const groupByStage = (list: UnifiedCompetitionMatch[], descOrder: boolean) => {
+  // Khusus FRIENDLY: satukan semua laga di bawah 1 header "MATCHDAY" paling atas
+  const groupByStage = (list: UnifiedCompetitionMatch[], descOrder: boolean): Array<[string, UnifiedCompetitionMatch[]]> => {
+    if (mode === 'FRIENDLY') {
+      return list.length > 0 ? [['MATCHDAY', list]] : [];
+    }
     const map = new Map<string, UnifiedCompetitionMatch[]>();
     for (const m of list) {
       const key = m.stage || 'PERTANDINGAN';
