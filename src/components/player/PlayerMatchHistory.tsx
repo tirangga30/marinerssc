@@ -266,7 +266,20 @@ export default function PlayerMatchHistory({
                 const resultBg =
                   result === 'W' ? '#16a34a' : result === 'L' ? '#dc2626' : '#d97706';
 
-                /* Shared match team labels */
+                const matchWibDate = toWibDateKey(match.matchDate);
+                const mSeasonLower = (match.seasonName || '').trim().toLowerCase();
+                const seasonYearEarly = match.seasonName
+                  ? (match.seasonName.match(/\d{4}/)?.[0] || match.seasonName)
+                  : (match.matchDate ? new Date(match.matchDate).getFullYear().toString() : '');
+                const isEnrolledInMatchSeasonEarly =
+                  playerSeasonNames.has(mSeasonLower) || playerSeasonYears.has(seasonYearEarly);
+
+                const isLoanBadgeForRow =
+                  Boolean(player.isGuest) ||
+                  (joinWibDate !== null && matchWibDate !== null && matchWibDate < joinWibDate) ||
+                  (hasSeasonEnrollment && !isEnrolledInMatchSeasonEarly);
+
+                /* Shared match team labels — LOAN badge placed directly to the right of our club name */
                 const TopTeam = match.isHome
                   ? () => (
                       <div className="flex items-center gap-1.5 min-w-0">
@@ -275,9 +288,14 @@ export default function PlayerMatchHistory({
                           alt={displayTeamName}
                           className="w-4 h-4 object-contain shrink-0"
                         />
-                        <span className="text-xs font-bold uppercase tracking-wide truncate flex-1 text-blue-600">
+                        <span className="text-xs font-bold uppercase tracking-wide truncate text-blue-600">
                           {String(displayTeamName || 'TEAM').toUpperCase()}
                         </span>
+                        {isLoanBadgeForRow && (
+                          <span className="text-[8px] sm:text-[9px] font-black tracking-wider uppercase px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 border border-amber-300 shrink-0">
+                            LOAN
+                          </span>
+                        )}
                       </div>
                     )
                   : () => (
@@ -313,9 +331,14 @@ export default function PlayerMatchHistory({
                           alt={displayTeamName}
                           className="w-4 h-4 object-contain shrink-0"
                         />
-                        <span className="text-xs font-bold uppercase tracking-wide truncate flex-1 text-blue-600">
+                        <span className="text-xs font-bold uppercase tracking-wide truncate text-blue-600">
                           {String(displayTeamName || 'TEAM').toUpperCase()}
                         </span>
+                        {isLoanBadgeForRow && (
+                          <span className="text-[8px] sm:text-[9px] font-black tracking-wider uppercase px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 border border-amber-300 shrink-0">
+                            LOAN
+                          </span>
+                        )}
                       </div>
                     );
 
@@ -481,18 +504,6 @@ export default function PlayerMatchHistory({
                   ? (match.seasonName.match(/\d{4}/)?.[0] || match.seasonName)
                   : (match.matchDate ? new Date(match.matchDate).getFullYear().toString() : '');
 
-                const matchWibDate = toWibDateKey(match.matchDate);
-                const mSeasonLower = (match.seasonName || '').trim().toLowerCase();
-                const isEnrolledInMatchSeason = playerSeasonNames.has(mSeasonLower) || playerSeasonYears.has(seasonYear);
-
-                // Status LOAN:
-                // Pemain loan yang baru ditarik dan memiliki tanggal join namun pernah debut duluan sebagai pemain loan:
-                // tandai LOAN di samping kiri menit bermainnya.
-                const isLoanInMatch =
-                  Boolean(player.isGuest) ||
-                  (joinWibDate !== null && matchWibDate !== null && matchWibDate < joinWibDate) ||
-                  (hasSeasonEnrollment && !isEnrolledInMatchSeason);
-
                 return (
                   <React.Fragment key={match.id}>
                     {isNewCompGroup && (
@@ -562,16 +573,9 @@ export default function PlayerMatchHistory({
                               {nonSquadStatus}
                             </span>
                           ) : isOnBenchOnly ? (
-                            <div className="flex items-center gap-1.5 justify-end">
-                              {isLoanInMatch && (
-                                <span className="text-[8px] sm:text-[9px] font-black tracking-wider uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 shadow-xs shrink-0">
-                                  LOAN
-                                </span>
-                              )}
-                              <span className="text-[10px] sm:text-[11px] font-medium text-slate-500">
-                                On the bench
-                              </span>
-                            </div>
+                            <span className="text-[10px] sm:text-[11px] font-medium text-slate-500">
+                              On the bench
+                            </span>
                           ) : (
                             <>
                               {hasEvents && (
@@ -632,16 +636,9 @@ export default function PlayerMatchHistory({
                                   ))}
                                 </div>
                               )}
-                              <div className="flex items-center gap-1.5 justify-end">
-                                {isLoanInMatch && (
-                                  <span className="text-[8px] sm:text-[9px] font-black tracking-wider uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 shadow-xs shrink-0">
-                                    LOAN
-                                  </span>
-                                )}
-                                <span className="text-[11px] sm:text-xs font-mono font-bold text-slate-800">
-                                  {minutesPlayed}&apos;
-                                </span>
-                              </div>
+                              <span className="text-[11px] sm:text-xs font-mono font-bold text-slate-800">
+                                {minutesPlayed}&apos;
+                              </span>
                             </>
                           )}
                         </div>

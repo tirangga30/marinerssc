@@ -7,6 +7,7 @@ import { getAdminSession } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
 import { ensureDbColumns } from '@/lib/dbMigrations';
 import { syncFaviconFiles } from '@/lib/favicon';
+import { getThemeColors, saveThemeColors, DEFAULT_LIGHT_BG, DEFAULT_DARK_BG } from '@/lib/themeColors';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,9 +15,12 @@ export async function GET() {
   try {
     await ensureDbColumns().catch(() => null);
 
-    const setting = await (prisma as any).systemSetting.findUnique({
-      where: { id: 'default' },
-    });
+    const [setting, themeColors] = await Promise.all([
+      (prisma as any).systemSetting.findUnique({
+        where: { id: 'default' },
+      }),
+      getThemeColors().catch(() => ({ lightBgColor: DEFAULT_LIGHT_BG, darkBgColor: DEFAULT_DARK_BG })),
+    ]);
 
     return NextResponse.json({
       teamName: setting?.teamName || 'TEAM',
@@ -30,6 +34,8 @@ export async function GET() {
       matchCardBg: setting?.matchCardBg || '/stadium.webp',
       teamStatsBg: setting?.teamStatsBg || '',
       themeMode: setting?.themeMode === 'dark' ? 'dark' : 'light',
+      lightBgColor: themeColors.lightBgColor,
+      darkBgColor: themeColors.darkBgColor,
       hasCustomPin: setting ? setting.securityPin !== '1234' : false,
       isCommunityEnabled: setting ? setting.isCommunityEnabled !== false : true,
       showHeroOverlay: setting ? Boolean(setting.showHeroOverlay) : false,
@@ -57,6 +63,8 @@ export async function GET() {
       matchCardBg: '/stadium.webp',
       teamStatsBg: '',
       themeMode: 'light',
+      lightBgColor: DEFAULT_LIGHT_BG,
+      darkBgColor: DEFAULT_DARK_BG,
       hasCustomPin: false,
       isCommunityEnabled: true,
       showHeroOverlay: false,
@@ -91,7 +99,7 @@ export async function PUT(req: Request) {
     const body = await req.json();
     const {
       teamName, teamLogo, clubType, clubBio, playerDefaultPhoto, loginWallpaper, adminWallpaper,
-      playerCardBg, matchCardBg, teamStatsBg, themeMode, isCommunityEnabled, showHeroOverlay,
+      playerCardBg, matchCardBg, teamStatsBg, themeMode, lightBgColor, darkBgColor, isCommunityEnabled, showHeroOverlay,
       heroTagline, heroSubtitle, heroCtaText,
       whatsappMode, whatsappToken,
       whatsappBirthdayEnabled, whatsappBirthdayGroupId, whatsappBirthdayGroupName,
@@ -152,6 +160,13 @@ export async function PUT(req: Request) {
 
     if (themeMode !== undefined && typeof themeMode === 'string') {
       updateData.themeMode = themeMode.trim().toLowerCase() === 'dark' ? 'dark' : 'light';
+    }
+
+    if (lightBgColor !== undefined || darkBgColor !== undefined) {
+      await saveThemeColors({
+        lightBgColor: typeof lightBgColor === 'string' ? lightBgColor : undefined,
+        darkBgColor: typeof darkBgColor === 'string' ? darkBgColor : undefined,
+      }).catch((err) => console.warn('Failed saving theme colors:', err));
     }
 
     if (teamName !== undefined && typeof teamName === 'string') {

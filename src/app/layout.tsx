@@ -4,6 +4,7 @@ import './globals.css';
 import PublicShell from '@/components/PublicShell';
 import { prisma } from '@/lib/db';
 import { ensureDbColumns } from '@/lib/dbMigrations';
+import { getThemeColors, DEFAULT_LIGHT_BG, DEFAULT_DARK_BG } from '@/lib/themeColors';
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -68,11 +69,18 @@ export default async function RootLayout({
 }>) {
   let initialSettings: any = undefined;
   let themeMode: 'light' | 'dark' = 'light';
+  let lightBgColor = DEFAULT_LIGHT_BG;
+  let darkBgColor = DEFAULT_DARK_BG;
   try {
     await ensureDbColumns().catch(() => null);
-    const setting = await (prisma as any).systemSetting.findUnique({
-      where: { id: 'default' },
-    });
+    const [setting, colors] = await Promise.all([
+      (prisma as any).systemSetting.findUnique({
+        where: { id: 'default' },
+      }),
+      getThemeColors().catch(() => ({ lightBgColor: DEFAULT_LIGHT_BG, darkBgColor: DEFAULT_DARK_BG })),
+    ]);
+    lightBgColor = colors.lightBgColor;
+    darkBgColor = colors.darkBgColor;
     if (setting) {
       themeMode = setting.themeMode === 'dark' ? 'dark' : 'light';
       initialSettings = {
@@ -86,6 +94,8 @@ export default async function RootLayout({
         matchCardBg: setting.matchCardBg || '/stadium.webp',
         teamStatsBg: setting.teamStatsBg || '',
         themeMode,
+        lightBgColor,
+        darkBgColor,
         isCommunityEnabled: setting.isCommunityEnabled !== false,
         showHeroOverlay: Boolean(setting.showHeroOverlay),
         heroTagline: setting.heroTagline || 'SOCCER CLUB',
@@ -98,7 +108,17 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang="id" data-theme={themeMode} className={`${jakarta.variable} ${oswald.variable}`}>
+    <html
+      lang="id"
+      data-theme={themeMode}
+      className={`${jakarta.variable} ${oswald.variable}`}
+      style={
+        {
+          '--light-page-bg': lightBgColor,
+          '--dark-page-bg': darkBgColor,
+        } as React.CSSProperties
+      }
+    >
       <head>
         <meta name="google-site-verification" content="vRkFi6sss2BFLqgmFsbyxGQuT3p4arjTZ631pixiFFQ" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />

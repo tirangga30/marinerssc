@@ -3,15 +3,28 @@ import { prisma } from '@/lib/db';
 import HomeClientView from '@/components/HomeClientView';
 import { getAllVenues, buildVenueMapsLookup } from '@/lib/venues';
 import { getCompetitionLogosLookup } from '@/lib/competitionHub';
+import {
+  getAllManualMatchClocks,
+  ManualMatchClock,
+  computeManualClockSnapshot,
+} from '@/lib/manualMatchClock';
 
 export const revalidate = 60;
 
-function getDynamicMatchStatus(m: any): 'scheduled' | 'live' | 'finished' | 'score_pending' {
+function getDynamicMatchStatus(m: any, manualClock?: ManualMatchClock | null): 'scheduled' | 'live' | 'finished' | 'score_pending' {
   if (!m) return 'scheduled';
 
   const hasScore = m.homeScore !== null && m.awayScore !== null && m.homeScore !== undefined && m.awayScore !== undefined;
   const hasFulltime = Array.isArray(m.events) && m.events.some((e: any) => e.type === 'fulltime');
   const isExplicitlyFinished = m.status === 'finished' || hasFulltime;
+
+  if (manualClock && manualClock.mode === 'manual') {
+    const snap = computeManualClockSnapshot(manualClock);
+    if (isExplicitlyFinished || snap.effectiveStatus === 'finished') {
+      return hasScore ? 'finished' : 'score_pending';
+    }
+    return snap.effectiveStatus;
+  }
 
   const now = new Date();
   const start = new Date(m.matchDate);
@@ -75,6 +88,7 @@ export default async function HomePage() {
   let systemSetting: any = null;
   let venueMaps: Record<string, string> = {};
   let competitionLogos: Record<string, string> = {};
+  let manualClocks: Record<string, ManualMatchClock> = {};
 
   try {
     const [
@@ -89,6 +103,7 @@ export default async function HomePage() {
       rawSetting,
       rawVenues,
       fetchedCompLogos,
+      fetchedManualClocks,
     ] = await Promise.all([
       prisma.footballMatch.findMany({
         select: {
@@ -230,8 +245,10 @@ export default async function HomePage() {
       }).catch(() => null),
       getAllVenues().catch(() => []),
       getCompetitionLogosLookup().catch(() => ({} as Record<string, string>)),
+      getAllManualMatchClocks().catch(() => ({} as Record<string, ManualMatchClock>)),
     ]);
     competitionLogos = fetchedCompLogos || {};
+    manualClocks = fetchedManualClocks || {};
 
     let friendlyCounter = 0;
     matches = rawMatches.map((m: any) => {
@@ -268,7 +285,8 @@ export default async function HomePage() {
   // 1. Process Main Squad Data
   const matchesWithStatus = matches.map((m: any) => ({
     ...m,
-    computedStatus: getDynamicMatchStatus(m),
+    manualClock: manualClocks[m.id] || null,
+    computedStatus: getDynamicMatchStatus(m, manualClocks[m.id] || null),
   }));
 
   const liveMatch = matchesWithStatus.find((m: any) => m.computedStatus === 'live');
@@ -280,7 +298,7 @@ export default async function HomePage() {
     .sort((a: any, b: any) => new Date(b.matchDate).getTime() - new Date(a.matchDate).getTime())[0];
 
   const nextMatch = liveMatch || upcomingMatch || lastFinishedMatch || matchesWithStatus[0];
-  const featuredStatus = nextMatch ? getDynamicMatchStatus(nextMatch) : 'scheduled';
+  const featuredStatus = nextMatch ? getDynamicMatchStatus(nextMatch, nextMatch.manualClock) : 'scheduled';
 
   const finishedMatches = matchesWithStatus.filter((m: any) => m.computedStatus === 'finished');
   const totalFinished = finishedMatches.length;

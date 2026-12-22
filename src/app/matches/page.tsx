@@ -13,6 +13,11 @@ import { getAllVenues, buildVenueMapsLookup } from '@/lib/venues';
 import VenueLink from '@/components/VenueLink';
 import CompetitionLink from '@/components/CompetitionLink';
 import { getCompetitionLogosLookup, resolveCompetitionLogo } from '@/lib/competitionHub';
+import {
+  getAllManualMatchClocks,
+  ManualMatchClock,
+  computeManualClockSnapshot,
+} from '@/lib/manualMatchClock';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 30;
@@ -21,7 +26,7 @@ const getCachedMatchesData = unstable_cache(
   async () => {
     try {
       await ensureDbColumns().catch(() => {});
-      const [seasons, allMatchesRaw, systemSetting, rawVenues, competitionLogos] = await Promise.all([
+      const [seasons, allMatchesRaw, systemSetting, rawVenues, competitionLogos, manualClocks] = await Promise.all([
         prisma.season.findMany({
           orderBy: { year: 'desc' },
           select: { id: true, name: true, year: true, isCurrent: true },
@@ -38,23 +43,32 @@ const getCachedMatchesData = unstable_cache(
         }).catch(() => null),
         getAllVenues().catch(() => []),
         getCompetitionLogosLookup().catch(() => ({} as Record<string, string>)),
+        getAllManualMatchClocks().catch(() => ({} as Record<string, ManualMatchClock>)),
       ]);
-      return { seasons, allMatchesRaw, systemSetting, venueMaps: buildVenueMapsLookup(rawVenues || []), competitionLogos };
+      return { seasons, allMatchesRaw, systemSetting, venueMaps: buildVenueMapsLookup(rawVenues || []), competitionLogos, manualClocks };
     } catch (e) {
       console.warn('Database unreachable in getCachedMatchesData, fallback to empty arrays:', e);
-      return { seasons: [], allMatchesRaw: [], systemSetting: null, venueMaps: {} as Record<string, string>, competitionLogos: {} as Record<string, string> };
+      return { seasons: [], allMatchesRaw: [], systemSetting: null, venueMaps: {} as Record<string, string>, competitionLogos: {} as Record<string, string>, manualClocks: {} as Record<string, ManualMatchClock> };
     }
   },
   ['mariners-matches-page-cache'],
   { revalidate: 3600, tags: ['matches', 'seasons'] }
 );
 
-function getDynamicMatchStatus(m: any): 'scheduled' | 'live' | 'finished' | 'score_pending' {
+function getDynamicMatchStatus(m: any, manualClock?: ManualMatchClock | null): 'scheduled' | 'live' | 'finished' | 'score_pending' {
   if (!m) return 'scheduled';
 
   const hasScore = m.homeScore !== null && m.awayScore !== null && m.homeScore !== undefined && m.awayScore !== undefined;
   const hasFulltime = Array.isArray(m.events) && m.events.some((e: any) => e.type === 'fulltime');
   const isExplicitlyFinished = m.status === 'finished' || hasFulltime;
+
+  if (manualClock && manualClock.mode === 'manual') {
+    const snap = computeManualClockSnapshot(manualClock);
+    if (isExplicitlyFinished || snap.effectiveStatus === 'finished') {
+      return hasScore ? 'finished' : 'score_pending';
+    }
+    return snap.effectiveStatus;
+  }
 
   const now = new Date();
   const start = new Date(m.matchDate);
@@ -91,7 +105,7 @@ function MatchCard({
   matchCardBg?: string;
   venueMaps?: Record<string, string>;
 }) {
-  const status = getDynamicMatchStatus(match);
+  const status = getDynamicMatchStatus(match, match.manualClock);
   const our = match.isHome ? (match.homeScore ?? 0) : (match.awayScore ?? 0);
   const their = match.isHome ? (match.awayScore ?? 0) : (match.homeScore ?? 0);
   const result = status === 'finished' && match.homeScore !== null && match.awayScore !== null
@@ -170,6 +184,7 @@ function MatchCard({
         <div className="flex flex-col items-center justify-center min-w-[76px] sm:min-w-[120px] px-1 py-0.5">
           {status === 'live' ? (
             <LiveScoreDisplay
+              matchId={match.id}
               targetDate={match.matchDate}
               duration={match.duration}
               homeScore={match.homeScore ?? 0}
@@ -177,6 +192,7 @@ function MatchCard({
               isLiveEnabled={match.isLiveEnabled !== false}
               events={match.events}
               status={status}
+              manualClock={match.manualClock}
             />
           ) : status === 'score_pending' ? (
             <>
@@ -339,7 +355,7 @@ export default async function MatchesPage({
   const cookieStore = await cookies();
   const cookieSeason = cookieStore.get('public_season')?.value;
 
-  const { seasons, allMatchesRaw: allRaw, systemSetting, venueMaps = {}, competitionLogos = {} } = await getCachedMatchesData();
+  const { seasons, allMatchesRaw: allRaw, systemSetting, venueMaps = {}, competitionLogos = {}, manualClocks = {} } = await getCachedMatchesData();
   const displayTeamName = systemSetting?.teamName || 'TEAM';
   const displayTeamLogo = systemSetting?.teamLogo || '/defaultteam.webp';
   const displayMatchCardBg = systemSetting?.matchCardBg || '/stadium.webp';
@@ -355,7 +371,8 @@ export default async function MatchesPage({
   // Computed Dynamic Status
   const matchesWithStatus = allMatchesRaw.map((m) => ({
     ...m,
-    computedStatus: getDynamicMatchStatus(m),
+    manualClock: manualClocks[m.id] || null,
+    computedStatus: getDynamicMatchStatus(m, manualClocks[m.id] || null),
   }));
 
   // Upcoming / Live: terdekat dulu (ASC)

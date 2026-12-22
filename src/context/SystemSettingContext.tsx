@@ -14,6 +14,8 @@ export interface SystemSettingData {
   matchCardBg: string;
   teamStatsBg: string;
   themeMode: 'light' | 'dark';
+  lightBgColor: string;
+  darkBgColor: string;
   hasCustomPin?: boolean;
   isCommunityEnabled: boolean;
   showHeroOverlay: boolean;
@@ -39,6 +41,8 @@ const defaultSettings: SystemSettingData = {
   matchCardBg: '/stadium.webp',
   teamStatsBg: '',
   themeMode: 'light',
+  lightBgColor: '#f8fafc',
+  darkBgColor: '#0a162e',
   hasCustomPin: false,
   isCommunityEnabled: true,
   showHeroOverlay: false,
@@ -86,6 +90,8 @@ export function SystemSettingProvider({
           matchCardBg: data.matchCardBg || defaultSettings.matchCardBg,
           teamStatsBg: data.teamStatsBg || '',
           themeMode: data.themeMode === 'dark' ? 'dark' : 'light',
+          lightBgColor: data.lightBgColor || defaultSettings.lightBgColor,
+          darkBgColor: data.darkBgColor || defaultSettings.darkBgColor,
           hasCustomPin: Boolean(data.hasCustomPin),
           isCommunityEnabled: data.isCommunityEnabled !== false,
           showHeroOverlay: Boolean(data.showHeroOverlay),
@@ -114,10 +120,12 @@ export function SystemSettingProvider({
     };
   }, [fetchSettings]);
 
-  // Sync document theme attribute, title, and favicon dynamically in the browser
+  // Sync document theme attribute, custom bg CSS variables, title, and favicon dynamically in the browser
   useEffect(() => {
     if (typeof document !== 'undefined') {
       document.documentElement.setAttribute('data-theme', settings.themeMode === 'dark' ? 'dark' : 'light');
+      document.documentElement.style.setProperty('--light-page-bg', settings.lightBgColor || '#f8fafc');
+      document.documentElement.style.setProperty('--dark-page-bg', settings.darkBgColor || '#0a162e');
       const currentName = settings.teamName || 'Mars FC';
       document.title = `${currentName} - Website Komunitas Sepakbola`;
 
@@ -131,7 +139,7 @@ export function SystemSettingProvider({
         link.href = '/api/team-logo?format=ico';
       }
     }
-  }, [settings.teamName, settings.teamLogo]);
+  }, [settings.teamName, settings.teamLogo, settings.themeMode, settings.lightBgColor, settings.darkBgColor]);
 
   return (
     <SystemSettingContext.Provider

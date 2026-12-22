@@ -10,6 +10,7 @@ import {
   QrCode, Smartphone, Radio, ExternalLink, XCircle,
   Cake, Send, Clock, Sun, Moon, MapPin, Plus
 } from 'lucide-react';
+import ColorWheelPicker from '@/components/admin/ColorWheelPicker';
 
 export default function TeamManagementPage() {
   const router = useRouter();
@@ -39,6 +40,8 @@ export default function TeamManagementPage() {
   const [matchCardBg, setMatchCardBg] = useState('/stadium.webp');
   const [teamStatsBg, setTeamStatsBg] = useState('');
   const [themeMode, setThemeMode] = useState<'light' | 'dark'>('light');
+  const [lightBgColor, setLightBgColor] = useState('#f8fafc');
+  const [darkBgColor, setDarkBgColor] = useState('#0a162e');
   const [isCommunityEnabled, setIsCommunityEnabled] = useState(true);
   const [savingSettings, setSavingSettings] = useState(false);
 
@@ -140,6 +143,8 @@ export default function TeamManagementPage() {
           if (data.matchCardBg) setMatchCardBg(data.matchCardBg);
           if (data.teamStatsBg !== undefined) setTeamStatsBg(data.teamStatsBg || '');
           if (data.themeMode) setThemeMode(data.themeMode === 'dark' ? 'dark' : 'light');
+          if (data.lightBgColor) setLightBgColor(data.lightBgColor);
+          if (data.darkBgColor) setDarkBgColor(data.darkBgColor);
           if (data.isCommunityEnabled !== undefined) setIsCommunityEnabled(Boolean(data.isCommunityEnabled));
           if (data.whatsappMode) setWhatsappMode(data.whatsappMode === 'scan' ? 'scan' : 'disabled');
           if (data.whatsappToken) setWhatsappToken(data.whatsappToken);
@@ -491,6 +496,8 @@ export default function TeamManagementPage() {
           matchCardBg,
           teamStatsBg,
           themeMode,
+          lightBgColor,
+          darkBgColor,
           isCommunityEnabled,
         }),
       });
@@ -1113,7 +1120,7 @@ export default function TeamManagementPage() {
                 {/* Fixed light miniature preview */}
                 <div
                   className="w-16 h-12 rounded-xl border shrink-0 p-1.5 flex flex-col justify-between shadow-xs"
-                  style={{ backgroundColor: '#f8fafc', borderColor: '#cbd5e1' }}
+                  style={{ backgroundColor: lightBgColor, borderColor: '#cbd5e1' }}
                 >
                   <div className="h-2 w-full rounded-sm" style={{ backgroundColor: '#004bb8' }} />
                   <div className="flex gap-1">
@@ -1152,7 +1159,7 @@ export default function TeamManagementPage() {
                 {/* Fixed dark miniature preview */}
                 <div
                   className="w-16 h-12 rounded-xl border shrink-0 p-1.5 flex flex-col justify-between shadow-xs"
-                  style={{ backgroundColor: '#060b14', borderColor: '#334155' }}
+                  style={{ backgroundColor: darkBgColor, borderColor: '#334155' }}
                 >
                   <div className="h-2 w-full rounded-sm" style={{ backgroundColor: '#003893' }} />
                   <div className="flex gap-1">
@@ -1177,6 +1184,39 @@ export default function TeamManagementPage() {
                   </p>
                 </div>
               </button>
+            </div>
+
+            {/* ── CIRCULAR RGB COLOR WHEEL PICKER FOR BACKGROUND COLOR ── */}
+            <div className="pt-2">
+              {themeMode === 'dark' ? (
+                <ColorWheelPicker
+                  label="Warna Latar Belakang (Mode Gelap)"
+                  value={darkBgColor}
+                  defaultValue="#0a162e"
+                  onChange={setDarkBgColor}
+                  presets={[
+                    { label: 'Navy Default', hex: '#0a162e' },
+                    { label: 'Deep Black', hex: '#060b14' },
+                    { label: 'Midnight', hex: '#0f172a' },
+                    { label: 'Dark Slate', hex: '#111827' },
+                    { label: 'Dark Emerald', hex: '#071c19' },
+                  ]}
+                />
+              ) : (
+                <ColorWheelPicker
+                  label="Warna Latar Belakang (Mode Terang)"
+                  value={lightBgColor}
+                  defaultValue="#f8fafc"
+                  onChange={setLightBgColor}
+                  presets={[
+                    { label: 'Putih Slate', hex: '#f8fafc' },
+                    { label: 'Putih Murni', hex: '#ffffff' },
+                    { label: 'Ice Blue', hex: '#f0f7ff' },
+                    { label: 'Soft Gray', hex: '#f1f5f9' },
+                    { label: 'Warm Cream', hex: '#fafaf9' },
+                  ]}
+                />
+              )}
             </div>
           </div>
 

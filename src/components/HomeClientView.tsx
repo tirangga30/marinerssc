@@ -761,6 +761,7 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                       <div className="flex flex-col items-center justify-center min-w-[76px] sm:min-w-[120px] px-1 py-0.5">
                         {currentFeaturedStatus === 'live' ? (
                           <LiveScoreDisplay
+                            matchId={currentNextMatch.id}
                             targetDate={currentNextMatch.matchDate}
                             duration={currentNextMatch.duration}
                             homeScore={currentNextMatch.homeScore ?? 0}
@@ -768,6 +769,7 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
                             isLiveEnabled={currentNextMatch.isLiveEnabled !== false}
                             events={currentNextMatch.events}
                             status={currentFeaturedStatus}
+                            manualClock={currentNextMatch.manualClock || null}
                           />
                         ) : currentFeaturedStatus === 'score_pending' ? (
                           <>

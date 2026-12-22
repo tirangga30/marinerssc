@@ -21,6 +21,11 @@ import CompetitionLink from '@/components/CompetitionLink';
 import { getVideosByMatchId } from '@/lib/videos';
 import { parseMatchIds } from '@/lib/matchLinks';
 import {
+  getManualMatchClock,
+  ManualMatchClock,
+  computeManualClockSnapshot,
+} from '@/lib/manualMatchClock';
+import {
   getCompetitionHubData,
   getCompetitionLogosLookup,
   normalizeCompetitionMode,
@@ -99,11 +104,15 @@ function MatchTeamHeaderSlot({
   );
 }
 
-function getDynamicMatchStatus(m: any): 'scheduled' | 'live' | 'finished' {
+function getDynamicMatchStatus(m: any, manualClock?: ManualMatchClock | null): 'scheduled' | 'live' | 'finished' {
   if (!m) return 'scheduled';
   if (m.status === 'finished') return 'finished';
   const hasFulltime = Array.isArray(m.events) && m.events.some((e: any) => e.type === 'fulltime');
   if (hasFulltime) return 'finished';
+
+  if (manualClock && manualClock.mode === 'manual') {
+    return computeManualClockSnapshot(manualClock).effectiveStatus;
+  }
 
   const now = new Date();
   const start = new Date(m.matchDate);
@@ -136,21 +145,34 @@ export default async function MatchDetailPage({
   let match: any = null;
   let systemSetting: any = null;
   let venueMaps: Record<string, string> = {};
+  let manualClock: ManualMatchClock | null = null;
   try {
     await ensureDbColumns().catch(() => {});
-    const [fetchedMatch, fetchedSetting, fetchedVenues] = await Promise.all([
+    const [fetchedMatch, fetchedSetting, fetchedVenues, fetchedClock] = await Promise.all([
       prisma.footballMatch.findUnique({
         where: { id },
         include: {
           lineups: {
-            include: { player: true },
+            include: {
+              player: {
+                include: {
+                  seasons: { select: { id: true, name: true, year: true } },
+                },
+              },
+            },
           },
           events: {
             include: { player: true, assistPlayer: true },
             orderBy: { minute: 'asc' },
           },
           attendances: {
-            include: { player: true },
+            include: {
+              player: {
+                include: {
+                  seasons: { select: { id: true, name: true, year: true } },
+                },
+              },
+            },
             orderBy: { createdAt: 'asc' },
           },
           competitionRef: {
@@ -162,10 +184,12 @@ export default async function MatchDetailPage({
         where: { id: 'default' },
       }).catch(() => null),
       getAllVenues().catch(() => []),
+      getManualMatchClock(id).catch(() => null),
     ]);
     match = fetchedMatch;
     systemSetting = fetchedSetting;
     venueMaps = buildVenueMapsLookup(fetchedVenues || []);
+    manualClock = fetchedClock;
   } catch (error) {
     console.error('Database error in MatchDetailPage:', error);
   }
@@ -179,7 +203,7 @@ export default async function MatchDetailPage({
   const matchCardBg = systemSetting?.matchCardBg || '/stadium.webp';
 
   const isFriendly = (match.competition || 'FRIENDLY').toUpperCase() === 'FRIENDLY';
-  const status = getDynamicMatchStatus(match);
+  const status = getDynamicMatchStatus(match, manualClock);
   const our = match.isHome ? (match.homeScore ?? 0) : (match.awayScore ?? 0);
   const their = match.isHome ? (match.awayScore ?? 0) : (match.homeScore ?? 0);
   const result = status === 'finished' && match.homeScore !== null && match.awayScore !== null
@@ -512,11 +536,15 @@ export default async function MatchDetailPage({
           <div className="flex flex-col items-center justify-center min-w-[80px] sm:min-w-[130px] px-1 sm:px-3 py-0.5">
             {status === 'live' ? (
               <LiveScoreDisplay
+                matchId={match.id}
                 targetDate={match.matchDate}
                 duration={match.duration}
                 homeScore={match.homeScore ?? 0}
                 awayScore={match.awayScore ?? 0}
                 isLiveEnabled={match.isLiveEnabled !== false}
+                events={match.events}
+                status={status}
+                manualClock={manualClock}
               />
             ) : status === 'finished' ? (
               <>
@@ -606,6 +634,7 @@ export default async function MatchDetailPage({
           matchVideos={matchVideos}
           competitionTabData={competitionTabData}
           competitionLogos={competitionLogos}
+          manualClock={manualClock}
         />
       </React.Suspense>
 

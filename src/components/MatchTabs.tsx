@@ -21,6 +21,8 @@ import {
   getStageSortOrder,
   resolveCompetitionLogo,
 } from '@/lib/competitionHubUtils';
+import { isPlayerLoanInMatch } from '@/lib/seasonPlayer';
+import { ManualMatchClock, computeManualClockSnapshot } from '@/lib/manualMatchClockUtils';
 
 const BallIcon = ({ size = 16 }: { size?: number }) => (
   <i className="fa-regular fa-futbol text-amber-400 shrink-0 inline-block align-middle" style={{ fontSize: `${size}px` }} />
@@ -34,6 +36,8 @@ interface Player {
   position: string;
   photoUrl: string;
   isGuest?: boolean;
+  joinDate?: string | Date | null;
+  seasons?: Array<{ id?: string; name?: string; year?: number | string }>;
 }
 
 interface LineupItem {
@@ -126,6 +130,7 @@ interface MatchTabsProps {
     matches: UnifiedCompetitionMatch[];
   } | null;
   competitionLogos?: Record<string, string>;
+  manualClock?: ManualMatchClock | null;
 }
 
 const getArticleMainThumb = (thumbnail: string) => {
@@ -159,6 +164,7 @@ export default function MatchTabs({
   matchVideos = [],
   competitionTabData = null,
   competitionLogos = {},
+  manualClock = null,
 }: MatchTabsProps) {
   const { teamName, teamLogo, playerDefaultPhoto } = useSystemSetting();
   const defaultPlayerTemplate = playerDefaultPhoto || '/playertemplate.webp';
@@ -361,7 +367,16 @@ export default function MatchTabs({
   const startMs = new Date(match.matchDate).getTime();
   const nowMs = new Date().getTime();
   const elapsedMin = Math.floor((nowMs - startMs) / 60000);
-  const isStarted = match.status === 'finished' || match.status === 'live' || (!isNaN(startMs) && nowMs >= startMs);
+  const isManualMode = manualClock?.mode === 'manual';
+  const manualSnapshot = isManualMode && manualClock ? computeManualClockSnapshot(manualClock, nowMs) : null;
+  const isStarted = isManualMode
+    ? Boolean(
+        match.status === 'finished' ||
+          match.status === 'live' ||
+          manualSnapshot?.effectiveStatus === 'live' ||
+          manualSnapshot?.effectiveStatus === 'finished'
+      )
+    : match.status === 'finished' || match.status === 'live' || (!isNaN(startMs) && nowMs >= startMs);
 
   // "ringkasan jangan muncul jika belum kickoff."
   // "list squad mana? itu tetap ada walaupun line up udah keluar, kecuali udah kickoff maka hilang"
@@ -519,7 +534,7 @@ export default function MatchTabs({
   const hasK2 = displayTimelineEvents.some((e) => e.type === 'kickoff_2');
   const hasFT = displayTimelineEvents.some((e) => e.type === 'fulltime');
 
-  if (isStarted) {
+  if (isStarted && !isManualMode) {
     if (!hasK1 && (match.status === 'finished' || elapsedMin >= 1)) {
       displayTimelineEvents.push({ id: 'AUTO-K1-MARKER', minute: 1, type: 'kickoff_1', isSystem: true });
     }
@@ -924,12 +939,8 @@ export default function MatchTabs({
                     const chronEvts = getPlayerChronologicalEvents(item.player.id);
                     const subEvts = chronEvts.filter((e) => e.type === 'sub_in' || e.type === 'sub_out');
                     const matchEvts = chronEvts.filter((e) => e.type !== 'sub_in' && e.type !== 'sub_out');
-                    const isLoan = Boolean(
-                      item.player.isGuest ||
-                      (item.player as any).playerType === 'LOAN' ||
-                      (item.player as any).playerType === 'GUEST'
-                    );
-                    const isGuest = isLoan;
+                    const isLoan = isPlayerLoanInMatch(item.player, match);
+                    const isGuestOnly = Boolean(item.player.isGuest);
                     const Content = (
                       <>
                         {/* Photo Avatar */}
@@ -957,7 +968,7 @@ export default function MatchTabs({
                               title="Kiper"
                             />
                           )}
-                          {isGuest && <span className="text-[9px] px-1 py-0.2 rounded bg-amber-100 text-amber-700 border border-amber-300">Loan</span>}
+                          {isLoan && <span className="text-[9px] px-1 py-0.2 rounded bg-amber-100 text-amber-700 border border-amber-300">Loan</span>}
                           {subEvts.map((sub) => (
                             <i
                               key={sub.id}
@@ -1006,7 +1017,7 @@ export default function MatchTabs({
                       </>
                     );
 
-                    return isGuest ? (
+                    return isGuestOnly ? (
                       <div key={item.id} className="flex items-center gap-2 py-2 px-1.5 text-slate-800 select-none">
                         {Content}
                       </div>
@@ -1045,12 +1056,8 @@ export default function MatchTabs({
                     const chronEvts = getPlayerChronologicalEvents(item.player.id);
                     const subEvts = chronEvts.filter((e) => e.type === 'sub_in' || e.type === 'sub_out');
                     const matchEvts = chronEvts.filter((e) => e.type !== 'sub_in' && e.type !== 'sub_out');
-                    const isLoan = Boolean(
-                      item.player.isGuest ||
-                      (item.player as any).playerType === 'LOAN' ||
-                      (item.player as any).playerType === 'GUEST'
-                    );
-                    const isGuest = isLoan;
+                    const isLoan = isPlayerLoanInMatch(item.player, match);
+                    const isGuestOnly = Boolean(item.player.isGuest);
                     const Content = (
                       <>
                         {/* Photo Avatar */}
@@ -1083,7 +1090,7 @@ export default function MatchTabs({
                               title="Kiper"
                             />
                           )}
-                          {isGuest && <span className="text-[9px] px-1 py-0.2 rounded bg-amber-100 text-amber-700 border border-amber-300">Loan</span>}
+                          {isLoan && <span className="text-[9px] px-1 py-0.2 rounded bg-amber-100 text-amber-700 border border-amber-300">Loan</span>}
                           {subEvts.map((sub) => (
                             <i
                               key={sub.id}
@@ -1132,7 +1139,7 @@ export default function MatchTabs({
                       </>
                     );
 
-                    return isGuest ? (
+                    return isGuestOnly ? (
                       <div key={item.id} className="flex items-center gap-2 py-2 px-1.5 text-slate-800 select-none">
                         {Content}
                       </div>
@@ -1181,14 +1188,8 @@ export default function MatchTabs({
                 <div className="divide-y divide-slate-100 border-b border-slate-100 bg-transparent px-3 sm:px-5 lg:px-1">
                   {squadListItems.map((item) => {
                     const p = item.player!;
-                    const isLoan = Boolean(
-                      p.isGuest ||
-                      item.playerType === 'LOAN' ||
-                      item.playerType === 'GUEST' ||
-                      (p as any).playerType === 'LOAN' ||
-                      (p as any).playerType === 'GUEST'
-                    );
-                    const isGuest = isLoan;
+                    const isLoan = isPlayerLoanInMatch(p, match, item.playerType);
+                    const isGuestOnly = Boolean(p.isGuest);
                     const Content = (
                       <>
                         {/* Photo Avatar */}
@@ -1208,7 +1209,7 @@ export default function MatchTabs({
                         {/* Player Name — Tight Left */}
                         <span className="flex-1 text-xs sm:text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors truncate flex items-center gap-1.5">
                           <span>{p.name}</span>
-                          {isGuest && <span className="text-[9px] px-1 py-0.2 rounded bg-amber-100 text-amber-700 border border-amber-300">Loan</span>}
+                          {isLoan && <span className="text-[9px] px-1 py-0.2 rounded bg-amber-100 text-amber-700 border border-amber-300">Loan</span>}
                         </span>
 
                         {/* Position */}
@@ -1218,7 +1219,7 @@ export default function MatchTabs({
                       </>
                     );
 
-                    return isGuest ? (
+                    return isGuestOnly ? (
                       <div key={item.id} className="flex items-center gap-2 py-2 px-1.5 text-slate-800 select-none">
                         {Content}
                       </div>

@@ -9,6 +9,7 @@ import {
   getMatchSeasonYear,
   getPlayerStatusMeta,
 } from '@/lib/seasonPlayer';
+import { applyManualClockAction } from '@/lib/manualMatchClock';
 
 function parseNullableInt(val: any): number | null {
   if (val === null || val === undefined || val === '') return null;
@@ -32,7 +33,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   try {
     const { id: matchId } = await params;
     const body = await req.json();
-    const { lineups, events, formation, status, homeScore, awayScore, duration, isLiveEnabled, nonSquadReasons, pin } = body;
+    const { lineups, events, formation, status, homeScore, awayScore, duration, isLiveEnabled, matchMode, nonSquadReasons, pin } = body;
 
     const session = await getAdminSession();
     let isAuthorized = Boolean(session);
@@ -72,6 +73,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         where: { id: matchId },
         data: updateData,
       });
+    }
+
+    if (matchMode === 'manual' || matchMode === 'live' || matchMode === 'non_live') {
+      await applyManualClockAction(matchId, 'set_mode', { mode: matchMode }).catch(() => {});
+      if (matchMode === 'manual' && status === 'finished') {
+        await applyManualClockAction(matchId, 'fulltime', { duration: parseIntDef(duration, 60) }).catch(() => {});
+      }
     }
 
     // Reset old lineups

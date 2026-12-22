@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { Shield, Loader2, Share2, Check } from 'lucide-react';
-import { resolvePlayerForSeason } from '@/lib/seasonPlayer';
+import { resolvePlayerForSeason, isPlayerLoanInMatch } from '@/lib/seasonPlayer';
 import { getClientPublicSeason } from '@/lib/publicSeason';
 import { useSystemSetting } from '@/context/SystemSettingContext';
 import QuickLineupEditor from './QuickLineupEditor';
@@ -25,6 +25,8 @@ interface LineupPlayer {
     position: string;
     photoUrl: string;
     isGuest?: boolean;
+    joinDate?: string | Date | null;
+    seasons?: Array<{ id?: string; name?: string; year?: number | string }>;
     seasonData?: any;
   };
 }
@@ -113,15 +115,10 @@ export default function TacticalPitch({
     setMounted(true);
   }, []);
 
-  // Helper untuk mendeteksi apakah pemain berstatus pinjaman (LOAN / Guest)
+  // Helper untuk mendeteksi apakah pemain berstatus pinjaman (LOAN / Guest) pada pertandingan ini
+  // Tetap mempertahankan status LOAN historis jika laga dimainkan sebelum tanggal join pemain
   const isPlayerLoan = (player: any) => {
-    if (!player) return false;
-    // Jika pemain sudah resmi menjadi pemain tetap (isGuest: false), jangan anggap sebagai loan
-    if (player.isGuest === false) return false;
-    if (player.isGuest === true) return true;
-    if (player.playerType === 'LOAN' || player.playerType === 'GUEST') return true;
-    if (typeof player.status === 'string' && player.status.toUpperCase() === 'LOAN') return true;
-    return false;
+    return isPlayerLoanInMatch(player, { matchDate, seasonName: season });
   };
 
   const handleShareLineupImage = async (e: React.MouseEvent) => {
@@ -499,14 +496,14 @@ export default function TacticalPitch({
           const matchEvts = chronEvents.filter((e) => e.type !== 'sub_in' && e.type !== 'sub_out');
 
           const isLoan = isPlayerLoan(lineup.player);
-          const isGuest = isLoan;
+          const isGuestOnly = Boolean(lineup.player.isGuest);
           const TokenContent = (
             <>
-              {/* Player Avatar Circle with Blue Gradient Border (Yellow for LOAN players) */}
-              <div className={`relative w-10 h-10 sm:w-14 sm:h-14 rounded-full p-[2.5px] ${
+              {/* Player Avatar Circle with Thin Blue Gradient Border (Thin Yellow for LOAN players) */}
+              <div className={`relative w-10 h-10 sm:w-14 sm:h-14 rounded-full p-[1.25px] ${
                 isLoan
-                  ? 'bg-gradient-to-tr from-amber-500 via-yellow-400 to-amber-300 shadow-md shadow-amber-500/40 ring-1 ring-amber-300/60'
-                  : 'bg-gradient-to-tr from-[#003893] via-[#004bb8] to-sky-400 shadow-md shadow-blue-600/30'
+                  ? 'bg-gradient-to-tr from-amber-500 via-yellow-400 to-amber-300 shadow-sm shadow-amber-500/30'
+                  : 'bg-gradient-to-tr from-[#003893] via-[#004bb8] to-sky-400 shadow-sm shadow-blue-600/25'
               } group-hover:scale-105 transition-transform`}>
                 <div className="w-full h-full rounded-full overflow-hidden bg-slate-100">
                   <img
@@ -589,7 +586,7 @@ export default function TacticalPitch({
             </>
           );
 
-          return isGuest ? (
+          return isGuestOnly ? (
             <div
               key={lineup.id}
               style={{ top: `${coords.top}%`, left: `${coords.left}%` }}

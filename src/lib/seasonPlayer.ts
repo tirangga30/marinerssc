@@ -175,6 +175,9 @@ export function resolveNonSquadMatchStatus(
     if (reasonLower === 'tidak masuk skuad' || reasonLower === 'tidak terdaftar') {
       return 'Tidak terdaftar';
     }
+    if (reasonLower.includes('exempt')) {
+      return isPre2026Season ? 'Tidak terdaftar' : 'Inactive';
+    }
     if (isPre2026Season && (reasonLower === 'inactive' || reasonLower === 'nonaktif')) {
       return 'Tidak terdaftar';
     }
@@ -220,6 +223,73 @@ export function resolveNonSquadMatchStatus(
   }
 
   return 'Tidak terdaftar';
+}
+
+/**
+ * Determines whether a player had LOAN / Guest status in a specific match.
+ * Preserves historical LOAN status if the match occurred BEFORE the player's joinDate
+ * or in a season the player was not officially enrolled in.
+ */
+export function isPlayerLoanInMatch(
+  player: {
+    isGuest?: boolean;
+    joinDate?: string | Date | null;
+    seasons?: Array<{ id?: string; name?: string; year?: number | string }>;
+    playerType?: string | null;
+    status?: string | null;
+  } | null | undefined,
+  match: {
+    matchDate?: string | Date | null;
+    seasonName?: string | null;
+  } | null | undefined,
+  explicitPlayerType?: string | null
+): boolean {
+  if (!player) return false;
+
+  const pType = (explicitPlayerType || player.playerType || '').toUpperCase();
+  if (Boolean(player.isGuest) || pType === 'LOAN' || pType === 'GUEST') {
+    return true;
+  }
+  if (typeof player.status === 'string' && player.status.trim().toUpperCase() === 'LOAN') {
+    return true;
+  }
+
+  if (!match) return false;
+
+  const joinWibDate = toWibDateKey(player.joinDate);
+  const matchWibDate = toWibDateKey(match.matchDate);
+  if (joinWibDate !== null && matchWibDate !== null && matchWibDate < joinWibDate) {
+    return true;
+  }
+
+  const seasonsArr = Array.isArray(player.seasons) ? player.seasons : [];
+  if (seasonsArr.length > 0 && (match.seasonName || match.matchDate)) {
+    const playerSeasonNames = new Set(
+      seasonsArr.map((s) => s.name?.trim().toLowerCase()).filter(Boolean)
+    );
+    const playerSeasonYears = new Set(
+      seasonsArr
+        .map((s) => s.year?.toString() || s.name?.match(/\d{4}/)?.[0])
+        .filter(Boolean)
+    );
+    const hasEnrollment = playerSeasonNames.size > 0 || playerSeasonYears.size > 0;
+    if (hasEnrollment) {
+      const mSeasonLower = (match.seasonName || '').trim().toLowerCase();
+      const seasonYear = match.seasonName
+        ? match.seasonName.match(/\d{4}/)?.[0] || match.seasonName
+        : match.matchDate
+        ? new Date(match.matchDate).getFullYear().toString()
+        : '';
+      const isEnrolledInMatchSeason =
+        (mSeasonLower && playerSeasonNames.has(mSeasonLower)) ||
+        (seasonYear && playerSeasonYears.has(seasonYear));
+      if (!isEnrolledInMatchSeason) {
+        return true;
+      }
+    }
+  }
+
+  return false;
 }
 
 /**

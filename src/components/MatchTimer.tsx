@@ -61,7 +61,7 @@ export default function MatchTimer({ targetDate, status, duration = 90, isLiveEn
     return null;
   }
 
-  if (status === 'finished' || timeLeft.isPast) {
+  if (status === 'finished' || (status !== 'live' && timeLeft.isPast)) {
     return (
       <div className={`${noBorder ? 'mt-2 sm:mt-3' : 'mt-3 sm:mt-6 pt-3 sm:pt-4 border-t border-slate-400/80'} flex flex-col sm:flex-row items-center justify-center gap-2 text-center`}>
         <span className="flex items-center gap-1.5 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">

@@ -416,7 +416,22 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
         }
 
         const existingAtt = m.attendances[0];
-        if (existingAtt?.declineReason?.trim()) continue;
+        if (existingAtt?.declineReason?.trim()) {
+          if (
+            prevStatusNorm === 'inactive' &&
+            existingAtt.declineReason.trim().toLowerCase().includes('exempt')
+          ) {
+            await prisma.matchAttendance.update({
+              where: { id: existingAtt.id },
+              data: {
+                status: 'DECLINED',
+                declineReason: 'Inactive',
+                isLateDecline: false,
+              },
+            });
+          }
+          continue;
+        }
 
         if (existingAtt) {
           // Preserve existing attendance records when player was previously active

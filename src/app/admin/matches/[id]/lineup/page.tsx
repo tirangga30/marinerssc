@@ -6,11 +6,16 @@ import { useRouter } from 'next/navigation';
 import {
   ArrowLeft, Save, Plus, Edit, Trash2, CheckCircle2, Activity,
   Clock, Zap, Shield, Star, AlertCircle, GripVertical, X,
-  UserCheck, Upload, Loader2, Play, Users, UserPlus, UserX, Lock, Unlock
+  UserCheck, Upload, Loader2, Play, Pause, RotateCcw, Flag, Users, UserPlus, UserX, Lock, Unlock
 } from 'lucide-react';
 import { formatWibDate, formatWibTime } from '@/lib/date';
 import { resolvePlayerForSeason, resolveNonSquadMatchStatus } from '@/lib/seasonPlayer';
 import { useSystemSetting } from '@/context/SystemSettingContext';
+import {
+  ManualMatchClock,
+  MatchControlMode,
+  computeManualClockSnapshot,
+} from '@/lib/manualMatchClockUtils';
 
 interface Player {
   id: string;
@@ -171,6 +176,9 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
   });
 
   const getCurrentMatchMinute = () => {
+    if (matchMode === 'manual' && manualClock) {
+      return Math.max(0, computeManualClockSnapshot(manualClock).minute);
+    }
     const ftEvent = eventsList.find((e) => e.type === 'fulltime');
     if (ftEvent) {
       return ftEvent.minute;
@@ -200,6 +208,71 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
     if (now < matchStartMs) return 1;
     let elapsed = Math.floor((now - matchStartMs) / 60000) + 1;
     return elapsed;
+  };
+
+  // Manual Match Mode & Clock State
+  const [matchMode, setMatchMode] = useState<MatchControlMode>('live');
+  const [manualClock, setManualClock] = useState<ManualMatchClock | null>(null);
+  const [clockBusy, setClockBusy] = useState(false);
+  const [manualSetMinInput, setManualSetMinInput] = useState('0');
+  const [manualClockTick, setManualClockTick] = useState<number>(Date.now());
+
+  useEffect(() => {
+    if (matchMode !== 'manual') return;
+    const t = setInterval(() => setManualClockTick(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [matchMode]);
+
+  const manualSnap = React.useMemo(() => {
+    if (!manualClock || matchMode !== 'manual') return null;
+    return computeManualClockSnapshot(manualClock, manualClockTick);
+  }, [manualClock, matchMode, manualClockTick]);
+
+  const handleManualClockAction = async (
+    action: string,
+    extra: Record<string, any> = {}
+  ) => {
+    setClockBusy(true);
+    try {
+      const res = await fetch(`/api/matches/${matchId}/clock`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action,
+          duration: matchDetails.duration,
+          ...extra,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.clock) {
+        setManualClock(data.clock);
+        setManualClockTick(Date.now());
+        if (data.clock.mode === 'manual') {
+          const snap = computeManualClockSnapshot(data.clock);
+          setMatchDetails((prev) => ({
+            ...prev,
+            status: snap.effectiveStatus,
+            isLiveEnabled: true,
+          }));
+          setManualSetMinInput(String(snap.minute));
+        }
+      } else {
+        alert(data.error || 'Gagal memperbarui waktu manual');
+      }
+    } catch (err: any) {
+      alert(err?.message || 'Gagal menghubungi server');
+    } finally {
+      setClockBusy(false);
+    }
+  };
+
+  const handleMatchModeChange = async (nextMode: MatchControlMode) => {
+    setMatchMode(nextMode);
+    setMatchDetails((prev) => ({
+      ...prev,
+      isLiveEnabled: nextMode !== 'non_live',
+    }));
+    await handleManualClockAction('set_mode', { mode: nextMode });
   };
 
   // Mobile Screen Lock & Touch Drag for Tactical Pitch
@@ -490,11 +563,12 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
   useEffect(() => {
     async function loadData() {
       try {
-        const [playersRes, matchRes, attRes, memRes] = await Promise.all([
+        const [playersRes, matchRes, attRes, memRes, clockRes] = await Promise.all([
           fetch('/api/players?matchId=' + matchId),
           fetch(`/api/matches/${matchId}`),
           fetch(`/api/admin/matches/${matchId}/attendance`),
           fetch('/api/admin/members?status=ACTIVE'),
+          fetch(`/api/matches/${matchId}/clock`, { cache: 'no-store' }).catch(() => null),
         ]);
         if (!playersRes.ok || !matchRes.ok) throw new Error('Gagal fetch data');
 
@@ -502,6 +576,16 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
         const matchInfo = await matchRes.json();
         const attData = attRes.ok ? await attRes.json() : null;
         const memData = memRes.ok ? await memRes.json() : null;
+        const clockData = clockRes && clockRes.ok ? await clockRes.json() : null;
+
+        if (clockData?.clock) {
+          setManualClock(clockData.clock);
+          setMatchMode(clockData.clock.mode as MatchControlMode);
+          const snap = computeManualClockSnapshot(clockData.clock);
+          setManualSetMinInput(String(snap.minute));
+        } else {
+          setMatchMode(matchInfo.isLiveEnabled === false ? 'non_live' : 'live');
+        }
 
         const resolvedPlayers = Array.isArray(playersData)
           ? playersData.map((p: any) => resolvePlayerForSeason(p, matchInfo.seasonName))
@@ -791,6 +875,12 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
   const getEffectiveStatus = () => {
     const hasFulltime = eventsList.some((e) => e.type === 'fulltime');
     if (hasFulltime) return 'finished';
+    if (matchMode === 'manual') {
+      if (manualClock) {
+        return computeManualClockSnapshot(manualClock).effectiveStatus;
+      }
+      return matchDetails.status || 'scheduled';
+    }
     if (!matchData?.matchDate) return 'scheduled';
 
     const start = new Date(matchData.matchDate).getTime();
@@ -840,7 +930,8 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
           homeScore: matchDetails.homeScore,
           awayScore: matchDetails.awayScore,
           duration: matchDetails.duration,
-          isLiveEnabled: matchDetails.isLiveEnabled,
+          isLiveEnabled: matchMode !== 'non_live',
+          matchMode,
           nonSquadReasons,
         }),
       });
@@ -1073,13 +1164,14 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
               <label className="flex items-center gap-1.5 cursor-pointer">
                 Mode Pertandingan:
                 <select
-                  value={matchDetails.isLiveEnabled ? 'true' : 'false'}
-                  onChange={e => setMatchDetails(prev => ({ ...prev, isLiveEnabled: e.target.value === 'true' }))}
+                  value={matchMode}
+                  onChange={e => handleMatchModeChange(e.target.value as MatchControlMode)}
                   className="bg-white border border-slate-300 text-slate-900 rounded px-2 py-0.5 text-center outline-none focus:border-blue-500 text-xs"
-                  title="Pilih Mode Pertandingan Live"
+                  title="Pilih Mode Pertandingan"
                 >
-                  <option value="true">Live Score (DEMO)</option>
-                  <option value="false">Non Live Score</option>
+                  <option value="live">Live Score (Otomatis)</option>
+                  <option value="non_live">Non Live Score</option>
+                  <option value="manual">Manual (Full Kontrol Admin)</option>
                 </select>
               </label>
             </div>
@@ -1100,7 +1192,7 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
 
             {/* Score Inputs */}
             <div className="flex items-center gap-1.5 sm:gap-3 bg-slate-100 px-2 sm:px-4 py-1.5 sm:py-3 rounded-xl border border-slate-200 shadow-inner shrink-0 relative group">
-              {matchData?.matchDate && new Date() < new Date(matchData.matchDate) && (
+              {matchMode !== 'manual' && matchData?.matchDate && new Date() < new Date(matchData.matchDate) && (
                 <div className="absolute -top-10 left-1/2 -translate-x-1/2 whitespace-nowrap bg-amber-500 text-slate-950 text-[10px] font-bold px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10 shadow-xl">
                   Skor belum bisa diisi (Laga Belum Dimulai)
                 </div>
@@ -1111,9 +1203,9 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
                 placeholder="-"
                 value={matchDetails.homeScore}
                 onChange={(e) => handleScoreChange('home', e.target.value)}
-                disabled={matchData?.matchDate && new Date() < new Date(matchData.matchDate)}
+                disabled={matchMode !== 'manual' && matchData?.matchDate && new Date() < new Date(matchData.matchDate)}
                 className="w-9 sm:w-14 bg-transparent text-slate-900 text-xl sm:text-4xl font-black font-mono text-center outline-none focus:text-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                title={matchData?.matchDate && new Date() < new Date(matchData.matchDate) ? "Skor baru bisa diisi setelah jam laga terlewati" : "Skor Kandang"}
+                title={matchMode !== 'manual' && matchData?.matchDate && new Date() < new Date(matchData.matchDate) ? "Skor baru bisa diisi setelah jam laga terlewati" : "Skor Kandang"}
               />
               <span className="text-slate-400 font-bold text-lg sm:text-2xl">-</span>
               <input
@@ -1122,9 +1214,9 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
                 placeholder="-"
                 value={matchDetails.awayScore}
                 onChange={(e) => handleScoreChange('away', e.target.value)}
-                disabled={matchData?.matchDate && new Date() < new Date(matchData.matchDate)}
+                disabled={matchMode !== 'manual' && matchData?.matchDate && new Date() < new Date(matchData.matchDate)}
                 className="w-9 sm:w-14 bg-transparent text-slate-900 text-xl sm:text-4xl font-black font-mono text-center outline-none focus:text-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                title={matchData?.matchDate && new Date() < new Date(matchData.matchDate) ? "Skor baru bisa diisi setelah jam laga terlewati" : "Skor Tamu"}
+                title={matchMode !== 'manual' && matchData?.matchDate && new Date() < new Date(matchData.matchDate) ? "Skor baru bisa diisi setelah jam laga terlewati" : "Skor Tamu"}
               />
             </div>
 
@@ -1141,8 +1233,127 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
             </div>
           </div>
 
-          {/* Realtime Timer display for Live Score mode */}
-          {matchDetails.isLiveEnabled && (
+          {/* ── KONTROL WAKTU MANUAL (Play / Stop / HT / Babak 2 / FT / Set Menit) ── */}
+          {matchMode === 'manual' && (
+            <div className="w-full max-w-xl mt-1 p-3 rounded-2xl bg-slate-50 border border-blue-200/80 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                      manualSnap?.isRunning ? 'bg-red-500 animate-ping' : 'bg-slate-400'
+                    }`}
+                  />
+                  <span className="text-[10px] font-black uppercase tracking-widest text-blue-700">
+                    {manualSnap?.babakLabel || 'BELUM MULAI'}
+                  </span>
+                  <span className="text-slate-300">|</span>
+                  <span className="text-base sm:text-lg font-black font-mono text-slate-900">
+                    {manualSnap?.timeString || '00:00'}
+                  </span>
+                  <span
+                    className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded ${
+                      manualSnap?.isRunning
+                        ? 'bg-emerald-100 text-emerald-700'
+                        : 'bg-slate-200 text-slate-600'
+                    }`}
+                  >
+                    {manualSnap?.isRunning ? 'BERJALAN' : 'BERHENTI'}
+                  </span>
+                </div>
+
+                {/* Atur Menit Manual */}
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase">Menit:</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="180"
+                    value={manualSetMinInput}
+                    onChange={(e) => setManualSetMinInput(e.target.value)}
+                    className="w-14 px-2 py-1 rounded-lg bg-white border border-slate-300 text-xs font-mono font-bold text-center text-slate-900"
+                  />
+                  <button
+                    type="button"
+                    disabled={clockBusy}
+                    onClick={() =>
+                      handleManualClockAction('set_time', {
+                        minutes: parseInt(manualSetMinInput, 10) || 0,
+                        seconds: 0,
+                      })
+                    }
+                    className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold uppercase cursor-pointer disabled:opacity-50"
+                  >
+                    Set
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-center gap-1.5">
+                {manualSnap?.isRunning ? (
+                  <button
+                    type="button"
+                    disabled={clockBusy}
+                    onClick={() => handleManualClockAction('pause')}
+                    className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-black uppercase flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
+                  >
+                    <Pause className="w-3.5 h-3.5 fill-current" /> Stop / Pause
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={clockBusy}
+                    onClick={() => handleManualClockAction('play')}
+                    className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black uppercase flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
+                  >
+                    <Play className="w-3.5 h-3.5 fill-current" /> Play Waktu
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  disabled={clockBusy}
+                  onClick={() => handleManualClockAction('halftime')}
+                  className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[10px] font-black uppercase cursor-pointer disabled:opacity-50"
+                >
+                  Halftime
+                </button>
+
+                <button
+                  type="button"
+                  disabled={clockBusy}
+                  onClick={() => handleManualClockAction('second_half')}
+                  className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-blue-700 border border-blue-200 text-[10px] font-black uppercase cursor-pointer disabled:opacity-50"
+                >
+                  Babak 2
+                </button>
+
+                <button
+                  type="button"
+                  disabled={clockBusy}
+                  onClick={() => handleManualClockAction('fulltime')}
+                  className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-[10px] font-black uppercase flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                >
+                  <Flag className="w-3 h-3" /> Full Time
+                </button>
+
+                <button
+                  type="button"
+                  disabled={clockBusy}
+                  onClick={() => {
+                    if (confirm('Reset waktu manual kembali ke 00:00 (Belum Mulai)?')) {
+                      handleManualClockAction('reset');
+                    }
+                  }}
+                  className="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-black uppercase flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                >
+                  <RotateCcw className="w-3 h-3" /> Reset
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Realtime Timer display for Auto Live Score mode */}
+          {matchMode === 'live' && matchDetails.isLiveEnabled && (
             <div className="flex flex-col items-center justify-center gap-1 mt-1">
               <div className="flex items-center gap-1.5 bg-slate-100 px-3 py-1 rounded-full border border-slate-200 shadow-inner">
                 <span className="w-2 h-2 rounded-full bg-red-500 animate-ping shrink-0" />
@@ -1178,7 +1389,6 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
             <button key={tab} onClick={() => setActiveTab(tab)}
               className={`flex-1 py-2 rounded-lg text-[11px] font-bold uppercase transition-all ${activeTab === tab ? 'bg-blue-600 text-white shadow-md' : 'text-slate-600 hover:text-slate-900'
                 }`}>
-              {tab === 'lineup' ? <><Shield className="w-3 h-3 inline mr-1" />Susunan Pemain</> : <><Zap className="w-3 h-3 inline mr-1" />Event ({eventsList.length})</>}
               {tab === 'lineup' ? <><Shield className="w-3 h-3 inline mr-1" />Susunan Pemain</> : <><Zap className="w-3 h-3 inline mr-1" />Event ({eventsList.length})</>}
             </button>
           ))}

@@ -251,25 +251,52 @@ export async function ensureDbColumns() {
     console.warn('[dbMigration Cikuya sync warning]:', errCikuya);
   }
 
-  // Ensure Endra and Rifki have 0 EXP (no penalties)
+  // Repair legacy "Exempt (Diatur Admin)" rows on Endra/Rifki (and any player):
+  // - Season 2025 and earlier -> remove polluted row (displays as "Tidak terdaftar")
+  // - Season 2026 and later -> convert to "Inactive" (which is already exempt from Kredit Skor penalties)
   try {
-    const allPlayers = await prisma.player.findMany();
-    const exemptPlayers = allPlayers.filter((p) => {
-      const l = ((p.name || '') + ' ' + (p.slug || '')).toLowerCase();
-      return l.includes('endra') || l.includes('rifki');
+    const pollutedAttendances = await prisma.matchAttendance.findMany({
+      where: {
+        declineReason: 'Exempt (Diatur Admin)',
+      },
+      select: { id: true, matchId: true },
     });
 
-    for (const ep of exemptPlayers) {
-      await prisma.matchAttendance.updateMany({
-        where: { playerId: ep.id },
-        data: {
-          status: 'DECLINED',
-          declineReason: 'Exempt (Diatur Admin)',
-        },
+    if (pollutedAttendances.length > 0) {
+      const matchIds = Array.from(
+        new Set(pollutedAttendances.map((a) => a.matchId).filter((mid): mid is string => Boolean(mid)))
+      );
+      const relatedMatches = await prisma.footballMatch.findMany({
+        where: { id: { in: matchIds } },
+        select: { id: true, seasonName: true, matchDate: true },
       });
+      const matchMap = new Map(relatedMatches.map((m) => [m.id, m]));
+
+      for (const att of pollutedAttendances) {
+        const m = att.matchId ? matchMap.get(att.matchId) : undefined;
+        const mSeason = m?.seasonName || '';
+        const yrMatch = mSeason.match(/\d{4}/)?.[0];
+        const matchYear = yrMatch
+          ? parseInt(yrMatch, 10)
+          : m?.matchDate
+          ? new Date(m.matchDate).getFullYear()
+          : 2026;
+
+        if (matchYear <= 2025) {
+          await prisma.matchAttendance.update({
+            where: { id: att.id },
+            data: { declineReason: 'Tidak terdaftar', isLateDecline: false },
+          });
+        } else {
+          await prisma.matchAttendance.update({
+            where: { id: att.id },
+            data: { status: 'DECLINED', declineReason: 'Inactive', isLateDecline: false },
+          });
+        }
+      }
     }
   } catch (errExempt) {
-    console.warn('[dbMigration Endra/Rifki exempt warning]:', errExempt);
+    console.warn('[dbMigration Exempt->Inactive repair warning]:', errExempt);
   }
 
   // Synchronize player seasonData when season 2027 was renamed/merged to 2026

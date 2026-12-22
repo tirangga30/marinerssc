@@ -51,6 +51,7 @@ export default function CompetitionHubClient({
 
   const [activeTab, setActiveTab] = useState<HubTab>(defaultTab);
   const [activeBracketRound, setActiveBracketRound] = useState<string>('ALL');
+  const [seasonMenuOpen, setSeasonMenuOpen] = useState(false);
 
   // Split results (finished) vs schedule (scheduled / live)
   const finishedMatches = useMemo(
@@ -418,26 +419,54 @@ export default function CompetitionHubClient({
             {competitionName}
           </h1>
 
-          {/* Year / Season Selector (selectable if 2+ seasons share the same competition name) */}
+          {/* Year / Season Selector (tanpa box, ukuran sama persis, simbol v di kanan bila ada pilihan) */}
           <div className="flex items-center">
             {seasonOptions.length > 1 ? (
               <div className="relative inline-flex items-center">
-                <select
+                <button
+                  type="button"
                   aria-label="Pilih Tahun Kompetisi"
-                  value={seasonLabel}
-                  onChange={(e) => {
-                    const target = seasonOptions.find((o) => o.season === e.target.value);
-                    if (target) router.push(target.href);
-                  }}
-                  className="appearance-none bg-slate-100 hover:bg-slate-200/80 border border-slate-200 rounded-full pl-3 pr-7 py-0.5 text-xs font-black font-mono text-slate-800 cursor-pointer focus:outline-none focus:border-blue-500 transition-colors"
+                  aria-expanded={seasonMenuOpen}
+                  onClick={() => setSeasonMenuOpen((prev) => !prev)}
+                  className="inline-flex items-center gap-1 p-0 m-0 bg-transparent border-0 text-xs font-black font-mono text-slate-500 hover:text-blue-600 cursor-pointer focus:outline-none transition-colors"
                 >
-                  {seasonOptions.map((opt) => (
-                    <option key={opt.season} value={opt.season}>
-                      {opt.season}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="w-3.5 h-3.5 text-slate-500 absolute right-2 pointer-events-none" />
+                  <span>{seasonLabel}</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-slate-500 transition-transform ${
+                      seasonMenuOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+                {seasonMenuOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-30"
+                      onClick={() => setSeasonMenuOpen(false)}
+                    />
+                    <div className="absolute left-0 top-full mt-1.5 z-40 min-w-[100px] rounded-xl bg-white border border-slate-200 shadow-lg py-1 overflow-hidden">
+                      {seasonOptions.map((opt) => {
+                        const isSelected = opt.season === seasonLabel;
+                        return (
+                          <button
+                            key={opt.season}
+                            type="button"
+                            onClick={() => {
+                              setSeasonMenuOpen(false);
+                              if (!isSelected) router.push(opt.href);
+                            }}
+                            className={`w-full text-left px-3 py-1.5 text-xs font-mono font-black transition-colors cursor-pointer ${
+                              isSelected
+                                ? 'bg-blue-50 text-blue-600'
+                                : 'text-slate-700 hover:bg-slate-50'
+                            }`}
+                          >
+                            {opt.season}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
               </div>
             ) : (
               <span className="text-xs font-black font-mono text-slate-500">

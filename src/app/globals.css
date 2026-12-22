@@ -10,10 +10,14 @@
   }
 
   body {
-    background-color: #f8fafc;
+    background-color: var(--light-page-bg, #f8fafc);
     color: #0f172a;
     font-family: var(--font-jakarta), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     overflow-x: hidden;
+  }
+
+  .cycling-main-bg {
+    background-color: var(--light-page-bg, #f8fafc);
   }
 }
 
@@ -158,7 +162,7 @@
 }
 
 html[data-theme="dark"] .app-loading-overlay {
-  background-color: #070e1c !important;
+  background-color: var(--dark-page-bg, #0a162e) !important;
 }
 
 html[data-theme="dark"] .app-loading-dot {
@@ -536,17 +540,13 @@ html[data-theme="dark"] .public-footer-body {
 }
 
 html[data-theme="dark"] body {
-  background-color: #060b14;
+  background-color: var(--dark-page-bg, #0a162e);
   color: #f1f5f9;
 }
 
 html[data-theme="dark"] .cycling-main-bg {
-  background-color: #060b14;
-  background-image:
-    radial-gradient(ellipse at top center, rgba(30, 64, 175, 0.24), transparent 58%),
-    linear-gradient(180deg, #060b14 0%, #091326 50%, #060b14 100%);
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
+  background-color: var(--dark-page-bg, #0a162e);
+  background-image: none;
 }
 
 /* Dark Glass Panels & Card Surfaces */
