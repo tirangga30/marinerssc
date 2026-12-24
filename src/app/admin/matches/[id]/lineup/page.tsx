@@ -771,6 +771,13 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
     });
   };
 
+  const getPlayerById = (id?: string) => {
+    if (!id || id === 'unknown' || id === 'unknown-player') {
+      return { id: 'unknown-player', name: 'Tidak Diketahui', number: 0, position: '-' } as any;
+    }
+    return players.find((p) => p.id === id);
+  };
+
   // Analisis anomali urutan pergantian pemain (Starter mulai di lapangan, re-entry diperbolehkan asal keluar/merah dulu baru masuk/hijau)
   const analyzeSubEvents = (list: MatchEventInput[]) => {
     const starterSet = new Set(starters.map((s) => s.playerId));
@@ -1105,12 +1112,6 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
     finally { setSaving(false); }
   };
 
-  const getPlayerById = (id?: string) => {
-    if (!id || id === 'unknown' || id === 'unknown-player') {
-      return { id: 'unknown-player', name: 'Tidak Diketahui', number: 0, position: '-' } as any;
-    }
-    return players.find((p) => p.id === id);
-  };
   const starterCount = starters.length;
   const pitchedIds = new Set(starters.map((s) => s.playerId));
   const benchSet = new Set(benchPlayerIds);

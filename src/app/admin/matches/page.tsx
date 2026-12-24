@@ -17,6 +17,7 @@ import {
   Filter,
   Shield,
   Plane,
+  RotateCcw,
 } from 'lucide-react';
 import { formatDateForInput, formatWibDate, formatWibTime, WIB_TIMEZONE } from '@/lib/date';
 import { getClientAdminSeason, setClientAdminSeason } from '@/lib/adminSeason';
@@ -57,18 +58,36 @@ const DEFAULT_STATUS_JOURNEY: StatusJourneyItem[] = [
   { name: 'FIX', completed: false },
 ];
 
-function parseStatusJourney(input: any): StatusJourneyItem[] {
-  if (!input) return DEFAULT_STATUS_JOURNEY.map((s) => ({ ...s }));
+function parseStatusJourneyState(input: any): { enabled: boolean; items: StatusJourneyItem[] } {
+  if (!input) {
+    return { enabled: true, items: DEFAULT_STATUS_JOURNEY.map((s) => ({ ...s })) };
+  }
   try {
     const parsed = typeof input === 'string' ? JSON.parse(input) : input;
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      const enabled = parsed.enabled !== false;
+      const rawItems = Array.isArray(parsed.items) && parsed.items.length > 0
+        ? parsed.items
+        : DEFAULT_STATUS_JOURNEY;
+      return {
+        enabled,
+        items: rawItems.map((item: any) => ({
+          name: typeof item === 'string' ? item : (item.name || ''),
+          completed: typeof item === 'object' ? Boolean(item.completed) : false,
+        })),
+      };
+    }
     if (Array.isArray(parsed) && parsed.length > 0) {
-      return parsed.map((item: any) => ({
-        name: typeof item === 'string' ? item : (item.name || ''),
-        completed: typeof item === 'object' ? Boolean(item.completed) : false,
-      }));
+      return {
+        enabled: true,
+        items: parsed.map((item: any) => ({
+          name: typeof item === 'string' ? item : (item.name || ''),
+          completed: typeof item === 'object' ? Boolean(item.completed) : false,
+        })),
+      };
     }
   } catch {}
-  return DEFAULT_STATUS_JOURNEY.map((s) => ({ ...s }));
+  return { enabled: true, items: DEFAULT_STATUS_JOURNEY.map((s) => ({ ...s })) };
 }
 
 interface Season {
@@ -154,6 +173,7 @@ export default function AdminMatchesPage() {
     summary: '',
     sendWhatsAppInvite: false,
     inviteNotes: '',
+    statusJourneyEnabled: true,
     statusJourney: DEFAULT_STATUS_JOURNEY.map((s) => ({ ...s })),
   });
 
@@ -265,6 +285,7 @@ export default function AdminMatchesPage() {
       summary: '',
       sendWhatsAppInvite: false,
       inviteNotes: '',
+      statusJourneyEnabled: true,
       statusJourney: DEFAULT_STATUS_JOURNEY.map((s) => ({ ...s })),
     });
     setNewStatusInput('');
@@ -288,7 +309,8 @@ export default function AdminMatchesPage() {
       summary: m.summary || '',
       sendWhatsAppInvite: m.sendWhatsAppInvite !== false,
       inviteNotes: m.inviteNotes || '',
-      statusJourney: parseStatusJourney(m.statusJourney),
+      statusJourneyEnabled: parseStatusJourneyState(m.statusJourney).enabled,
+      statusJourney: parseStatusJourneyState(m.statusJourney).items,
     });
     setNewStatusInput('');
     setShowModal(true);
@@ -352,9 +374,14 @@ export default function AdminMatchesPage() {
         }
       }
 
+      const { statusJourneyEnabled, ...restFormData } = formData;
+      const serializedStatusJourney = statusJourneyEnabled
+        ? JSON.stringify(formData.statusJourney)
+        : JSON.stringify({ enabled: false, items: formData.statusJourney });
+
       const payload = {
-        ...formData,
-        statusJourney: JSON.stringify(formData.statusJourney),
+        ...restFormData,
+        statusJourney: serializedStatusJourney,
         status: editingMatch ? editingMatch.status : 'scheduled',
         formation: editingMatch ? editingMatch.formation : '4-3-3',
         homeScore,
@@ -688,19 +715,31 @@ export default function AdminMatchesPage() {
                   </div>
 
                   <div className="flex-1 space-y-2">
-                    <label className="cursor-pointer px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold inline-flex items-center gap-2 text-xs transition-colors">
-                      {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-                      {uploading ? 'Mengunggah...' : 'Upload Logo Lawan'}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleLogoUpload}
-                        disabled={uploading}
-                        className="hidden"
-                      />
-                    </label>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="cursor-pointer px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold inline-flex items-center gap-2 text-xs transition-colors">
+                        {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+                        {uploading ? 'Mengunggah...' : 'Upload Logo Lawan'}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleLogoUpload}
+                          disabled={uploading}
+                          className="hidden"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        disabled={uploading || !formData.opponentLogo || formData.opponentLogo === '/defaultteam.webp'}
+                        onClick={() => setFormData((prev) => ({ ...prev, opponentLogo: '/defaultteam.webp' }))}
+                        className="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold inline-flex items-center gap-1.5 text-xs transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                        title="Kembalikan ke logo default"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        Kembali ke Default
+                      </button>
+                    </div>
                     <p className="text-[11px] text-slate-600">
-                      Unggah file logo lawan (.png/.jpg).
+                      Unggah file logo lawan (.png/.jpg) atau kembalikan ke logo default.
                     </p>
                   </div>
                 </div>
@@ -920,16 +959,42 @@ export default function AdminMatchesPage() {
               )}
 
               {/* Perjalanan Status Pertandingan */}
-              <div className="space-y-2 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
-                <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-black uppercase text-slate-700 tracking-wider flex items-center gap-1.5">
-                    <i className="fa-solid fa-route text-emerald-600" /> Perjalanan Status Pertandingan
+              <div className="space-y-2.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div>
+                    <label className="text-[11px] font-black uppercase text-slate-700 tracking-wider flex items-center gap-1.5">
+                      <i className="fa-solid fa-route text-emerald-600" /> Perjalanan Status Pertandingan
+                    </label>
+                    <span className="text-[10px] text-slate-400 font-semibold block mt-0.5">
+                      {formData.statusJourneyEnabled
+                        ? 'Centang jika status telah tercapai'
+                        : 'Dinonaktifkan — tidak tampil di halaman pertandingan & invite'}
+                    </span>
+                  </div>
+                  <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                    <span
+                      className={`text-[10px] font-black uppercase ${
+                        formData.statusJourneyEnabled ? 'text-emerald-700' : 'text-slate-400'
+                      }`}
+                    >
+                      {formData.statusJourneyEnabled ? 'Aktif' : 'Tidak Aktif'}
+                    </span>
+                    <div className="relative inline-flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={formData.statusJourneyEnabled}
+                        onChange={(e) =>
+                          setFormData({ ...formData, statusJourneyEnabled: e.target.checked })
+                        }
+                        className="sr-only peer"
+                      />
+                      <div className="w-10 h-5 bg-slate-300 rounded-full peer peer-checked:bg-emerald-600 transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5" />
+                    </div>
                   </label>
-                  <span className="text-[10px] text-slate-400 font-semibold">
-                    Centang jika status telah tercapai
-                  </span>
                 </div>
 
+                {formData.statusJourneyEnabled && (
+                <>
                 {/* List status */}
                 <div className="space-y-1.5">
                   {formData.statusJourney.map((step, idx) => (
@@ -1024,6 +1089,8 @@ export default function AdminMatchesPage() {
                     <i className="fa-solid fa-plus text-xs" /> Tambah Status
                   </button>
                 </div>
+                </>
+                )}
               </div>
 
               {/* Catatan Pertandingan (Opsional) */}

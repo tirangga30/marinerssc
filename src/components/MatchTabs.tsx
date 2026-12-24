@@ -147,20 +147,36 @@ const DEFAULT_STATUS_JOURNEY: Array<{ name: string; completed: boolean }> = [
   { name: 'FIX', completed: false },
 ];
 
-function parseStatusJourney(input: any): Array<{ name: string; completed: boolean }> {
-  if (!input) return DEFAULT_STATUS_JOURNEY;
+function parseStatusJourneyState(input: any): { enabled: boolean; items: Array<{ name: string; completed: boolean }> } {
+  if (!input) return { enabled: true, items: DEFAULT_STATUS_JOURNEY };
   try {
     const parsed = typeof input === 'string' ? JSON.parse(input) : input;
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      if (parsed.enabled === false) {
+        return { enabled: false, items: [] };
+      }
+      const rawItems = Array.isArray(parsed.items) && parsed.items.length > 0 ? parsed.items : DEFAULT_STATUS_JOURNEY;
+      return {
+        enabled: true,
+        items: rawItems.map((item: any) => ({
+          name: typeof item === 'string' ? item : (item.name || ''),
+          completed: typeof item === 'object' ? Boolean(item.completed) : false,
+        })),
+      };
+    }
     if (Array.isArray(parsed) && parsed.length > 0) {
-      return parsed.map((item: any) => ({
-        name: typeof item === 'string' ? item : (item.name || ''),
-        completed: typeof item === 'object' ? Boolean(item.completed) : false,
-      }));
+      return {
+        enabled: true,
+        items: parsed.map((item: any) => ({
+          name: typeof item === 'string' ? item : (item.name || ''),
+          completed: typeof item === 'object' ? Boolean(item.completed) : false,
+        })),
+      };
     }
   } catch {
     // fallback
   }
-  return DEFAULT_STATUS_JOURNEY;
+  return { enabled: true, items: DEFAULT_STATUS_JOURNEY };
 }
 
 const positionCoordinates: Record<string, { top: number; left: number }> = {
@@ -444,8 +460,9 @@ export default function MatchTabs({
   const showSummaryTab = hasLineup && hasKickedOff;
   const showLineupTab = hasLineup;
   const showSquadTab = (!hasKickedOff && hasInvitedPlayers) || isNonInviteBenchAsSquad;
-  const showStatusTab = match.sendWhatsAppInvite === false && !hasKickedOff;
-  const journeyItems = parseStatusJourney(match.statusJourney);
+  const parsedStatusJourney = parseStatusJourneyState(match.statusJourney);
+  const showStatusTab = match.sendWhatsAppInvite === false && !hasKickedOff && parsedStatusJourney.enabled;
+  const journeyItems = parsedStatusJourney.items;
 
   const normalizeTab = (t?: string | null): 'summary' | 'lineup' | 'squad' | 'status' | 'competition' | 'h2h' | 'news' | 'video' | null => {
     if (!t) return null;

@@ -36,6 +36,14 @@ function parseStatusJourney(input: any): StatusJourneyItem[] {
   if (!input) return DEFAULT_STATUS_JOURNEY;
   try {
     const parsed = typeof input === 'string' ? JSON.parse(input) : input;
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      if (parsed.enabled === false) return [];
+      const rawItems = Array.isArray(parsed.items) && parsed.items.length > 0 ? parsed.items : DEFAULT_STATUS_JOURNEY;
+      return rawItems.map((item: any) => ({
+        name: typeof item === 'string' ? item : (item.name || ''),
+        completed: typeof item === 'object' ? Boolean(item.completed) : false,
+      }));
+    }
     if (Array.isArray(parsed) && parsed.length > 0) {
       return parsed.map((item: any) => ({
         name: typeof item === 'string' ? item : (item.name || ''),
