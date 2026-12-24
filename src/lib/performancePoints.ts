@@ -275,9 +275,7 @@ export function calculatePlayerPerformance(
     const assistedMatchEvents = (match.events || []).filter(
       (e: any) =>
         (e.assistPlayerId === playerId || e.assistPlayer?.id === playerId) &&
-        e.type !== 'sub' &&
-        e.type !== 'gk_sub' &&
-        e.type !== 'opponent_goal'
+        !['sub', 'gk_sub', 'opponent_goal', 'opponent_own_goal', 'opponent_penalty'].includes(e.type)
     );
 
     // Special match detection: STRICTLY Matchday 1 vs Cikuya (NOT Matchday 10/11 or Matchday 4 vs Cikuya)

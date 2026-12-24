@@ -30,6 +30,8 @@ export async function GET() {
         device_status: 'disconnected',
         device: setting?.whatsappConnectedPhone || null,
         message: 'WhatsApp Gateway nonaktif atau token belum dikonfigurasi',
+      }, {
+        headers: { 'Cache-Control': 'no-store, max-age=0' },
       });
     }
 

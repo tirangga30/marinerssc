@@ -200,7 +200,7 @@ export default function PlayerMatchHistory({
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200/60'
               }`}
             >
-              {s === 'SEMUA' ? 'SEMUA' : `Musim ${s}`}
+              {s === 'SEMUA' ? 'SEMUA' : (s.replace(/^musim\s*/i, '').trim() || s)}
             </button>
           ))}
         </div>
@@ -248,9 +248,7 @@ export default function PlayerMatchHistory({
                 const assistEvts = (player.assistedEvents || []).filter(
                   (e: any) =>
                     e.matchId === match.id &&
-                    e.type !== 'sub' &&
-                    e.type !== 'gk_sub' &&
-                    e.type !== 'opponent_goal'
+                    !['sub', 'gk_sub', 'opponent_goal', 'opponent_own_goal', 'opponent_penalty'].includes(e.type)
                 );
 
                 const ownGoals = evts.filter((e: any) => e.type === 'own_goal').length;

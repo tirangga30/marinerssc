@@ -152,7 +152,7 @@ export default function AdminMatchesPage() {
     venue: '',
     isHome: true,
     summary: '',
-    sendWhatsAppInvite: true,
+    sendWhatsAppInvite: false,
     inviteNotes: '',
     statusJourney: DEFAULT_STATUS_JOURNEY.map((s) => ({ ...s })),
   });
@@ -263,7 +263,7 @@ export default function AdminMatchesPage() {
       venue: '',
       isHome: true,
       summary: '',
-      sendWhatsAppInvite: true,
+      sendWhatsAppInvite: false,
       inviteNotes: '',
       statusJourney: DEFAULT_STATUS_JOURNEY.map((s) => ({ ...s })),
     });
@@ -1026,21 +1026,19 @@ export default function AdminMatchesPage() {
                 </div>
               </div>
 
-              {/* Catatan Pertandingan (Opsional) - muncul di Edit Pertandingan atau saat mode WA aktif di Tambah Pertandingan */}
-              {(editingMatch || formData.sendWhatsAppInvite) && (
-                <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold uppercase text-slate-600 block">
-                    Catatan Pertandingan (Opsional)
-                  </label>
-                  <textarea
-                    value={formData.inviteNotes}
-                    onChange={(e) => setFormData({ ...formData, inviteNotes: e.target.value })}
-                    placeholder="Tulis catatan tambahan untuk konfirmasi pemain (opsional)..."
-                    rows={3}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 resize-none"
-                  />
-                </div>
-              )}
+              {/* Catatan Pertandingan (Opsional) */}
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold uppercase text-slate-600 block">
+                  Catatan Pertandingan (Opsional)
+                </label>
+                <textarea
+                  value={formData.inviteNotes}
+                  onChange={(e) => setFormData({ ...formData, inviteNotes: e.target.value })}
+                  placeholder="Tulis catatan tambahan pertandingan / konfirmasi pemain (opsional)..."
+                  rows={3}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 resize-none"
+                />
+              </div>
 
               <div className="pt-4 flex justify-end gap-3 border-t border-slate-200">
                 <button

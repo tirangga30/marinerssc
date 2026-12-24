@@ -457,14 +457,14 @@ export default function TacticalPitch({
             coords = positionCoordinates[lineup.pitchPosition] || { top: 50, left: 50 };
           }
           const rawEvts = events.filter(
-            (e) => e.playerId === lineup.player.id && e.type !== 'gk_sub' && e.type !== 'opponent_goal'
+            (e) =>
+              e.playerId === lineup.player.id &&
+              !['gk_sub', 'opponent_goal', 'opponent_own_goal', 'opponent_penalty'].includes(e.type)
           );
           const assistEvts = events.filter(
             (e) =>
               e.assistPlayerId === lineup.player.id &&
-              e.type !== 'sub' &&
-              e.type !== 'gk_sub' &&
-              e.type !== 'opponent_goal'
+              !['sub', 'gk_sub', 'opponent_goal', 'opponent_own_goal', 'opponent_penalty'].includes(e.type)
           );
 
           const chronEvents = (events || [])

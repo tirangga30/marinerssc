@@ -48,6 +48,8 @@ export async function GET() {
       whatsappBirthdayEnabled: setting ? setting.whatsappBirthdayEnabled !== false : true,
       whatsappBirthdayGroupId: setting?.whatsappBirthdayGroupId || '',
       whatsappBirthdayGroupName: setting?.whatsappBirthdayGroupName || '',
+    }, {
+      headers: { 'Cache-Control': 'no-store, max-age=0' },
     });
   } catch (err: any) {
     console.error('Error fetching system settings:', err);

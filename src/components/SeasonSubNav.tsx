@@ -48,22 +48,20 @@ export default function SeasonSubNav({
 
   const tabs: Array<{ key: string; label: string; value: string; href: string }> = [];
 
-  // Khusus statistik: tambahkan opsi 'SEMUA MUSIM' di ujung kiri
+  // Khusus statistik: tambahkan opsi 'SEMUA' di ujung kiri
   if (showAllOption) {
     tabs.push({
       key: 'all',
-      label: 'SEMUA MUSIM',
+      label: 'SEMUA',
       value: 'all',
       href: buildUrl('all'),
     });
   }
 
-  // Tambahkan musim-musim yang tersedia (misal: 2027, 2026, 2025)
+  // Tambahkan tahun musim yang tersedia (misal: 2027, 2026, 2025) tanpa kata "MUSIM"
   seasons.forEach((s) => {
     const cleanName = s.name.trim();
-    const label = cleanName.toUpperCase().startsWith('MUSIM')
-      ? cleanName.toUpperCase()
-      : `MUSIM ${cleanName}`;
+    const label = cleanName.replace(/^musim\s*/i, '').trim() || cleanName;
 
     tabs.push({
       key: s.id || cleanName,

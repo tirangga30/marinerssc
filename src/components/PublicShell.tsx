@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import Navbar from './Navbar';
 import Footer from './Footer';
@@ -21,6 +21,30 @@ export default function PublicShell({
 }) {
   const pathname = usePathname();
   const isAdminPage = pathname.startsWith('/admin');
+
+  // Catat kunjungan pengunjung publik (maks 1x per hari WIB per sesi browser)
+  useEffect(() => {
+    if (isAdminPage || typeof window === 'undefined') return;
+    try {
+      const todayKey = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Jakarta',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(new Date());
+      const storageKey = `web_visit_tracked_${todayKey}`;
+      if (window.sessionStorage.getItem(storageKey)) return;
+      window.sessionStorage.setItem(storageKey, '1');
+      fetch('/api/analytics/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: pathname || '/' }),
+        keepalive: true,
+      }).catch(() => {});
+    } catch {
+      // ignore storage/network errors
+    }
+  }, [isAdminPage, pathname]);
 
   return (
     <SystemSettingProvider initialSettings={initialSettings}>

@@ -74,7 +74,7 @@ export function computePlayerStats(
     }).length +
     (player.assistedEvents || []).filter((e: any) => {
       if (!seasonMatchIds.has(e.matchId)) return false;
-      return e.type !== 'sub' && e.type !== 'gk_sub' && e.type !== 'opponent_goal';
+      return !['sub', 'gk_sub', 'opponent_goal', 'opponent_own_goal', 'opponent_penalty'].includes(e.type);
     }).length;
 
   // Hitung kartu kuning
@@ -669,7 +669,7 @@ export default function PlayerProfileView({
                         : 'border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300'
                     }`}
                   >
-                    {s === 'SEMUA' ? 'SEMUA' : (s.toUpperCase().startsWith('MUSIM') ? s.toUpperCase() : `MUSIM ${s}`)}
+                    {s === 'SEMUA' ? 'SEMUA' : (s.replace(/^musim\s*/i, '').trim() || s).toUpperCase()}
                   </button>
                 );
               })}

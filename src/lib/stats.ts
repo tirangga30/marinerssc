@@ -34,7 +34,9 @@ export async function recalculateAllPlayerStats() {
         (e) => e.type === 'assist' && e.match.status === 'finished'
       ).length;
       const assistedCount = (p.assistedEvents || []).filter(
-        (e) => e.type !== 'sub' && e.type !== 'gk_sub' && e.type !== 'opponent_goal' && e.match.status === 'finished'
+        (e) =>
+          !['sub', 'gk_sub', 'opponent_goal', 'opponent_own_goal', 'opponent_penalty'].includes(e.type) &&
+          e.match.status === 'finished'
       ).length;
       const assists = directAssists + assistedCount;
 

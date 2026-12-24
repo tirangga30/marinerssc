@@ -10,6 +10,7 @@ import {
   Shield,
   Play,
   Trophy,
+  Check,
 } from 'lucide-react';
 import { formatWibDate, formatWibTime, parseWibDate } from '@/lib/date';
 import ScrollReveal from '@/components/ScrollReveal';
@@ -88,6 +89,8 @@ interface MatchTabsProps {
     extraTime?: number;
     isLiveEnabled?: boolean;
     sendWhatsAppInvite?: boolean;
+    inviteNotes?: string | null;
+    statusJourney?: string | Array<{ name: string; completed: boolean }> | null;
     lineups: LineupItem[];
     events: EventItem[];
     attendances?: AttendanceItem[];
@@ -138,6 +141,28 @@ const getArticleMainThumb = (thumbnail: string) => {
   return thumbnail.split('|||')[0] || '/LOGIN.webp';
 };
 
+const DEFAULT_STATUS_JOURNEY: Array<{ name: string; completed: boolean }> = [
+  { name: 'PENJARINGAN', completed: false },
+  { name: 'LAWAN', completed: false },
+  { name: 'FIX', completed: false },
+];
+
+function parseStatusJourney(input: any): Array<{ name: string; completed: boolean }> {
+  if (!input) return DEFAULT_STATUS_JOURNEY;
+  try {
+    const parsed = typeof input === 'string' ? JSON.parse(input) : input;
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      return parsed.map((item: any) => ({
+        name: typeof item === 'string' ? item : (item.name || ''),
+        completed: typeof item === 'object' ? Boolean(item.completed) : false,
+      }));
+    }
+  } catch {
+    // fallback
+  }
+  return DEFAULT_STATUS_JOURNEY;
+}
+
 const positionCoordinates: Record<string, { top: number; left: number }> = {
   GK: { top: 86, left: 50 },
   LB: { top: 68, left: 16 },
@@ -168,7 +193,7 @@ export default function MatchTabs({
 }: MatchTabsProps) {
   const { teamName, teamLogo, playerDefaultPhoto } = useSystemSetting();
   const defaultPlayerTemplate = playerDefaultPhoto || '/playertemplate.webp';
-  const [activeTab, setActiveTab] = useState<'summary' | 'lineup' | 'squad' | 'competition' | 'h2h' | 'news' | 'video'>('lineup');
+  const [activeTab, setActiveTab] = useState<'summary' | 'lineup' | 'squad' | 'status' | 'competition' | 'h2h' | 'news' | 'video'>('lineup');
   const [activeBracketRound, setActiveBracketRound] = useState<string>('ALL');
 
   const hasCompetitionTab = Boolean(
@@ -349,7 +374,7 @@ export default function MatchTabs({
     });
 
   const pitchEvents = match.events
-    .filter((e) => e.type !== 'gk_sub' && e.type !== 'opponent_goal')
+    .filter((e) => !['gk_sub', 'opponent_goal', 'opponent_own_goal', 'opponent_penalty'].includes(e.type))
     .map((e) => ({
       id: e.id,
       playerId: e.player?.id || '',
@@ -419,13 +444,16 @@ export default function MatchTabs({
   const showSummaryTab = hasLineup && hasKickedOff;
   const showLineupTab = hasLineup;
   const showSquadTab = (!hasKickedOff && hasInvitedPlayers) || isNonInviteBenchAsSquad;
+  const showStatusTab = match.sendWhatsAppInvite === false && !hasKickedOff;
+  const journeyItems = parseStatusJourney(match.statusJourney);
 
-  const normalizeTab = (t?: string | null): 'summary' | 'lineup' | 'squad' | 'competition' | 'h2h' | 'news' | 'video' | null => {
+  const normalizeTab = (t?: string | null): 'summary' | 'lineup' | 'squad' | 'status' | 'competition' | 'h2h' | 'news' | 'video' | null => {
     if (!t) return null;
     const clean = t.toLowerCase().trim();
     if (clean === 'lineup' || clean === 'line-up' || clean === 'susunan-pemain') return 'lineup';
     if (clean === 'summary' || clean === 'ringkasan') return 'summary';
     if (clean === 'squad' || clean === 'skuad' || clean === 'squad-list') return 'squad';
+    if (clean === 'status' || clean === 'status-laga' || clean === 'perjalanan') return 'status';
     if (clean === 'competition' || clean === 'klasemen' || clean === 'standings' || clean === 'bagan' || clean === 'bracket') return 'competition';
     if (clean === 'h2h' || clean === 'head-to-head') return 'h2h';
     if (clean === 'news' || clean === 'berita' || clean === 'artikel') return 'news';
@@ -433,7 +461,7 @@ export default function MatchTabs({
     return null;
   };
 
-  const handleTabChange = (tab: 'summary' | 'lineup' | 'squad' | 'competition' | 'h2h' | 'news' | 'video') => {
+  const handleTabChange = (tab: 'summary' | 'lineup' | 'squad' | 'status' | 'competition' | 'h2h' | 'news' | 'video') => {
     setActiveTab(tab);
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
@@ -446,7 +474,7 @@ export default function MatchTabs({
     const rawTab = searchParams?.get('tab');
     const requested = normalizeTab(rawTab);
 
-    let targetTab: 'summary' | 'lineup' | 'squad' | 'competition' | 'h2h' | 'news' | 'video';
+    let targetTab: 'summary' | 'lineup' | 'squad' | 'status' | 'competition' | 'h2h' | 'news' | 'video';
 
     if (requested === 'lineup' && showLineupTab) {
       targetTab = 'lineup';
@@ -454,6 +482,8 @@ export default function MatchTabs({
       targetTab = 'summary';
     } else if (requested === 'squad' && showSquadTab) {
       targetTab = 'squad';
+    } else if (requested === 'status' && showStatusTab) {
+      targetTab = 'status';
     } else if (requested === 'competition' && hasCompetitionTab) {
       targetTab = 'competition';
     } else if (requested === 'h2h' && hasH2H) {
@@ -470,6 +500,8 @@ export default function MatchTabs({
       targetTab = 'summary';
     } else if (showSquadTab) {
       targetTab = 'squad';
+    } else if (showStatusTab) {
+      targetTab = 'status';
     } else if (hasCompetitionTab) {
       targetTab = 'competition';
     } else if (hasH2H) {
@@ -491,7 +523,7 @@ export default function MatchTabs({
         window.history.replaceState(null, '', url.toString());
       }
     }
-  }, [showLineupTab, showSummaryTab, showSquadTab, hasCompetitionTab, hasH2H, hasNews, hasVideos, isInvite, searchParams]);
+  }, [showLineupTab, showSummaryTab, showSquadTab, showStatusTab, hasCompetitionTab, hasH2H, hasNews, hasVideos, isInvite, searchParams]);
 
   React.useEffect(() => {
     const handlePopState = () => {
@@ -501,6 +533,7 @@ export default function MatchTabs({
       if (req === 'lineup' && showLineupTab) setActiveTab('lineup');
       else if (req === 'summary' && showSummaryTab) setActiveTab('summary');
       else if (req === 'squad' && showSquadTab) setActiveTab('squad');
+      else if (req === 'status' && showStatusTab) setActiveTab('status');
       else if (req === 'competition' && hasCompetitionTab) setActiveTab('competition');
       else if (req === 'h2h' && hasH2H) setActiveTab('h2h');
       else if (req === 'news' && hasNews) setActiveTab('news');
@@ -508,7 +541,7 @@ export default function MatchTabs({
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [showLineupTab, showSummaryTab, showSquadTab, hasCompetitionTab, hasH2H, hasNews, hasVideos]);
+  }, [showLineupTab, showSummaryTab, showSquadTab, showStatusTab, hasCompetitionTab, hasH2H, hasNews, hasVideos]);
 
   const isLiveMode = match.isLiveEnabled !== false;
 
@@ -565,7 +598,7 @@ export default function MatchTabs({
       {/* ═══════════════════════════════════════════════════ */}
       {/* TAB NAVIGATION: SUMMARY & LINE UP / SQUAD LIST      */}
       {/* ═══════════════════════════════════════════════════ */}
-      {(showSummaryTab || showLineupTab || showSquadTab || hasCompetitionTab || hasH2H || hasNews || hasVideos) ? (
+      {(showSummaryTab || showLineupTab || showSquadTab || showStatusTab || hasCompetitionTab || hasH2H || hasNews || hasVideos) ? (
         <div className="-mx-3 sm:-mx-6 lg:mx-0 px-3 sm:px-6 lg:px-0 flex items-center gap-6 sm:gap-8 border-b border-slate-200 overflow-x-auto no-scrollbar">
           {showSummaryTab && (
             <button
@@ -603,6 +636,19 @@ export default function MatchTabs({
               }`}
             >
               Squad List
+            </button>
+          )}
+
+          {showStatusTab && (
+            <button
+              onClick={() => handleTabChange('status')}
+              className={`pb-2.5 sm:pb-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition-all duration-200 border-b-2 shrink-0 cursor-pointer ${
+                activeTab === 'status'
+                  ? 'border-blue-600 text-blue-600 font-black'
+                  : 'border-transparent text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              Status
             </button>
           )}
 
@@ -661,7 +707,7 @@ export default function MatchTabs({
       ) : null}
 
       {/* Fallback jika jadwal dibuat tapi pemain belum di-invite & lineup belum rilis */}
-      {!showSummaryTab && !showLineupTab && !showSquadTab && !hasCompetitionTab && !hasH2H && !hasNews && !hasVideos && (
+      {!showSummaryTab && !showLineupTab && !showSquadTab && !showStatusTab && !hasCompetitionTab && !hasH2H && !hasNews && !hasVideos && (
         <div className="bg-white p-6 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 text-center space-y-2 py-10 shadow-xs max-w-xl mx-auto">
           <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto text-xl font-bold shadow-xs">
             📋
@@ -700,9 +746,11 @@ export default function MatchTabs({
                     const isSystemEvent =
                       Boolean(event.isSystem) ||
                       ['kickoff_1', 'kickoff_2', 'halftime', 'fulltime'].includes(event.type);
-                    const isOpponentEvent = event.type === 'opponent_goal';
+                    const isOpponentEvent = event.type === 'opponent_goal' || event.type === 'opponent_penalty';
+                    const isOpponentOwnGoal = event.type === 'opponent_own_goal';
 
                     // Home = Left, Away = Right
+                    // Gol bunuh diri lawan (opponent_own_goal) masuk ke timeline gol TIM SAYA
                     const ourTeamOnRight = !match.isHome;
                     const placeOnRight = isOpponentEvent ? !ourTeamOnRight : ourTeamOnRight;
 
@@ -741,7 +789,33 @@ export default function MatchTabs({
                           placeOnRight ? 'justify-start' : 'justify-end'
                         }`}
                       >
-                        {placeOnRight ? (
+                        {event.type === 'opponent_penalty' ? (
+                          placeOnRight ? (
+                            <>
+                              <span className="relative inline-flex items-center shrink-0 mx-0.5">
+                                <i className="fa-regular fa-futbol text-rose-500 text-xs sm:text-sm" />
+                                <span className="absolute -top-1.5 -right-2 w-3 h-3 rounded-full bg-rose-500 text-white font-black text-[7px] flex items-center justify-center leading-none shadow-xs">
+                                  P
+                                </span>
+                              </span>
+                              <span className="text-[11px] sm:text-sm font-black uppercase text-slate-900 tracking-wide pl-1">
+                                GOL PENALTI
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              <span className="text-[11px] sm:text-sm font-black uppercase text-slate-900 tracking-wide pr-1">
+                                GOL PENALTI
+                              </span>
+                              <span className="relative inline-flex items-center shrink-0 mx-0.5">
+                                <i className="fa-regular fa-futbol text-rose-500 text-xs sm:text-sm" />
+                                <span className="absolute -top-1.5 -right-2 w-3 h-3 rounded-full bg-rose-500 text-white font-black text-[7px] flex items-center justify-center leading-none shadow-xs">
+                                  P
+                                </span>
+                              </span>
+                            </>
+                          )
+                        ) : placeOnRight ? (
                           <>
                             <i className="fa-regular fa-futbol text-rose-500 text-xs sm:text-sm shrink-0" />
                             <span className="text-[11px] sm:text-sm font-black uppercase text-slate-900 tracking-wide">
@@ -754,6 +828,28 @@ export default function MatchTabs({
                               GOL
                             </span>
                             <i className="fa-regular fa-futbol text-rose-500 text-xs sm:text-sm shrink-0" />
+                          </>
+                        )}
+                      </div>
+                    ) : isOpponentOwnGoal ? (
+                      <div
+                        className={`bg-slate-50 px-2.5 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-slate-200 hover:border-slate-300 transition-colors flex items-center gap-1.5 min-w-0 ${
+                          placeOnRight ? 'justify-start' : 'justify-end'
+                        }`}
+                      >
+                        {placeOnRight ? (
+                          <>
+                            <BallIcon size={13} />
+                            <span className="text-[10px] sm:text-xs font-black uppercase text-slate-900 tracking-wide leading-tight">
+                              GOL BUNUH DIRI LAWAN
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="text-[10px] sm:text-xs font-black uppercase text-slate-900 tracking-wide leading-tight text-right">
+                              GOL BUNUH DIRI LAWAN
+                            </span>
+                            <BallIcon size={13} />
                           </>
                         )}
                       </div>
@@ -1696,6 +1792,71 @@ export default function MatchTabs({
           </div>
         </div>
       )}
+      {/* ═══════════════════════════════════════════════════ */}
+      {/* TAB CONTENT: STATUS PERJALANAN PERTANDINGAN         */}
+      {/* (Khusus Non-Invite WA sebelum pertandingan dimulai) */}
+      {/* ═══════════════════════════════════════════════════ */}
+      {showStatusTab && activeTab === 'status' && (
+        <div className="pt-4 sm:pt-5 space-y-3 animate-fadeIn max-w-2xl mx-auto">
+          {journeyItems.length > 0 && (
+            <div className="py-3.5 px-2.5 sm:px-4 bg-slate-50/70 rounded-2xl border border-slate-100/90">
+              <div className="flex items-start justify-between w-full">
+                {journeyItems.map((step, idx) => {
+                  const isCompleted = step.completed;
+                  const isLast = idx === journeyItems.length - 1;
+
+                  return (
+                    <React.Fragment key={idx}>
+                      {/* Step item */}
+                      <div className="flex flex-col items-center flex-1 min-w-0 text-center">
+                        {/* Bulatan di atas nama status */}
+                        <div
+                          className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center transition-all duration-300 z-10 shrink-0 ${
+                            isCompleted
+                              ? 'bg-emerald-600 text-white shadow-xs ring-4 ring-emerald-100/80'
+                              : 'bg-slate-200 border-2 border-slate-300 text-transparent ring-4 ring-white'
+                          }`}
+                        >
+                          {isCompleted ? (
+                            <Check className="w-3.5 h-3.5 stroke-[3]" />
+                          ) : (
+                            <div className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+                          )}
+                        </div>
+
+                        {/* Nama status di bawah bulatan */}
+                        <span
+                          className={`text-[9px] sm:text-[11px] font-black uppercase tracking-wider mt-1.5 px-0.5 break-words leading-tight transition-colors duration-200 ${
+                            isCompleted ? 'text-emerald-700' : 'text-slate-400'
+                          }`}
+                        >
+                          {step.name}
+                        </span>
+                      </div>
+
+                      {/* Garis ke samping menuju status berikutnya */}
+                      {!isLast && (
+                        <div
+                          className={`flex-1 -mx-2 sm:-mx-3 mt-3 sm:mt-3.5 h-1 rounded-full transition-colors duration-300 self-start z-0 ${
+                            isCompleted ? 'bg-emerald-500' : 'bg-slate-200'
+                          }`}
+                        />
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {match.inviteNotes && (
+            <p className="text-xs sm:text-sm text-slate-600 font-medium whitespace-pre-line leading-relaxed px-0.5">
+              {match.inviteNotes}
+            </p>
+          )}
+        </div>
+      )}
+
       {/* ═══════════════════════════════════════════════════ */}
       {/* TAB CONTENT: VIDEO PERTANDINGAN (Tampilan Daftar)   */}
       {/* ═══════════════════════════════════════════════════ */}

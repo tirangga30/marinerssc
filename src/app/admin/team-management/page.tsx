@@ -109,26 +109,34 @@ export default function TeamManagementPage() {
       .catch(() => setIsUnlocked(false));
   }, []);
 
-  const checkWhatsAppGateway = async () => {
+  const waRequestIdRef = React.useRef(0);
+
+  const checkWhatsAppGateway = async (allowModeSync = true) => {
+    const reqId = ++waRequestIdRef.current;
     setCheckingGateway(true);
     try {
-      const res = await fetch('/api/admin/whatsapp-gateway');
+      const res = await fetch('/api/admin/whatsapp-gateway', { cache: 'no-store' });
       const data = await res.json();
+      if (reqId !== waRequestIdRef.current) return;
       if (res.ok && data) {
         setWhatsappStatus(data.status || 'disconnected');
         setWhatsappDevice(data.device || null);
         if (data.rawToken) setWhatsappToken(data.rawToken);
-        if (data.mode) setWhatsappMode(data.mode === 'scan' ? 'scan' : 'disabled');
+        if (allowModeSync && data.mode) {
+          setWhatsappMode(data.mode === 'scan' ? 'scan' : 'disabled');
+        }
       }
     } catch (err) {
       console.error('Error checking WA gateway:', err);
     } finally {
-      setCheckingGateway(false);
+      if (reqId === waRequestIdRef.current) {
+        setCheckingGateway(false);
+      }
     }
   };
 
   const loadSettings = () => {
-    fetch('/api/admin/system-settings')
+    fetch('/api/admin/system-settings', { cache: 'no-store' })
       .then((res) => res.json())
       .then((data) => {
         if (data) {
@@ -156,7 +164,7 @@ export default function TeamManagementPage() {
       })
       .catch((err) => console.error('Error loading settings:', err))
       .finally(() => {
-        checkWhatsAppGateway();
+        checkWhatsAppGateway(false);
       });
   };
 
@@ -183,12 +191,16 @@ export default function TeamManagementPage() {
     targetToken?: string,
     overrideBirthday?: { enabled?: boolean; groupId?: string; groupName?: string }
   ) => {
+    const prevMode = whatsappMode;
     const modeToSave = targetMode !== undefined ? targetMode : whatsappMode;
     const tokenToSave = targetToken !== undefined ? targetToken : whatsappToken;
     const bdayEnabled = overrideBirthday?.enabled !== undefined ? overrideBirthday.enabled : whatsappBirthdayEnabled;
     const bdayGroupId = overrideBirthday?.groupId !== undefined ? overrideBirthday.groupId : whatsappBirthdayGroupId;
     const bdayGroupName = overrideBirthday?.groupName !== undefined ? overrideBirthday.groupName : whatsappBirthdayGroupName;
 
+    // Batalkan / abaikan respons checkWhatsAppGateway sebelumnya agar tidak menimpa pilihan user
+    waRequestIdRef.current += 1;
+    setWhatsappMode(modeToSave);
     setSavingWaSettings(true);
     try {
       const res = await fetch('/api/admin/system-settings', {
@@ -205,12 +217,25 @@ export default function TeamManagementPage() {
 
       const data = await res.json();
       if (!res.ok) {
+        setWhatsappMode(prevMode);
         showToast('error', data.error || 'Gagal menyimpan pengaturan WhatsApp');
       } else {
-        showToast('success', 'Pengaturan WhatsApp berhasil disimpan!');
-        checkWhatsAppGateway();
+        const savedMode = data.settings?.whatsappMode === 'scan' ? 'scan' : modeToSave;
+        setWhatsappMode(savedMode);
+        showToast(
+          'success',
+          savedMode === 'disabled'
+            ? 'Mode Tanpa WA (Nonaktif) berhasil diaktifkan!'
+            : 'Pengaturan WhatsApp berhasil disimpan!'
+        );
+        if (savedMode === 'disabled') {
+          setWhatsappStatus('disconnected');
+        } else {
+          checkWhatsAppGateway(false);
+        }
       }
     } catch {
+      setWhatsappMode(prevMode);
       showToast('error', 'Terjadi kesalahan jaringan saat menyimpan WhatsApp');
     } finally {
       setSavingWaSettings(false);
@@ -1687,7 +1712,7 @@ export default function TeamManagementPage() {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={checkWhatsAppGateway}
+                    onClick={() => checkWhatsAppGateway(false)}
                     disabled={checkingGateway}
                     className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold uppercase transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
@@ -1703,18 +1728,20 @@ export default function TeamManagementPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
             
             {/* PILIHAN 1: TANPA WA */}
-            <div
+            <button
+              type="button"
+              disabled={savingWaSettings}
               onClick={() => {
-                setWhatsappMode('disabled');
+                if (savingWaSettings) return;
                 handleSaveWhatsAppSettings('disabled', whatsappToken);
               }}
-              className={`p-5 rounded-2xl border-2 transition-all cursor-pointer relative flex flex-col justify-between ${
+              className={`w-full text-left p-5 rounded-2xl border-2 transition-all cursor-pointer relative flex flex-col justify-between disabled:opacity-70 ${
                 whatsappMode === 'disabled'
                   ? 'border-blue-600 bg-blue-50/40 shadow-md ring-2 ring-blue-500/20'
                   : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
               }`}
             >
-              <div className="space-y-3">
+              <div className="space-y-3 w-full">
                 <div className="flex items-center justify-between">
                   <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center font-bold text-lg">
                     <XCircle className="w-6 h-6 text-slate-400" />
@@ -1740,7 +1767,7 @@ export default function TeamManagementPage() {
                 </div>
               </div>
 
-              <div className="pt-4 mt-4 border-t border-slate-200/60 flex items-center justify-between text-xs font-bold">
+              <div className="pt-4 mt-4 border-t border-slate-200/60 flex items-center justify-between text-xs font-bold w-full">
                 <span className={whatsappMode === 'disabled' ? 'text-blue-700 font-extrabold' : 'text-slate-500'}>
                   {whatsappMode === 'disabled' ? '✓ Mode Tanpa WA Aktif' : 'Klik untuk Pilih Mode Ini'}
                 </span>
@@ -1752,21 +1779,23 @@ export default function TeamManagementPage() {
                   {whatsappMode === 'disabled' && <Check className="w-3 h-3 text-white" />}
                 </div>
               </div>
-            </div>
+            </button>
 
             {/* PILIHAN 2: YANG SCAN KEMARIN (WHATSAPP GATEWAY SCAN QR) */}
-            <div
+            <button
+              type="button"
+              disabled={savingWaSettings}
               onClick={() => {
-                setWhatsappMode('scan');
+                if (savingWaSettings) return;
                 handleSaveWhatsAppSettings('scan', whatsappToken);
               }}
-              className={`p-5 rounded-2xl border-2 transition-all cursor-pointer relative flex flex-col justify-between ${
+              className={`w-full text-left p-5 rounded-2xl border-2 transition-all cursor-pointer relative flex flex-col justify-between disabled:opacity-70 ${
                 whatsappMode === 'scan'
                   ? 'border-emerald-600 bg-emerald-50/40 shadow-md ring-2 ring-emerald-500/20'
                   : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
               }`}
             >
-              <div className="space-y-3">
+              <div className="space-y-3 w-full">
                 <div className="flex items-center justify-between">
                   <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold text-lg">
                     <i className="fa-brands fa-whatsapp text-2xl" />
@@ -1795,7 +1824,7 @@ export default function TeamManagementPage() {
                 </div>
               </div>
 
-              <div className="pt-4 mt-4 border-t border-slate-200/60 flex items-center justify-between text-xs font-bold">
+              <div className="pt-4 mt-4 border-t border-slate-200/60 flex items-center justify-between text-xs font-bold w-full">
                 <span className={whatsappMode === 'scan' ? 'text-emerald-700 font-extrabold' : 'text-slate-500'}>
                   {whatsappMode === 'scan' ? '✓ Mode Scan QR Aktif' : 'Klik untuk Pilih Mode Ini'}
                 </span>
@@ -1807,7 +1836,7 @@ export default function TeamManagementPage() {
                   {whatsappMode === 'scan' && <Check className="w-3 h-3 text-white" />}
                 </div>
               </div>
-            </div>
+            </button>
 
           </div>
 

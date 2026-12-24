@@ -155,27 +155,15 @@ export default function CompetitionHubClient({
                     ? formatWibTime(m.matchDate).replace(/\s*WIB$/i, '').trim()
                     : '';
 
-                  const isHomeOurs =
-                    (m.isOurMatch && m.isHomeOurTeam === true) ||
-                    (ourTeamLower && m.homeTeamName.trim().toLowerCase() === ourTeamLower);
-                  const isAwayOurs =
-                    (m.isOurMatch && m.isHomeOurTeam === false) ||
-                    (ourTeamLower && m.awayTeamName.trim().toLowerCase() === ourTeamLower);
-
                   const hasScore =
                     m.status === 'finished' &&
                     m.homeScore !== null &&
                     m.awayScore !== null;
 
-                  // Result badge ONLY for our team matches that are finished
-                  let ourResultBadge: { label: 'M' | 'S' | 'K'; bg: string } | null = null;
-                  if (m.isOurMatch && hasScore) {
-                    const our = isHomeOurs ? Number(m.homeScore) : Number(m.awayScore);
-                    const opp = isHomeOurs ? Number(m.awayScore) : Number(m.homeScore);
-                    if (our > opp) ourResultBadge = { label: 'M', bg: '#16a34a' };
-                    else if (our < opp) ourResultBadge = { label: 'K', bg: '#dc2626' };
-                    else ourResultBadge = { label: 'S', bg: '#d97706' };
-                  }
+                  const homeWon = hasScore && Number(m.homeScore) > Number(m.awayScore);
+                  const awayWon = hasScore && Number(m.awayScore) > Number(m.homeScore);
+                  const homeLost = hasScore && Number(m.homeScore) < Number(m.awayScore);
+                  const awayLost = hasScore && Number(m.awayScore) < Number(m.homeScore);
 
                   const rowInner = (
                     <>
@@ -184,7 +172,7 @@ export default function CompetitionHubClient({
                         {dateStr}
                       </span>
 
-                      {/* Teams (Top = Home, Bottom = Away) */}
+                      {/* Teams (Top = Home, Bottom = Away) — Tampilan Netral: Menang = Putih/Terang, Kalah = Abu */}
                       <div className="flex flex-col gap-0.5 min-w-0 pr-1 sm:pr-2">
                         <div className="flex items-center gap-1.5 min-w-0">
                           <img
@@ -194,7 +182,11 @@ export default function CompetitionHubClient({
                           />
                           <span
                             className={`text-xs uppercase tracking-wide truncate flex-1 ${
-                              isHomeOurs ? 'font-bold text-blue-600' : 'font-semibold text-slate-800'
+                              homeLost
+                                ? 'font-medium text-slate-400'
+                                : homeWon
+                                  ? 'font-bold text-slate-900'
+                                  : 'font-semibold text-slate-900'
                             }`}
                           >
                             {m.homeTeamName.toUpperCase()}
@@ -208,7 +200,11 @@ export default function CompetitionHubClient({
                           />
                           <span
                             className={`text-xs uppercase tracking-wide truncate flex-1 ${
-                              isAwayOurs ? 'font-bold text-blue-600' : 'font-semibold text-slate-800'
+                              awayLost
+                                ? 'font-medium text-slate-400'
+                                : awayWon
+                                  ? 'font-bold text-slate-900'
+                                  : 'font-semibold text-slate-900'
                             }`}
                           >
                             {m.awayTeamName.toUpperCase()}
@@ -216,14 +212,14 @@ export default function CompetitionHubClient({
                         </div>
                       </div>
 
-                      {/* Score / Status (Jam di sebelah kiri kotak ?) */}
+                      {/* Score / Status (Jam di sebelah kiri kotak ?, tanpa box W/D/L) */}
                       <div className="flex items-center justify-end gap-2 sm:gap-2.5 shrink-0 pl-1">
                         {hasScore ? (
-                          <div className="flex flex-col text-right justify-center gap-0.5 font-mono font-black text-xs sm:text-sm leading-tight">
-                            <span className={isHomeOurs ? 'text-blue-600' : 'text-slate-900'}>
+                          <div className="flex flex-col text-right justify-center gap-0.5 font-mono text-xs sm:text-sm leading-tight">
+                            <span className={homeLost ? 'font-bold text-slate-400' : 'font-black text-slate-900'}>
                               {m.homeScore}
                             </span>
-                            <span className={isAwayOurs ? 'text-blue-600' : 'text-slate-900'}>
+                            <span className={awayLost ? 'font-bold text-slate-400' : 'font-black text-slate-900'}>
                               {m.awayScore}
                             </span>
                           </div>
@@ -246,15 +242,6 @@ export default function CompetitionHubClient({
                               ?
                             </span>
                           </>
-                        )}
-
-                        {ourResultBadge && (
-                          <span
-                            className="w-5 h-5 rounded flex items-center justify-center text-[10px] font-black text-white shrink-0 shadow-2xs"
-                            style={{ background: ourResultBadge.bg }}
-                          >
-                            {ourResultBadge.label}
-                          </span>
                         )}
                       </div>
                     </>
@@ -296,25 +283,15 @@ export default function CompetitionHubClient({
     const hasScore = m.status === 'finished' && m.homeScore !== null && m.awayScore !== null;
     const homeWon = hasScore && Number(m.homeScore) > Number(m.awayScore);
     const awayWon = hasScore && Number(m.awayScore) > Number(m.homeScore);
-    const isHomeOurs =
-      (m.isOurMatch && m.isHomeOurTeam === true) ||
-      (ourTeamLower && m.homeTeamName.trim().toLowerCase() === ourTeamLower);
-    const isAwayOurs =
-      (m.isOurMatch && m.isHomeOurTeam === false) ||
-      (ourTeamLower && m.awayTeamName.trim().toLowerCase() === ourTeamLower);
+    const homeLost = hasScore && Number(m.homeScore) < Number(m.awayScore);
+    const awayLost = hasScore && Number(m.awayScore) < Number(m.homeScore);
     const matchD = parseWibDate(m.matchDate);
     const dateLabel = !isNaN(matchD.getTime())
       ? matchD.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' })
       : '';
 
     const cardBody = (
-      <div
-        className={`rounded-xl border overflow-hidden transition-colors ${
-          m.isOurMatch
-            ? 'border-blue-400/70 hover:border-blue-500 bg-white'
-            : 'border-slate-200 bg-white'
-        }`}
-      >
+      <div className="rounded-xl border border-slate-200 hover:border-slate-300 bg-white overflow-hidden transition-colors">
         <div className="px-3 py-1 bg-slate-50 border-b border-slate-100 flex items-center justify-between text-[9px] font-bold uppercase text-slate-500">
           <span>{dateLabel || m.stage}</span>
           {m.status === 'live' ? (
@@ -326,11 +303,7 @@ export default function CompetitionHubClient({
           )}
         </div>
         <div className="divide-y divide-slate-100">
-          <div
-            className={`px-3 py-2 flex items-center justify-between gap-2 text-xs ${
-              homeWon ? 'font-black' : 'font-semibold'
-            }`}
-          >
+          <div className="px-3 py-2 flex items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2 min-w-0">
               <img
                 src={m.homeTeamLogo || '/defaultteam.webp'}
@@ -339,7 +312,11 @@ export default function CompetitionHubClient({
               />
               <span
                 className={`uppercase truncate ${
-                  isHomeOurs ? 'text-blue-600 font-black' : 'text-slate-900'
+                  homeLost
+                    ? 'font-medium text-slate-400'
+                    : homeWon
+                      ? 'font-black text-slate-900'
+                      : 'font-semibold text-slate-900'
                 }`}
               >
                 {m.homeTeamName}
@@ -347,18 +324,14 @@ export default function CompetitionHubClient({
             </div>
             <span
               className={`font-mono text-xs shrink-0 ${
-                homeWon ? 'font-black text-blue-600' : 'font-bold text-slate-500'
+                homeLost ? 'font-bold text-slate-400' : 'font-black text-slate-900'
               }`}
             >
               {hasScore ? m.homeScore : '-'}
             </span>
           </div>
 
-          <div
-            className={`px-3 py-2 flex items-center justify-between gap-2 text-xs ${
-              awayWon ? 'font-black' : 'font-semibold'
-            }`}
-          >
+          <div className="px-3 py-2 flex items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2 min-w-0">
               <img
                 src={m.awayTeamLogo || '/defaultteam.webp'}
@@ -367,7 +340,11 @@ export default function CompetitionHubClient({
               />
               <span
                 className={`uppercase truncate ${
-                  isAwayOurs ? 'text-blue-600 font-black' : 'text-slate-900'
+                  awayLost
+                    ? 'font-medium text-slate-400'
+                    : awayWon
+                      ? 'font-black text-slate-900'
+                      : 'font-semibold text-slate-900'
                 }`}
               >
                 {m.awayTeamName}
@@ -375,7 +352,7 @@ export default function CompetitionHubClient({
             </div>
             <span
               className={`font-mono text-xs shrink-0 ${
-                awayWon ? 'font-black text-blue-600' : 'font-bold text-slate-500'
+                awayLost ? 'font-bold text-slate-400' : 'font-black text-slate-900'
               }`}
             >
               {hasScore ? m.awayScore : '-'}
@@ -559,7 +536,7 @@ export default function CompetitionHubClient({
                     {standings.map((row) => (
                       <tr
                         key={row.teamKey}
-                        className={row.isOurClub ? 'bg-blue-500/10' : 'bg-transparent'}
+                        className="bg-transparent"
                       >
                         <td className="py-2.5 pl-3 pr-1.5 text-center font-mono font-black text-[11px] sm:text-xs text-slate-700">
                           {row.rank}
@@ -571,13 +548,7 @@ export default function CompetitionHubClient({
                               alt={row.teamName}
                               className="w-5 h-5 object-contain shrink-0"
                             />
-                            <span
-                              className={`text-xs uppercase tracking-wide truncate ${
-                                row.isOurClub
-                                  ? 'font-black text-blue-600'
-                                  : 'font-bold text-slate-900'
-                              }`}
-                            >
+                            <span className="text-xs uppercase tracking-wide truncate font-bold text-slate-900">
                               {row.teamName}
                             </span>
                           </div>

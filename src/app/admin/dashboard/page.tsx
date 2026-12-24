@@ -4,8 +4,9 @@ import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { prisma } from '@/lib/db';
 import { getAdminSession } from '@/lib/auth';
-import { Users, Calendar, Newspaper, Activity, LogOut, ArrowRight, Shield, Sparkles, Trophy, Lock, Layers, Wallet, Youtube } from 'lucide-react';
+import { Users, Calendar, Newspaper, Activity, LogOut, ArrowRight, Shield, Sparkles, Trophy, Lock, Layers, Wallet, Youtube, Eye } from 'lucide-react';
 import { ensureDbColumns } from '@/lib/dbMigrations';
+import { getVisitorStats } from '@/lib/analytics';
 import DashboardSeasonSelector from '@/components/admin/DashboardSeasonSelector';
 import BirthdayAlertBanner from '@/components/admin/BirthdayAlertBanner';
 
@@ -71,12 +72,14 @@ export default async function AdminDashboardPage({
   let funMatchCount = 0;
   let articleCount = 0;
   let winRate = 75;
+  let visitorStats = { daily: 0, weekly: 0, monthly: 0 };
 
   try {
     totalAllPlayers = await prisma.player.count({ where: { isGuest: false, NOT: { id: 'unknown-player' } } });
     memberCount = await prisma.member.count({ where: { status: 'ACTIVE' } });
     funMatchCount = await prisma.funMatch.count();
     articleCount = await prisma.article.count();
+    visitorStats = await getVisitorStats().catch(() => ({ daily: 0, weekly: 0, monthly: 0 }));
 
     if (activeSeason) {
       seasonPlayerCount = activeSeason._count.players;
@@ -200,7 +203,7 @@ export default async function AdminDashboardPage({
       <DashboardSeasonSelector seasons={seasons} selectedSeason={activeSeasonName} />
 
       {/* Stats Overview Grid for the Selected Season */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-2.5 sm:gap-4">
+      <div className={`grid grid-cols-2 ${isCommunityEnabled ? 'md:grid-cols-3 lg:grid-cols-6' : 'md:grid-cols-5'} gap-2.5 sm:gap-4`}>
         <div className="glass-panel p-3.5 sm:p-5 rounded-xl sm:rounded-2xl border border-blue-200 space-y-1 bg-white shadow-sm">
           <div className="flex items-center justify-between text-blue-700">
             <Users className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -247,13 +250,37 @@ export default async function AdminDashboardPage({
           </div>
         )}
 
-        <div className="glass-panel p-3.5 sm:p-5 rounded-xl sm:rounded-2xl border border-slate-200 space-y-1 bg-white shadow-sm col-span-2 md:col-span-1">
+        <div className="glass-panel p-3.5 sm:p-5 rounded-xl sm:rounded-2xl border border-slate-200 space-y-1 bg-white shadow-sm">
           <div className="flex items-center justify-between text-blue-700">
             <Newspaper className="w-4 h-4 sm:w-5 sm:h-5" />
             <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 rounded">Berita</span>
           </div>
           <p className="text-2xl sm:text-3xl font-black font-mono text-slate-900">{articleCount}</p>
           <p className="text-[10px] text-slate-600 font-semibold truncate">Artikel Berita</p>
+        </div>
+
+        <div className="glass-panel p-3.5 sm:p-5 rounded-xl sm:rounded-2xl border border-emerald-200 space-y-1.5 bg-white shadow-sm col-span-2 md:col-span-1">
+          <div className="flex items-center justify-between text-emerald-700">
+            <Eye className="w-4 h-4 sm:w-5 sm:h-5" />
+            <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded">
+              Pengunjung Web
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-1 pt-0.5 text-center">
+            <div className="rounded-lg bg-slate-50 border border-slate-100 py-1 px-1">
+              <p className="text-sm sm:text-base font-black font-mono text-emerald-700 leading-none">{visitorStats.daily}</p>
+              <p className="text-[8px] font-bold uppercase text-slate-500 mt-1">Harian</p>
+            </div>
+            <div className="rounded-lg bg-slate-50 border border-slate-100 py-1 px-1">
+              <p className="text-sm sm:text-base font-black font-mono text-blue-700 leading-none">{visitorStats.weekly}</p>
+              <p className="text-[8px] font-bold uppercase text-slate-500 mt-1">Mingguan</p>
+            </div>
+            <div className="rounded-lg bg-slate-50 border border-slate-100 py-1 px-1">
+              <p className="text-sm sm:text-base font-black font-mono text-slate-900 leading-none">{visitorStats.monthly}</p>
+              <p className="text-[8px] font-bold uppercase text-slate-500 mt-1">Bulanan</p>
+            </div>
+          </div>
+          <p className="text-[10px] text-slate-600 font-semibold truncate">Statistik Pengunjung</p>
         </div>
       </div>
 

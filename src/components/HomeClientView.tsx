@@ -435,7 +435,7 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
           });
 
           const seasonAssistedCountEvents = (player.assistedEvents || []).filter((e: any) => {
-            if (e.type === 'sub' || e.type === 'gk_sub' || e.type === 'opponent_goal') return false;
+            if (['sub', 'gk_sub', 'opponent_goal', 'opponent_own_goal', 'opponent_penalty'].includes(e.type)) return false;
             if (e.match?.status && e.match.status !== 'finished') return false;
             if (e.match?.seasonName && e.match.seasonName !== selectedSeason) return false;
             return true;
