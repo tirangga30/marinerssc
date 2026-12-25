@@ -11,6 +11,15 @@ import {
   Play,
   Trophy,
   Check,
+  CloudSun,
+  Sun,
+  Cloud,
+  CloudRain,
+  CloudDrizzle,
+  CloudLightning,
+  Thermometer,
+  Droplets,
+  MapPin,
 } from 'lucide-react';
 import { formatWibDate, formatWibTime, parseWibDate } from '@/lib/date';
 import ScrollReveal from '@/components/ScrollReveal';
@@ -24,6 +33,7 @@ import {
 } from '@/lib/competitionHubUtils';
 import { isPlayerLoanInMatch } from '@/lib/seasonPlayer';
 import { ManualMatchClock, computeManualClockSnapshot } from '@/lib/manualMatchClockUtils';
+import type { BmkgWeatherForecast } from '@/lib/bmkgWeather';
 
 const BallIcon = ({ size = 16 }: { size?: number }) => (
   <i className="fa-regular fa-futbol text-amber-400 shrink-0 inline-block align-middle" style={{ fontSize: `${size}px` }} />
@@ -134,6 +144,7 @@ interface MatchTabsProps {
   } | null;
   competitionLogos?: Record<string, string>;
   manualClock?: ManualMatchClock | null;
+  weatherForecast?: BmkgWeatherForecast | null;
 }
 
 const getArticleMainThumb = (thumbnail: string) => {
@@ -206,10 +217,11 @@ export default function MatchTabs({
   competitionTabData = null,
   competitionLogos = {},
   manualClock = null,
+  weatherForecast = null,
 }: MatchTabsProps) {
   const { teamName, teamLogo, playerDefaultPhoto } = useSystemSetting();
   const defaultPlayerTemplate = playerDefaultPhoto || '/playertemplate.webp';
-  const [activeTab, setActiveTab] = useState<'summary' | 'lineup' | 'squad' | 'status' | 'competition' | 'h2h' | 'news' | 'video'>('lineup');
+  const [activeTab, setActiveTab] = useState<'summary' | 'lineup' | 'squad' | 'info' | 'competition' | 'h2h' | 'news' | 'video'>('lineup');
   const [activeBracketRound, setActiveBracketRound] = useState<string>('ALL');
 
   const hasCompetitionTab = Boolean(
@@ -461,16 +473,21 @@ export default function MatchTabs({
   const showLineupTab = hasLineup;
   const showSquadTab = (!hasKickedOff && hasInvitedPlayers) || isNonInviteBenchAsSquad;
   const parsedStatusJourney = parseStatusJourneyState(match.statusJourney);
-  const showStatusTab = match.sendWhatsAppInvite === false && !hasKickedOff && parsedStatusJourney.enabled;
+  const showStatusJourneySection =
+    match.sendWhatsAppInvite === false &&
+    parsedStatusJourney.enabled &&
+    parsedStatusJourney.items.length > 0;
+  const hasWeatherSection = Boolean(weatherForecast);
+  const showInfoTab = !hasKickedOff && (showStatusJourneySection || hasWeatherSection);
   const journeyItems = parsedStatusJourney.items;
 
-  const normalizeTab = (t?: string | null): 'summary' | 'lineup' | 'squad' | 'status' | 'competition' | 'h2h' | 'news' | 'video' | null => {
+  const normalizeTab = (t?: string | null): 'summary' | 'lineup' | 'squad' | 'info' | 'competition' | 'h2h' | 'news' | 'video' | null => {
     if (!t) return null;
     const clean = t.toLowerCase().trim();
     if (clean === 'lineup' || clean === 'line-up' || clean === 'susunan-pemain') return 'lineup';
     if (clean === 'summary' || clean === 'ringkasan') return 'summary';
     if (clean === 'squad' || clean === 'skuad' || clean === 'squad-list') return 'squad';
-    if (clean === 'status' || clean === 'status-laga' || clean === 'perjalanan') return 'status';
+    if (clean === 'info' || clean === 'informasi' || clean === 'status' || clean === 'status-laga' || clean === 'perjalanan') return 'info';
     if (clean === 'competition' || clean === 'klasemen' || clean === 'standings' || clean === 'bagan' || clean === 'bracket') return 'competition';
     if (clean === 'h2h' || clean === 'head-to-head') return 'h2h';
     if (clean === 'news' || clean === 'berita' || clean === 'artikel') return 'news';
@@ -478,7 +495,7 @@ export default function MatchTabs({
     return null;
   };
 
-  const handleTabChange = (tab: 'summary' | 'lineup' | 'squad' | 'status' | 'competition' | 'h2h' | 'news' | 'video') => {
+  const handleTabChange = (tab: 'summary' | 'lineup' | 'squad' | 'info' | 'competition' | 'h2h' | 'news' | 'video') => {
     setActiveTab(tab);
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
@@ -491,7 +508,7 @@ export default function MatchTabs({
     const rawTab = searchParams?.get('tab');
     const requested = normalizeTab(rawTab);
 
-    let targetTab: 'summary' | 'lineup' | 'squad' | 'status' | 'competition' | 'h2h' | 'news' | 'video';
+    let targetTab: 'summary' | 'lineup' | 'squad' | 'info' | 'competition' | 'h2h' | 'news' | 'video';
 
     if (requested === 'lineup' && showLineupTab) {
       targetTab = 'lineup';
@@ -499,8 +516,8 @@ export default function MatchTabs({
       targetTab = 'summary';
     } else if (requested === 'squad' && showSquadTab) {
       targetTab = 'squad';
-    } else if (requested === 'status' && showStatusTab) {
-      targetTab = 'status';
+    } else if (requested === 'info' && showInfoTab) {
+      targetTab = 'info';
     } else if (requested === 'competition' && hasCompetitionTab) {
       targetTab = 'competition';
     } else if (requested === 'h2h' && hasH2H) {
@@ -517,8 +534,8 @@ export default function MatchTabs({
       targetTab = 'summary';
     } else if (showSquadTab) {
       targetTab = 'squad';
-    } else if (showStatusTab) {
-      targetTab = 'status';
+    } else if (showInfoTab) {
+      targetTab = 'info';
     } else if (hasCompetitionTab) {
       targetTab = 'competition';
     } else if (hasH2H) {
@@ -540,7 +557,7 @@ export default function MatchTabs({
         window.history.replaceState(null, '', url.toString());
       }
     }
-  }, [showLineupTab, showSummaryTab, showSquadTab, showStatusTab, hasCompetitionTab, hasH2H, hasNews, hasVideos, isInvite, searchParams]);
+  }, [showLineupTab, showSummaryTab, showSquadTab, showInfoTab, hasCompetitionTab, hasH2H, hasNews, hasVideos, isInvite, searchParams]);
 
   React.useEffect(() => {
     const handlePopState = () => {
@@ -550,7 +567,7 @@ export default function MatchTabs({
       if (req === 'lineup' && showLineupTab) setActiveTab('lineup');
       else if (req === 'summary' && showSummaryTab) setActiveTab('summary');
       else if (req === 'squad' && showSquadTab) setActiveTab('squad');
-      else if (req === 'status' && showStatusTab) setActiveTab('status');
+      else if (req === 'info' && showInfoTab) setActiveTab('info');
       else if (req === 'competition' && hasCompetitionTab) setActiveTab('competition');
       else if (req === 'h2h' && hasH2H) setActiveTab('h2h');
       else if (req === 'news' && hasNews) setActiveTab('news');
@@ -558,7 +575,7 @@ export default function MatchTabs({
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [showLineupTab, showSummaryTab, showSquadTab, showStatusTab, hasCompetitionTab, hasH2H, hasNews, hasVideos]);
+  }, [showLineupTab, showSummaryTab, showSquadTab, showInfoTab, hasCompetitionTab, hasH2H, hasNews, hasVideos]);
 
   const isLiveMode = match.isLiveEnabled !== false;
 
@@ -615,7 +632,7 @@ export default function MatchTabs({
       {/* ═══════════════════════════════════════════════════ */}
       {/* TAB NAVIGATION: SUMMARY & LINE UP / SQUAD LIST      */}
       {/* ═══════════════════════════════════════════════════ */}
-      {(showSummaryTab || showLineupTab || showSquadTab || showStatusTab || hasCompetitionTab || hasH2H || hasNews || hasVideos) ? (
+      {(showSummaryTab || showLineupTab || showSquadTab || showInfoTab || hasCompetitionTab || hasH2H || hasNews || hasVideos) ? (
         <div className="-mx-3 sm:-mx-6 lg:mx-0 px-3 sm:px-6 lg:px-0 flex items-center gap-6 sm:gap-8 border-b border-slate-200 overflow-x-auto no-scrollbar">
           {showSummaryTab && (
             <button
@@ -656,16 +673,16 @@ export default function MatchTabs({
             </button>
           )}
 
-          {showStatusTab && (
+          {showInfoTab && (
             <button
-              onClick={() => handleTabChange('status')}
+              onClick={() => handleTabChange('info')}
               className={`pb-2.5 sm:pb-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition-all duration-200 border-b-2 shrink-0 cursor-pointer ${
-                activeTab === 'status'
+                activeTab === 'info'
                   ? 'border-blue-600 text-blue-600 font-black'
                   : 'border-transparent text-slate-500 hover:text-slate-900'
               }`}
             >
-              Status
+              Informasi
             </button>
           )}
 
@@ -724,7 +741,7 @@ export default function MatchTabs({
       ) : null}
 
       {/* Fallback jika jadwal dibuat tapi pemain belum di-invite & lineup belum rilis */}
-      {!showSummaryTab && !showLineupTab && !showSquadTab && !showStatusTab && !hasCompetitionTab && !hasH2H && !hasNews && !hasVideos && (
+      {!showSummaryTab && !showLineupTab && !showSquadTab && !showInfoTab && !hasCompetitionTab && !hasH2H && !hasNews && !hasVideos && (
         <div className="bg-white p-6 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 text-center space-y-2 py-10 shadow-xs max-w-xl mx-auto">
           <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto text-xl font-bold shadow-xs">
             📋
@@ -1810,12 +1827,13 @@ export default function MatchTabs({
         </div>
       )}
       {/* ═══════════════════════════════════════════════════ */}
-      {/* TAB CONTENT: STATUS PERJALANAN PERTANDINGAN         */}
-      {/* (Khusus Non-Invite WA sebelum pertandingan dimulai) */}
+      {/* TAB CONTENT: INFORMASI PERTANDINGAN                 */}
+      {/* (Status Perjalanan + Prakiraan Cuaca Resmi BMKG)    */}
       {/* ═══════════════════════════════════════════════════ */}
-      {showStatusTab && activeTab === 'status' && (
-        <div className="pt-4 sm:pt-5 space-y-3 animate-fadeIn max-w-2xl mx-auto">
-          {journeyItems.length > 0 && (
+      {showInfoTab && activeTab === 'info' && (
+        <div className="pt-4 sm:pt-5 space-y-4 animate-fadeIn max-w-2xl mx-auto">
+          {/* 1. Status Perjalanan Pertandingan (khusus Non-Invite WA bila aktif) */}
+          {showStatusJourneySection && (
             <div className="py-3.5 px-2.5 sm:px-4 bg-slate-50/70 rounded-2xl border border-slate-100/90">
               <div className="flex items-start justify-between w-full">
                 {journeyItems.map((step, idx) => {
@@ -1866,11 +1884,106 @@ export default function MatchTabs({
             </div>
           )}
 
-          {match.inviteNotes && (
+          {match.sendWhatsAppInvite === false && match.inviteNotes && (
             <p className="text-xs sm:text-sm text-slate-600 font-medium whitespace-pre-line leading-relaxed px-0.5">
               {match.inviteNotes}
             </p>
           )}
+
+          {/* 2. Prakiraan Cuaca Resmi BMKG (Cuaca, Suhu, Kelembaban) */}
+          {weatherForecast && (() => {
+            const descLower = (weatherForecast.weatherDesc || '').toLowerCase();
+            const WeatherIconComp = descLower.includes('petir') || descLower.includes('kilat')
+              ? CloudLightning
+              : descLower.includes('hujan ringan') || descLower.includes('gerimis')
+                ? CloudDrizzle
+                : descLower.includes('hujan')
+                  ? CloudRain
+                  : descLower.includes('cerah berawan')
+                    ? CloudSun
+                    : descLower.includes('cerah')
+                      ? Sun
+                      : Cloud;
+            const weatherIconColor = descLower.includes('petir')
+              ? 'text-amber-500'
+              : descLower.includes('hujan') || descLower.includes('gerimis')
+                ? 'text-sky-500'
+                : descLower.includes('cerah')
+                  ? 'text-amber-400'
+                  : 'text-slate-400';
+
+            return (
+              <div className="p-4 sm:p-5 bg-slate-50/70 rounded-2xl border border-slate-200/80 space-y-3.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex items-center gap-1.5 text-[10px] sm:text-xs font-black uppercase tracking-wider text-slate-900">
+                      <CloudSun className="w-4 h-4 text-sky-500 shrink-0" />
+                      <span>Prakiraan Cuaca Laga</span>
+                    </div>
+                    <p className="text-[11px] sm:text-xs text-slate-500 font-medium flex items-center gap-1 leading-snug">
+                      <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
+                      <span className="truncate">{weatherForecast.locationLabel}</span>
+                    </p>
+                  </div>
+                  <div className="flex flex-col items-end shrink-0 gap-0.5">
+                    <span className="px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-600 text-[9px] font-black uppercase tracking-wider">
+                      BMKG
+                    </span>
+                    {weatherForecast.forecastLocalTime && (
+                      <span className="text-[10px] font-mono font-bold text-slate-400">
+                        {weatherForecast.forecastLocalTime}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {weatherForecast.status === 'available' ? (
+                  <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                    {/* Cuaca */}
+                    <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/80 flex flex-col items-center justify-center text-center gap-1">
+                      <WeatherIconComp className={`w-5 h-5 sm:w-6 sm:h-6 ${weatherIconColor}`} />
+                      <span className="text-[11px] sm:text-xs font-black text-slate-900 leading-tight">
+                        {weatherForecast.weatherDesc || '—'}
+                      </span>
+                      <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                        Cuaca
+                      </span>
+                    </div>
+
+                    {/* Suhu */}
+                    <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/80 flex flex-col items-center justify-center text-center gap-1">
+                      <Thermometer className="w-5 h-5 sm:w-6 sm:h-6 text-rose-500" />
+                      <span className="text-base sm:text-lg font-black font-mono text-slate-900 leading-none">
+                        {weatherForecast.temperatureC !== null && weatherForecast.temperatureC !== undefined
+                          ? `${weatherForecast.temperatureC}°C`
+                          : '—'}
+                      </span>
+                      <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                        Suhu
+                      </span>
+                    </div>
+
+                    {/* Kelembaban */}
+                    <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/80 flex flex-col items-center justify-center text-center gap-1">
+                      <Droplets className="w-5 h-5 sm:w-6 sm:h-6 text-blue-500" />
+                      <span className="text-base sm:text-lg font-black font-mono text-slate-900 leading-none">
+                        {weatherForecast.humidityPct !== null && weatherForecast.humidityPct !== undefined
+                          ? `${weatherForecast.humidityPct}%`
+                          : '—'}
+                      </span>
+                      <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                        Kelembaban
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-3 rounded-xl bg-white/80 border border-slate-200/70 text-[11px] sm:text-xs text-slate-500 font-medium leading-relaxed text-center">
+                    {weatherForecast.message || 'Prakiraan cuaca BMKG belum tersedia untuk waktu pertandingan ini.'}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
       )}
 

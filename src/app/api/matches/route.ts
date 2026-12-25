@@ -5,6 +5,7 @@ import { parseWibDate } from '@/lib/date';
 import { cleanupUnusedUploads } from '@/lib/cleanup';
 import { ensureDbColumns } from '@/lib/dbMigrations';
 import { parseValidatedExternalUrl } from '@/lib/url';
+import { getAllMatchWeatherConfigsMap, saveMatchWeatherConfig } from '@/lib/bmkgWeather';
 
 export async function GET(req: Request) {
   try {
@@ -20,18 +21,28 @@ export async function GET(req: Request) {
       where.seasonName = season;
     }
 
-    const matches = await prisma.footballMatch.findMany({
-      where,
-      include: {
-        lineups: { include: { player: true } },
-        events: { include: { player: true, assistPlayer: true } },
-        competitionRef: true,
-        season: true,
-        attendances: { select: { id: true, playerId: true, status: true, declineReason: true, invitedAt: true, isLateDecline: true, isManualConfirm: true } },
-      },
-      orderBy: { matchDate: 'desc' },
-    });
-    return NextResponse.json(matches);
+    const [matches, weatherMap] = await Promise.all([
+      prisma.footballMatch.findMany({
+        where,
+        include: {
+          lineups: { include: { player: true } },
+          events: { include: { player: true, assistPlayer: true } },
+          competitionRef: true,
+          season: true,
+          attendances: { select: { id: true, playerId: true, status: true, declineReason: true, invitedAt: true, isLateDecline: true, isManualConfirm: true } },
+        },
+        orderBy: { matchDate: 'desc' },
+      }),
+      getAllMatchWeatherConfigsMap().catch(() => ({} as Record<string, { adm4: string; regionName: string }>)),
+    ]);
+
+    const enriched = matches.map((m) => ({
+      ...m,
+      weatherAdm4: weatherMap[m.id]?.adm4 || '',
+      weatherRegionName: weatherMap[m.id]?.regionName || '',
+    }));
+
+    return NextResponse.json(enriched);
   } catch (error) {
     return NextResponse.json({ error: 'Gagal mengambil data pertandingan' }, { status: 500 });
   }
@@ -98,9 +109,17 @@ export async function POST(req: Request) {
       },
     });
 
+    if (data.weatherAdm4 !== undefined) {
+      await saveMatchWeatherConfig(match.id, data.weatherAdm4, data.weatherRegionName);
+    }
+
     await cleanupUnusedUploads();
 
-    return NextResponse.json(match);
+    return NextResponse.json({
+      ...match,
+      weatherAdm4: (data.weatherAdm4 || '').trim(),
+      weatherRegionName: (data.weatherRegionName || '').trim(),
+    });
   } catch (error) {
     console.error(error);
     return NextResponse.json({ error: 'Gagal membuat pertandingan' }, { status: 500 });

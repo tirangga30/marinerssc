@@ -8,6 +8,7 @@ import { renameMatchLogoFile } from '@/lib/fileNaming';
 import { revalidateMatchAndStatsCaches } from '@/lib/articleCache';
 import { ensureDbColumns } from '@/lib/dbMigrations';
 import { parseValidatedExternalUrl } from '@/lib/url';
+import { getMatchWeatherConfig, saveMatchWeatherConfig } from '@/lib/bmkgWeather';
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -31,7 +32,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ error: 'Pertandingan tidak ditemukan' }, { status: 404 });
     }
 
-    return NextResponse.json(match);
+    const weatherCfg = await getMatchWeatherConfig(id).catch(() => null);
+
+    return NextResponse.json({
+      ...match,
+      weatherAdm4: weatherCfg?.adm4 || '',
+      weatherRegionName: weatherCfg?.regionName || '',
+    });
   } catch (error: any) {
     return NextResponse.json({ error: error?.message || 'Gagal mengambil data laga' }, { status: 500 });
   }
@@ -133,6 +140,10 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       },
     });
 
+    if (data.weatherAdm4 !== undefined) {
+      await saveMatchWeatherConfig(id, data.weatherAdm4, data.weatherRegionName);
+    }
+
     await recalculateAllPlayerStats();
 
     // Automatically remove replaced unreferenced files from disk
@@ -140,7 +151,11 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
 
     revalidateMatchAndStatsCaches(id);
 
-    return NextResponse.json(match);
+    return NextResponse.json({
+      ...match,
+      weatherAdm4: data.weatherAdm4 !== undefined ? String(data.weatherAdm4 || '').trim() : undefined,
+      weatherRegionName: data.weatherRegionName !== undefined ? String(data.weatherRegionName || '').trim() : undefined,
+    });
   } catch (error: any) {
     return NextResponse.json({ error: error?.message || 'Gagal memperbarui laga' }, { status: 500 });
   }
@@ -156,6 +171,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     const { id } = await params;
     await ensureDbColumns().catch(() => {});
 
+    await saveMatchWeatherConfig(id, null, null).catch(() => {});
     await prisma.matchLineup.deleteMany({ where: { matchId: id } });
     await prisma.matchEvent.deleteMany({ where: { matchId: id } });
     await prisma.footballMatch.delete({ where: { id } });

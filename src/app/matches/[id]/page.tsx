@@ -26,6 +26,11 @@ import {
   computeManualClockSnapshot,
 } from '@/lib/manualMatchClock';
 import {
+  getMatchWeatherConfig,
+  fetchBmkgForecastForMatch,
+  BmkgWeatherForecast,
+} from '@/lib/bmkgWeather';
+import {
   getCompetitionHubData,
   getCompetitionLogosLookup,
   normalizeCompetitionMode,
@@ -146,9 +151,10 @@ export default async function MatchDetailPage({
   let systemSetting: any = null;
   let venueMaps: Record<string, string> = {};
   let manualClock: ManualMatchClock | null = null;
+  let weatherConfig: { adm4: string; regionName: string } | null = null;
   try {
     await ensureDbColumns().catch(() => {});
-    const [fetchedMatch, fetchedSetting, fetchedVenues, fetchedClock] = await Promise.all([
+    const [fetchedMatch, fetchedSetting, fetchedVenues, fetchedClock, fetchedWeatherCfg] = await Promise.all([
       prisma.footballMatch.findUnique({
         where: { id },
         include: {
@@ -185,11 +191,13 @@ export default async function MatchDetailPage({
       }).catch(() => null),
       getAllVenues().catch(() => []),
       getManualMatchClock(id).catch(() => null),
+      getMatchWeatherConfig(id).catch(() => null),
     ]);
     match = fetchedMatch;
     systemSetting = fetchedSetting;
     venueMaps = buildVenueMapsLookup(fetchedVenues || []);
     manualClock = fetchedClock;
+    weatherConfig = fetchedWeatherCfg ? { adm4: fetchedWeatherCfg.adm4, regionName: fetchedWeatherCfg.regionName } : null;
   } catch (error) {
     console.error('Database error in MatchDetailPage:', error);
   }
@@ -204,6 +212,15 @@ export default async function MatchDetailPage({
 
   const isFriendly = (match.competition || 'FRIENDLY').toUpperCase() === 'FRIENDLY';
   const status = getDynamicMatchStatus(match, manualClock);
+
+  let weatherForecast: BmkgWeatherForecast | null = null;
+  if (weatherConfig?.adm4 && status === 'scheduled') {
+    weatherForecast = await fetchBmkgForecastForMatch(
+      weatherConfig.adm4,
+      weatherConfig.regionName,
+      match.matchDate
+    ).catch(() => null);
+  }
   const our = match.isHome ? (match.homeScore ?? 0) : (match.awayScore ?? 0);
   const their = match.isHome ? (match.awayScore ?? 0) : (match.homeScore ?? 0);
   const result = status === 'finished' && match.homeScore !== null && match.awayScore !== null
@@ -635,6 +652,7 @@ export default async function MatchDetailPage({
           competitionTabData={competitionTabData}
           competitionLogos={competitionLogos}
           manualClock={manualClock}
+          weatherForecast={weatherForecast}
         />
       </React.Suspense>
 

@@ -22,6 +22,7 @@ import {
 import { formatDateForInput, formatWibDate, formatWibTime, WIB_TIMEZONE } from '@/lib/date';
 import { getClientAdminSeason, setClientAdminSeason } from '@/lib/adminSeason';
 import MatchWhatsAppInviteModal from '@/components/admin/MatchWhatsAppInviteModal';
+import BmkgRegionSelector from '@/components/admin/BmkgRegionSelector';
 
 interface FootballMatch {
   id: string;
@@ -44,6 +45,8 @@ interface FootballMatch {
   sendWhatsAppInvite?: boolean;
   inviteNotes?: string | null;
   statusJourney?: string | null;
+  weatherAdm4?: string | null;
+  weatherRegionName?: string | null;
   attendances?: Array<{ id: string; status: string }>;
 }
 
@@ -175,6 +178,8 @@ export default function AdminMatchesPage() {
     inviteNotes: '',
     statusJourneyEnabled: true,
     statusJourney: DEFAULT_STATUS_JOURNEY.map((s) => ({ ...s })),
+    weatherAdm4: '',
+    weatherRegionName: '',
   });
 
   const fetchMatches = async () => {
@@ -287,6 +292,8 @@ export default function AdminMatchesPage() {
       inviteNotes: '',
       statusJourneyEnabled: true,
       statusJourney: DEFAULT_STATUS_JOURNEY.map((s) => ({ ...s })),
+      weatherAdm4: '',
+      weatherRegionName: '',
     });
     setNewStatusInput('');
     setShowModal(true);
@@ -311,6 +318,8 @@ export default function AdminMatchesPage() {
       inviteNotes: m.inviteNotes || '',
       statusJourneyEnabled: parseStatusJourneyState(m.statusJourney).enabled,
       statusJourney: parseStatusJourneyState(m.statusJourney).items,
+      weatherAdm4: m.weatherAdm4 || '',
+      weatherRegionName: m.weatherRegionName || '',
     });
     setNewStatusInput('');
     setShowModal(true);
@@ -901,6 +910,19 @@ export default function AdminMatchesPage() {
                   .
                 </p>
               </div>
+
+              {/* WILAYAH PRAKIRAAN CUACA (BMKG) */}
+              <BmkgRegionSelector
+                adm4={formData.weatherAdm4}
+                regionName={formData.weatherRegionName}
+                onChange={(adm4, regionName) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    weatherAdm4: adm4,
+                    weatherRegionName: regionName,
+                  }))
+                }
+              />
 
               {/* HOME / AWAY TOGGLE SWITCHER (SEPERTI NAVIGASI SUMMARY & LINEUP) */}
               <div>
