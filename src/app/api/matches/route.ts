@@ -5,6 +5,7 @@ import { parseWibDate } from '@/lib/date';
 import { cleanupUnusedUploads } from '@/lib/cleanup';
 import { ensureDbColumns } from '@/lib/dbMigrations';
 import { parseValidatedExternalUrl } from '@/lib/url';
+import { revalidateMatchAndStatsCaches } from '@/lib/articleCache';
 import { getAllMatchWeatherConfigsMap, saveMatchWeatherConfig } from '@/lib/bmkgWeather';
 
 export async function GET(req: Request) {
@@ -114,6 +115,8 @@ export async function POST(req: Request) {
     }
 
     await cleanupUnusedUploads();
+
+    revalidateMatchAndStatsCaches(match.id);
 
     return NextResponse.json({
       ...match,

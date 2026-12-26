@@ -18,6 +18,8 @@ import {
   Shield,
   Plane,
   RotateCcw,
+  ChevronDown,
+  Search,
 } from 'lucide-react';
 import { formatDateForInput, formatWibDate, formatWibTime, WIB_TIMEZONE } from '@/lib/date';
 import { getClientAdminSeason, setClientAdminSeason } from '@/lib/adminSeason';
@@ -150,6 +152,51 @@ export default function AdminMatchesPage() {
   const [newStatusInput, setNewStatusInput] = useState('');
   const [draggingStatusIdx, setDraggingStatusIdx] = useState<number | null>(null);
   const statusRowRefs = React.useRef<Array<HTMLDivElement | null>>([]);
+  const [opponentPickerOpen, setOpponentPickerOpen] = useState(false);
+  const [opponentSearch, setOpponentSearch] = useState('');
+
+  // Daftar tim lawan yang pernah bertanding (unik, lintas musim) beserta logo & URL otomatis
+  const previousOpponents = React.useMemo(() => {
+    const byKey = new Map<
+      string,
+      { key: string; name: string; logo: string; url: string; count: number }
+    >();
+    const sortedDesc = [...matches].sort(
+      (a, b) => new Date(b.matchDate).getTime() - new Date(a.matchDate).getTime()
+    );
+    for (const m of sortedDesc) {
+      const rawName = (m.opponentName || '').trim();
+      if (!rawName) continue;
+      const key = rawName.toLowerCase();
+      const existing = byKey.get(key);
+      const hasCustomLogo = Boolean(m.opponentLogo && m.opponentLogo !== '/defaultteam.webp');
+      const cleanUrl = (m.opponentUrl || '').trim();
+      if (!existing) {
+        byKey.set(key, {
+          key,
+          name: rawName,
+          logo: m.opponentLogo || '/defaultteam.webp',
+          url: cleanUrl,
+          count: 1,
+        });
+      } else {
+        existing.count += 1;
+        if ((!existing.logo || existing.logo === '/defaultteam.webp') && hasCustomLogo) {
+          existing.logo = m.opponentLogo;
+        }
+        if (!existing.url && cleanUrl) {
+          existing.url = cleanUrl;
+        }
+      }
+    }
+    return Array.from(byKey.values()).sort((a, b) => a.name.localeCompare(b.name, 'id'));
+  }, [matches]);
+
+  const filteredPreviousOpponents = React.useMemo(() => {
+    const q = opponentSearch.trim().toLowerCase();
+    if (!q) return previousOpponents;
+    return previousOpponents.filter((o) => o.name.toLowerCase().includes(q));
+  }, [previousOpponents, opponentSearch]);
 
   const getDefaultMatchDate = () => {
     const d = new Date();
@@ -294,6 +341,8 @@ export default function AdminMatchesPage() {
       statusJourney: DEFAULT_STATUS_JOURNEY.map((s) => ({ ...s })),
     });
     setNewStatusInput('');
+    setOpponentPickerOpen(false);
+    setOpponentSearch('');
     setShowModal(true);
   };
 
@@ -318,6 +367,8 @@ export default function AdminMatchesPage() {
       statusJourney: parseStatusJourneyState(m.statusJourney).items,
     });
     setNewStatusInput('');
+    setOpponentPickerOpen(false);
+    setOpponentSearch('');
     setShowModal(true);
   };
 
@@ -707,6 +758,125 @@ export default function AdminMatchesPage() {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+              {/* PILIH TIM LAWAN SEBELUMNYA (NAMA + LOGO + URL OTOMATIS 1 PAKET) */}
+              {previousOpponents.length > 0 && (
+                <div className="p-3.5 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="font-bold text-blue-800 uppercase text-[11px] block">
+                      Pilih Tim Lawan Sebelumnya (Otomatis Logo)
+                    </label>
+                    <span className="text-[10px] font-semibold text-blue-600/80">
+                      {previousOpponents.length} Tim Tersimpan
+                    </span>
+                  </div>
+
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setOpponentPickerOpen((prev) => !prev)}
+                      className="w-full px-3 py-2.5 rounded-xl bg-white border border-blue-200 hover:border-blue-400 text-left flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                    >
+                      {formData.opponentName &&
+                      previousOpponents.some(
+                        (o) => o.key === formData.opponentName.trim().toLowerCase()
+                      ) ? (
+                        <span className="flex items-center gap-2 min-w-0">
+                          <img
+                            src={formData.opponentLogo || '/defaultteam.webp'}
+                            alt={formData.opponentName}
+                            className="w-5 h-5 object-contain shrink-0"
+                          />
+                          <span className="font-bold text-slate-900 uppercase truncate">
+                            {formData.opponentName}
+                          </span>
+                        </span>
+                      ) : (
+                        <span className="text-slate-500 font-medium truncate">
+                          -- Pilih tim yang pernah bertanding (atau isi manual di bawah) --
+                        </span>
+                      )}
+                      <ChevronDown
+                        className={`w-4 h-4 text-slate-500 shrink-0 transition-transform ${
+                          opponentPickerOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+
+                    {opponentPickerOpen && (
+                      <div className="mt-1.5 rounded-xl bg-white border border-slate-200 shadow-lg overflow-hidden">
+                        <div className="p-2 border-b border-slate-100 flex items-center gap-2 bg-slate-50">
+                          <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          <input
+                            type="text"
+                            value={opponentSearch}
+                            onChange={(e) => setOpponentSearch(e.target.value)}
+                            placeholder="Cari nama tim lawan..."
+                            className="w-full bg-transparent text-xs text-slate-900 placeholder:text-slate-400 outline-none"
+                          />
+                          {opponentSearch && (
+                            <button
+                              type="button"
+                              onClick={() => setOpponentSearch('')}
+                              className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="max-h-52 overflow-y-auto divide-y divide-slate-100">
+                          {filteredPreviousOpponents.length === 0 ? (
+                            <p className="p-3 text-center text-[11px] text-slate-400">
+                              Tim tidak ditemukan. Ketik nama tim baru di form bawah.
+                            </p>
+                          ) : (
+                            filteredPreviousOpponents.map((opp) => {
+                              const isSelected =
+                                formData.opponentName.trim().toLowerCase() === opp.key;
+                              return (
+                                <button
+                                  key={opp.key}
+                                  type="button"
+                                  onClick={() => {
+                                    setFormData((prev) => ({
+                                      ...prev,
+                                      opponentName: opp.name,
+                                      opponentLogo: opp.logo || '/defaultteam.webp',
+                                      opponentUrl: opp.url || prev.opponentUrl,
+                                    }));
+                                    setOpponentPickerOpen(false);
+                                    setOpponentSearch('');
+                                  }}
+                                  className={`w-full px-3 py-2 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
+                                    isSelected
+                                      ? 'bg-blue-50 text-blue-700'
+                                      : 'hover:bg-slate-50 text-slate-800'
+                                  }`}
+                                >
+                                  <span className="flex items-center gap-2.5 min-w-0">
+                                    <img
+                                      src={opp.logo || '/defaultteam.webp'}
+                                      alt={opp.name}
+                                      className="w-6 h-6 object-contain shrink-0"
+                                    />
+                                    <span className="font-bold uppercase text-xs truncate">
+                                      {opp.name}
+                                    </span>
+                                  </span>
+                                  <span className="text-[10px] font-mono font-semibold text-slate-400 shrink-0">
+                                    {opp.count}x laga
+                                  </span>
+                                </button>
+                              );
+                            })
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* DIRECT OPPONENT LOGO UPLOAD SECTION */}
               <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
                 <label className="font-bold text-blue-700 uppercase block">Logo Tim Lawan (Direct Upload)</label>

@@ -31,5 +31,6 @@ export function revalidateMatchAndStatsCaches(matchId?: string) {
   }
   revalidatePath('/players');
   revalidatePath('/players/[slug]', 'page');
+  revalidatePath('/competitions/[slug]', 'page');
   revalidatePath('/stats');
 }
