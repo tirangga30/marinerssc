@@ -5,6 +5,8 @@ export interface VenueRecord {
   id: string;
   name: string;
   mapsUrl: string | null;
+  weatherAdm4: string | null;
+  weatherRegionName: string | null;
 }
 
 let venueSetupDone = false;
@@ -34,20 +36,28 @@ export async function ensureVenuesTableAndSeed(): Promise<void> {
           "id" TEXT PRIMARY KEY,
           "name" TEXT NOT NULL UNIQUE,
           "mapsUrl" TEXT,
+          "weatherAdm4" TEXT,
+          "weatherRegionName" TEXT,
           "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
           "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
         )
       `);
+      await prisma.$executeRawUnsafe(`ALTER TABLE "Venue" ADD COLUMN IF NOT EXISTS "weatherAdm4" TEXT`).catch(() => {});
+      await prisma.$executeRawUnsafe(`ALTER TABLE "Venue" ADD COLUMN IF NOT EXISTS "weatherRegionName" TEXT`).catch(() => {});
     } else {
       await prisma.$executeRawUnsafe(`
         CREATE TABLE IF NOT EXISTS "Venue" (
           "id" TEXT PRIMARY KEY,
           "name" TEXT NOT NULL UNIQUE,
           "mapsUrl" TEXT,
+          "weatherAdm4" TEXT,
+          "weatherRegionName" TEXT,
           "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
           "updatedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
         )
       `);
+      await prisma.$executeRawUnsafe(`ALTER TABLE "Venue" ADD COLUMN "weatherAdm4" TEXT`).catch(() => {});
+      await prisma.$executeRawUnsafe(`ALTER TABLE "Venue" ADD COLUMN "weatherRegionName" TEXT`).catch(() => {});
     }
 
     // Seed once if Venue table is empty using ONLY venues played in Season 2026
@@ -104,12 +114,14 @@ export async function getAllVenues(): Promise<VenueRecord[]> {
   try {
     await ensureVenuesTableAndSeed();
     const rows: any[] = await prisma.$queryRawUnsafe(
-      `SELECT "id", "name", "mapsUrl" FROM "Venue" ORDER BY LOWER("name") ASC`
+      `SELECT "id", "name", "mapsUrl", "weatherAdm4", "weatherRegionName" FROM "Venue" ORDER BY LOWER("name") ASC`
     );
     return (rows || []).map((r) => ({
       id: String(r.id),
       name: String(r.name),
       mapsUrl: r.mapsUrl ? String(r.mapsUrl) : null,
+      weatherAdm4: r.weatherAdm4 ? String(r.weatherAdm4).trim() : null,
+      weatherRegionName: r.weatherRegionName ? String(r.weatherRegionName).trim() : null,
     }));
   } catch (err) {
     console.warn('[venues] getAllVenues fallback:', err);
@@ -124,6 +136,23 @@ export function buildVenueMapsLookup(venues: VenueRecord[]): Record<string, stri
     const cleanUrl = normalizeMapsUrl(v.mapsUrl);
     if (cleanName && cleanUrl) {
       map[cleanName] = cleanUrl;
+    }
+  }
+  return map;
+}
+
+export function buildVenueWeatherLookup(
+  venues: VenueRecord[]
+): Record<string, { adm4: string; regionName: string }> {
+  const map: Record<string, { adm4: string; regionName: string }> = {};
+  for (const v of venues) {
+    const cleanName = (v.name || '').trim().toLowerCase();
+    const cleanAdm4 = (v.weatherAdm4 || '').trim();
+    if (cleanName && cleanAdm4) {
+      map[cleanName] = {
+        adm4: cleanAdm4,
+        regionName: (v.weatherRegionName || '').trim(),
+      };
     }
   }
   return map;

@@ -28,6 +28,8 @@ export async function POST(req: Request) {
     const body = await req.json();
     const name = String(body.name || '').trim();
     const mapsUrl = normalizeMapsUrl(body.mapsUrl);
+    const weatherAdm4 = body.weatherAdm4 ? String(body.weatherAdm4).trim() : null;
+    const weatherRegionName = body.weatherRegionName ? String(body.weatherRegionName).trim() : null;
 
     if (!name) {
       return NextResponse.json({ error: 'Nama lapangan wajib diisi' }, { status: 400 });
@@ -42,8 +44,8 @@ export async function POST(req: Request) {
 
     const id = crypto.randomUUID();
     await prisma.$executeRaw`
-      INSERT INTO "Venue" ("id", "name", "mapsUrl", "createdAt", "updatedAt")
-      VALUES (${id}, ${name}, ${mapsUrl}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+      INSERT INTO "Venue" ("id", "name", "mapsUrl", "weatherAdm4", "weatherRegionName", "createdAt", "updatedAt")
+      VALUES (${id}, ${name}, ${mapsUrl}, ${weatherAdm4}, ${weatherRegionName}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
     `;
 
     revalidatePath('/');
@@ -51,7 +53,7 @@ export async function POST(req: Request) {
     revalidatePath('/admin/matches');
 
     const venues = await getAllVenues();
-    return NextResponse.json({ success: true, venue: { id, name, mapsUrl }, venues });
+    return NextResponse.json({ success: true, venue: { id, name, mapsUrl, weatherAdm4, weatherRegionName }, venues });
   } catch (err: any) {
     console.error('POST /api/venues error:', err);
     return NextResponse.json({ error: 'Gagal menambah lapangan' }, { status: 500 });
@@ -70,6 +72,8 @@ export async function PUT(req: Request) {
     const id = String(body.id || '').trim();
     const name = String(body.name || '').trim();
     const mapsUrl = normalizeMapsUrl(body.mapsUrl);
+    const weatherAdm4 = body.weatherAdm4 ? String(body.weatherAdm4).trim() : null;
+    const weatherRegionName = body.weatherRegionName ? String(body.weatherRegionName).trim() : null;
 
     if (!id || !name) {
       return NextResponse.json({ error: 'ID dan nama lapangan wajib diisi' }, { status: 400 });
@@ -92,7 +96,7 @@ export async function PUT(req: Request) {
 
     await prisma.$executeRaw`
       UPDATE "Venue"
-      SET "name" = ${name}, "mapsUrl" = ${mapsUrl}, "updatedAt" = CURRENT_TIMESTAMP
+      SET "name" = ${name}, "mapsUrl" = ${mapsUrl}, "weatherAdm4" = ${weatherAdm4}, "weatherRegionName" = ${weatherRegionName}, "updatedAt" = CURRENT_TIMESTAMP
       WHERE "id" = ${id}
     `;
 
@@ -109,7 +113,7 @@ export async function PUT(req: Request) {
     revalidatePath('/admin/matches');
 
     const venues = await getAllVenues();
-    return NextResponse.json({ success: true, venue: { id, name, mapsUrl }, venues });
+    return NextResponse.json({ success: true, venue: { id, name, mapsUrl, weatherAdm4, weatherRegionName }, venues });
   } catch (err: any) {
     console.error('PUT /api/venues error:', err);
     return NextResponse.json({ error: 'Gagal memperbarui lapangan' }, { status: 500 });

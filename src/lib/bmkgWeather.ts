@@ -25,7 +25,6 @@ export interface BmkgWeatherForecast {
   weatherDesc?: string;
   temperatureC?: number | null;
   humidityPct?: number | null;
-  forecastLocalTime?: string;
   forecastImageUrl?: string | null;
   message?: string;
 }
@@ -42,12 +41,36 @@ export async function ensureMatchWeatherTable(): Promise<void> {
           "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
         )
       `);
+      await prisma.$executeRawUnsafe(`
+        CREATE TABLE IF NOT EXISTS "MatchWeatherSnapshot" (
+          "matchId" TEXT PRIMARY KEY,
+          "adm4" TEXT NOT NULL,
+          "regionName" TEXT NOT NULL DEFAULT '',
+          "locationLabel" TEXT NOT NULL DEFAULT '',
+          "weatherDesc" TEXT NOT NULL DEFAULT '',
+          "temperatureC" DOUBLE PRECISION,
+          "humidityPct" DOUBLE PRECISION,
+          "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+      `);
     } else {
       await prisma.$executeRawUnsafe(`
         CREATE TABLE IF NOT EXISTS "MatchWeatherConfig" (
           "matchId" TEXT PRIMARY KEY,
           "adm4" TEXT NOT NULL,
           "regionName" TEXT NOT NULL DEFAULT '',
+          "updatedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+      `);
+      await prisma.$executeRawUnsafe(`
+        CREATE TABLE IF NOT EXISTS "MatchWeatherSnapshot" (
+          "matchId" TEXT PRIMARY KEY,
+          "adm4" TEXT NOT NULL,
+          "regionName" TEXT NOT NULL DEFAULT '',
+          "locationLabel" TEXT NOT NULL DEFAULT '',
+          "weatherDesc" TEXT NOT NULL DEFAULT '',
+          "temperatureC" REAL,
+          "humidityPct" REAL,
           "updatedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
         )
       `);
@@ -150,6 +173,93 @@ export async function saveMatchWeatherConfig(
   }
 }
 
+async function getMatchWeatherSnapshot(
+  matchId: string
+): Promise<BmkgWeatherForecast | null> {
+  if (!matchId) return null;
+  await ensureMatchWeatherTable();
+  try {
+    const rows: any[] = await prisma.$queryRaw`
+      SELECT "adm4", "regionName", "locationLabel", "weatherDesc", "temperatureC", "humidityPct"
+      FROM "MatchWeatherSnapshot"
+      WHERE "matchId" = ${matchId}
+      LIMIT 1
+    `;
+    const r = rows?.[0];
+    if (!r || !r.weatherDesc) return null;
+    return {
+      status: 'available',
+      adm4: String(r.adm4 || ''),
+      regionName: String(r.regionName || ''),
+      locationLabel: String(r.locationLabel || r.regionName || ''),
+      weatherDesc: String(r.weatherDesc),
+      temperatureC: r.temperatureC !== null && r.temperatureC !== undefined ? Number(r.temperatureC) : null,
+      humidityPct: r.humidityPct !== null && r.humidityPct !== undefined ? Number(r.humidityPct) : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function saveMatchWeatherSnapshot(
+  matchId: string,
+  forecast: BmkgWeatherForecast
+): Promise<void> {
+  if (!matchId || forecast.status !== 'available' || !forecast.weatherDesc) return;
+  await ensureMatchWeatherTable();
+  try {
+    if (isPostgresDb()) {
+      await prisma.$executeRaw`
+        INSERT INTO "MatchWeatherSnapshot"
+          ("matchId", "adm4", "regionName", "locationLabel", "weatherDesc", "temperatureC", "humidityPct", "updatedAt")
+        VALUES (
+          ${matchId},
+          ${forecast.adm4},
+          ${forecast.regionName},
+          ${forecast.locationLabel},
+          ${forecast.weatherDesc},
+          ${forecast.temperatureC ?? null},
+          ${forecast.humidityPct ?? null},
+          CURRENT_TIMESTAMP
+        )
+        ON CONFLICT ("matchId") DO UPDATE SET
+          "adm4" = EXCLUDED."adm4",
+          "regionName" = EXCLUDED."regionName",
+          "locationLabel" = EXCLUDED."locationLabel",
+          "weatherDesc" = EXCLUDED."weatherDesc",
+          "temperatureC" = EXCLUDED."temperatureC",
+          "humidityPct" = EXCLUDED."humidityPct",
+          "updatedAt" = CURRENT_TIMESTAMP
+      `;
+    } else {
+      await prisma.$executeRaw`
+        INSERT INTO "MatchWeatherSnapshot"
+          ("matchId", "adm4", "regionName", "locationLabel", "weatherDesc", "temperatureC", "humidityPct", "updatedAt")
+        VALUES (
+          ${matchId},
+          ${forecast.adm4},
+          ${forecast.regionName},
+          ${forecast.locationLabel},
+          ${forecast.weatherDesc},
+          ${forecast.temperatureC ?? null},
+          ${forecast.humidityPct ?? null},
+          CURRENT_TIMESTAMP
+        )
+        ON CONFLICT ("matchId") DO UPDATE SET
+          "adm4" = excluded."adm4",
+          "regionName" = excluded."regionName",
+          "locationLabel" = excluded."locationLabel",
+          "weatherDesc" = excluded."weatherDesc",
+          "temperatureC" = excluded."temperatureC",
+          "humidityPct" = excluded."humidityPct",
+          "updatedAt" = CURRENT_TIMESTAMP
+      `;
+    }
+  } catch (err) {
+    console.warn('[bmkgWeather] saveMatchWeatherSnapshot warning:', err);
+  }
+}
+
 function parseBmkgSlotTimestampMs(slot: any, timezone?: string): number | null {
   if (slot?.datetime && typeof slot.datetime === 'string') {
     const ms = Date.parse(slot.datetime);
@@ -172,19 +282,6 @@ function parseBmkgSlotTimestampMs(slot: any, timezone?: string): number | null {
     if (!isNaN(ms)) return ms;
   }
   return null;
-}
-
-function formatBmkgLocalTime(localDatetime: string | undefined, timezone?: string): string {
-  if (!localDatetime) return '';
-  const parts = localDatetime.trim().split(' ');
-  const timePart = parts[1] ? parts[1].slice(0, 5) : '';
-  const tzLabel =
-    timezone === 'Asia/Makassar'
-      ? 'WITA'
-      : timezone === 'Asia/Jayapura'
-        ? 'WIT'
-        : 'WIB';
-  return timePart ? `${timePart} ${tzLabel}` : '';
 }
 
 export async function fetchBmkgForecastForMatch(
@@ -215,6 +312,9 @@ export async function fetchBmkgForecastForMatch(
       message: 'Waktu pertandingan belum valid.',
     };
   }
+
+  // Bulatkan jam kick-off ke awal jam (misal 19:30 -> 19:00, 19:00 -> 19:00)
+  const targetFlooredMs = Math.floor(targetMs / (60 * 60 * 1000)) * (60 * 60 * 1000);
 
   try {
     const controller = new AbortController();
@@ -255,15 +355,15 @@ export async function fetchBmkgForecastForMatch(
     const locationLabel = bmkgLocationLabel || fallbackLabel;
 
     const cuacaRaw = json?.data?.[0]?.cuaca;
-    const slots: any[] = [];
+    const slots: Array<{ slot: any; ms: number }> = [];
     if (Array.isArray(cuacaRaw)) {
       for (const item of cuacaRaw) {
-        if (Array.isArray(item)) {
-          for (const inner of item) {
-            if (inner && typeof inner === 'object') slots.push(inner);
+        const innerList = Array.isArray(item) ? item : [item];
+        for (const inner of innerList) {
+          if (inner && typeof inner === 'object') {
+            const ms = parseBmkgSlotTimestampMs(inner, timezone);
+            if (ms !== null) slots.push({ slot: inner, ms });
           }
-        } else if (item && typeof item === 'object') {
-          slots.push(item);
         }
       }
     }
@@ -278,23 +378,35 @@ export async function fetchBmkgForecastForMatch(
       };
     }
 
-    let bestSlot: any = null;
-    let bestDiffMs = Infinity;
+    slots.sort((a, b) => a.ms - b.ms);
 
-    for (const slot of slots) {
-      const slotMs = parseBmkgSlotTimestampMs(slot, timezone);
-      if (slotMs === null) continue;
-      const diff = Math.abs(slotMs - targetMs);
-      if (diff < bestDiffMs) {
-        bestDiffMs = diff;
-        bestSlot = slot;
+    // Prioritaskan slot prakiraan pada jam yang sudah dibulatkan ke bawah (<= targetFlooredMs dalam rentang 3 jam).
+    // Contoh: main 19:30 -> dibulatkan 19:00 -> ambil slot 19:00; main 19:00 -> ambil slot 19:00.
+    const THREE_HOURS_MS = 3 * 60 * 60 * 1000;
+    let bestEntry: { slot: any; ms: number } | null = null;
+
+    for (const entry of slots) {
+      const delta = targetFlooredMs - entry.ms;
+      if (delta >= 0 && delta <= THREE_HOURS_MS) {
+        if (!bestEntry || entry.ms > bestEntry.ms) {
+          bestEntry = entry;
+        }
       }
     }
 
-    // BMKG prakiraan interval per 3 jam sampai H+3.
-    // Jika selisih ke slot terdekat > 4.5 jam, berarti jadwal laga masih di luar jangkauan prakiraan BMKG (H+3).
-    const MAX_MATCH_DIFF_MS = 4.5 * 60 * 60 * 1000;
-    if (!bestSlot || bestDiffMs > MAX_MATCH_DIFF_MS) {
+    // Fallback: jika target tepat di awal jendela prakiraan (sedikit sebelum slot pertama), ambil terdekat <= 3 jam
+    if (!bestEntry) {
+      let minAbsDiff = Infinity;
+      for (const entry of slots) {
+        const absDiff = Math.abs(entry.ms - targetFlooredMs);
+        if (absDiff <= THREE_HOURS_MS && absDiff < minAbsDiff) {
+          minAbsDiff = absDiff;
+          bestEntry = entry;
+        }
+      }
+    }
+
+    if (!bestEntry) {
       return {
         status: 'out_of_range',
         adm4: cleanAdm4,
@@ -305,6 +417,7 @@ export async function fetchBmkgForecastForMatch(
       };
     }
 
+    const bestSlot = bestEntry.slot;
     const tempVal =
       bestSlot.t !== undefined && bestSlot.t !== null && !isNaN(Number(bestSlot.t))
         ? Number(bestSlot.t)
@@ -322,10 +435,10 @@ export async function fetchBmkgForecastForMatch(
       weatherDesc: String(bestSlot.weather_desc || bestSlot.weather_desc_en || '—').trim(),
       temperatureC: tempVal,
       humidityPct: huVal,
-      forecastLocalTime: formatBmkgLocalTime(bestSlot.local_datetime, timezone),
-      forecastImageUrl: typeof bestSlot.image === 'string' && bestSlot.image.startsWith('http')
-        ? bestSlot.image
-        : null,
+      forecastImageUrl:
+        typeof bestSlot.image === 'string' && bestSlot.image.startsWith('http')
+          ? bestSlot.image
+          : null,
     };
   } catch (err) {
     console.warn('[bmkgWeather] fetchBmkgForecastForMatch warning:', err);
@@ -337,4 +450,37 @@ export async function fetchBmkgForecastForMatch(
       message: 'Gagal memuat data cuaca BMKG saat ini.',
     };
   }
+}
+
+export async function getOrFetchMatchWeather(
+  matchId: string,
+  adm4: string,
+  regionName: string,
+  matchDate: Date | string,
+  matchStatus: 'scheduled' | 'live' | 'finished'
+): Promise<BmkgWeatherForecast | null> {
+  if (!adm4) return null;
+
+  if (matchStatus === 'finished') {
+    const saved = await getMatchWeatherSnapshot(matchId);
+    if (saved) return saved;
+    const liveAttempt = await fetchBmkgForecastForMatch(adm4, regionName, matchDate);
+    if (liveAttempt.status === 'available') {
+      await saveMatchWeatherSnapshot(matchId, liveAttempt);
+      return liveAttempt;
+    }
+    return null;
+  }
+
+  const liveForecast = await fetchBmkgForecastForMatch(adm4, regionName, matchDate);
+  if (liveForecast.status === 'available') {
+    await saveMatchWeatherSnapshot(matchId, liveForecast);
+    return liveForecast;
+  }
+
+  // Jika sedang live/scheduled tapi API gagal sementara, cek snapshot sebelumnya
+  const fallbackSaved = await getMatchWeatherSnapshot(matchId);
+  if (fallbackSaved) return fallbackSaved;
+
+  return liveForecast;
 }

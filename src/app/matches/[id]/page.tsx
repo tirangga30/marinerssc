@@ -15,7 +15,7 @@ import MatchShareButton from '@/components/MatchShareButton';
 import MatchSwipeNavigator from '@/components/MatchSwipeNavigator';
 import { ensureDbColumns } from '@/lib/dbMigrations';
 import { normalizeExternalUrl } from '@/lib/url';
-import { getAllVenues, buildVenueMapsLookup } from '@/lib/venues';
+import { getAllVenues, buildVenueMapsLookup, buildVenueWeatherLookup } from '@/lib/venues';
 import VenueLink from '@/components/VenueLink';
 import CompetitionLink from '@/components/CompetitionLink';
 import { getVideosByMatchId } from '@/lib/videos';
@@ -27,7 +27,7 @@ import {
 } from '@/lib/manualMatchClock';
 import {
   getMatchWeatherConfig,
-  fetchBmkgForecastForMatch,
+  getOrFetchMatchWeather,
   BmkgWeatherForecast,
 } from '@/lib/bmkgWeather';
 import {
@@ -150,6 +150,7 @@ export default async function MatchDetailPage({
   let match: any = null;
   let systemSetting: any = null;
   let venueMaps: Record<string, string> = {};
+  let venueWeatherMap: Record<string, { adm4: string; regionName: string }> = {};
   let manualClock: ManualMatchClock | null = null;
   let weatherConfig: { adm4: string; regionName: string } | null = null;
   try {
@@ -196,6 +197,7 @@ export default async function MatchDetailPage({
     match = fetchedMatch;
     systemSetting = fetchedSetting;
     venueMaps = buildVenueMapsLookup(fetchedVenues || []);
+    venueWeatherMap = buildVenueWeatherLookup(fetchedVenues || []);
     manualClock = fetchedClock;
     weatherConfig = fetchedWeatherCfg ? { adm4: fetchedWeatherCfg.adm4, regionName: fetchedWeatherCfg.regionName } : null;
   } catch (error) {
@@ -213,12 +215,17 @@ export default async function MatchDetailPage({
   const isFriendly = (match.competition || 'FRIENDLY').toUpperCase() === 'FRIENDLY';
   const status = getDynamicMatchStatus(match, manualClock);
 
+  const venueKey = match.venue ? String(match.venue).trim().toLowerCase() : '';
+  const resolvedWeatherCfg = (venueKey ? venueWeatherMap[venueKey] : null) || weatherConfig;
+
   let weatherForecast: BmkgWeatherForecast | null = null;
-  if (weatherConfig?.adm4 && status === 'scheduled') {
-    weatherForecast = await fetchBmkgForecastForMatch(
-      weatherConfig.adm4,
-      weatherConfig.regionName,
-      match.matchDate
+  if (resolvedWeatherCfg?.adm4) {
+    weatherForecast = await getOrFetchMatchWeather(
+      match.id,
+      resolvedWeatherCfg.adm4,
+      resolvedWeatherCfg.regionName,
+      match.matchDate,
+      status
     ).catch(() => null);
   }
   const our = match.isHome ? (match.homeScore ?? 0) : (match.awayScore ?? 0);

@@ -18,11 +18,11 @@ import {
   Shield,
   Plane,
   RotateCcw,
+  GripVertical,
 } from 'lucide-react';
 import { formatDateForInput, formatWibDate, formatWibTime, WIB_TIMEZONE } from '@/lib/date';
 import { getClientAdminSeason, setClientAdminSeason } from '@/lib/adminSeason';
 import MatchWhatsAppInviteModal from '@/components/admin/MatchWhatsAppInviteModal';
-import BmkgRegionSelector from '@/components/admin/BmkgRegionSelector';
 
 interface FootballMatch {
   id: string;
@@ -58,6 +58,7 @@ interface StatusJourneyItem {
 const DEFAULT_STATUS_JOURNEY: StatusJourneyItem[] = [
   { name: 'PENJARINGAN', completed: false },
   { name: 'LAWAN', completed: false },
+  { name: 'BOOKING', completed: false },
   { name: 'FIX', completed: false },
 ];
 
@@ -148,6 +149,8 @@ export default function AdminMatchesPage() {
   const [uploading, setUploading] = useState(false);
   const [broadcastMatchId, setBroadcastMatchId] = useState<string | null>(null);
   const [newStatusInput, setNewStatusInput] = useState('');
+  const [draggingStatusIdx, setDraggingStatusIdx] = useState<number | null>(null);
+  const statusRowRefs = React.useRef<Array<HTMLDivElement | null>>([]);
 
   const getDefaultMatchDate = () => {
     const d = new Date();
@@ -178,8 +181,6 @@ export default function AdminMatchesPage() {
     inviteNotes: '',
     statusJourneyEnabled: true,
     statusJourney: DEFAULT_STATUS_JOURNEY.map((s) => ({ ...s })),
-    weatherAdm4: '',
-    weatherRegionName: '',
   });
 
   const fetchMatches = async () => {
@@ -292,8 +293,6 @@ export default function AdminMatchesPage() {
       inviteNotes: '',
       statusJourneyEnabled: true,
       statusJourney: DEFAULT_STATUS_JOURNEY.map((s) => ({ ...s })),
-      weatherAdm4: '',
-      weatherRegionName: '',
     });
     setNewStatusInput('');
     setShowModal(true);
@@ -318,8 +317,6 @@ export default function AdminMatchesPage() {
       inviteNotes: m.inviteNotes || '',
       statusJourneyEnabled: parseStatusJourneyState(m.statusJourney).enabled,
       statusJourney: parseStatusJourneyState(m.statusJourney).items,
-      weatherAdm4: m.weatherAdm4 || '',
-      weatherRegionName: m.weatherRegionName || '',
     });
     setNewStatusInput('');
     setShowModal(true);
@@ -903,26 +900,13 @@ export default function AdminMatchesPage() {
                   ))}
                 </select>
                 <p className="text-[10px] text-slate-500 mt-1">
-                  Daftar lapangan &amp; link Google Maps diatur di menu{' '}
+                  Daftar lapangan, link Google Maps &amp; lokasi cuaca BMKG diatur di menu{' '}
                   <Link href="/admin/team-management" className="text-blue-600 font-bold hover:underline">
                     Team Management → Lapangan
                   </Link>
                   .
                 </p>
               </div>
-
-              {/* WILAYAH PRAKIRAAN CUACA (BMKG) */}
-              <BmkgRegionSelector
-                adm4={formData.weatherAdm4}
-                regionName={formData.weatherRegionName}
-                onChange={(adm4, regionName) =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    weatherAdm4: adm4,
-                    weatherRegionName: regionName,
-                  }))
-                }
-              />
 
               {/* HOME / AWAY TOGGLE SWITCHER (SEPERTI NAVIGASI SUMMARY & LINEUP) */}
               <div>
@@ -989,7 +973,7 @@ export default function AdminMatchesPage() {
                     </label>
                     <span className="text-[10px] text-slate-400 font-semibold block mt-0.5">
                       {formData.statusJourneyEnabled
-                        ? 'Centang jika status telah tercapai'
+                        ? 'Tekan & geser ikon ⋮⋮ untuk ubah urutan, centang jika tercapai'
                         : 'Dinonaktifkan — tidak tampil di halaman pertandingan & invite'}
                     </span>
                   </div>
@@ -1017,17 +1001,60 @@ export default function AdminMatchesPage() {
 
                 {formData.statusJourneyEnabled && (
                 <>
-                {/* List status */}
+                {/* List status (tekan & geser untuk tukar posisi) */}
                 <div className="space-y-1.5">
                   {formData.statusJourney.map((step, idx) => (
                     <div
                       key={idx}
+                      ref={(el) => {
+                        statusRowRefs.current[idx] = el;
+                      }}
                       className={`flex items-center gap-2 p-2 rounded-xl border transition-all ${
-                        step.completed
-                          ? 'bg-emerald-50/80 border-emerald-300 text-emerald-950'
-                          : 'bg-white border-slate-200 text-slate-800'
+                        draggingStatusIdx === idx
+                          ? 'ring-2 ring-emerald-500 shadow-md scale-[1.01] bg-emerald-50 border-emerald-400 z-10'
+                          : step.completed
+                            ? 'bg-emerald-50/80 border-emerald-300 text-emerald-950'
+                            : 'bg-white border-slate-200 text-slate-800'
                       }`}
                     >
+                      <button
+                        type="button"
+                        aria-label="Tekan dan geser untuk mengubah urutan"
+                        title="Tekan & geser untuk mengubah urutan"
+                        onPointerDown={(e) => {
+                          e.preventDefault();
+                          e.currentTarget.setPointerCapture(e.pointerId);
+                          setDraggingStatusIdx(idx);
+                        }}
+                        onPointerMove={(e) => {
+                          if (draggingStatusIdx === null) return;
+                          const y = e.clientY;
+                          let targetIdx = draggingStatusIdx;
+                          for (let i = 0; i < formData.statusJourney.length; i++) {
+                            const rowEl = statusRowRefs.current[i];
+                            if (!rowEl) continue;
+                            const rect = rowEl.getBoundingClientRect();
+                            if (y >= rect.top && y <= rect.bottom) {
+                              targetIdx = i;
+                              break;
+                            }
+                          }
+                          if (targetIdx !== draggingStatusIdx) {
+                            setFormData((prev) => {
+                              const updated = [...prev.statusJourney];
+                              const [moved] = updated.splice(draggingStatusIdx, 1);
+                              updated.splice(targetIdx, 0, moved);
+                              return { ...prev, statusJourney: updated };
+                            });
+                            setDraggingStatusIdx(targetIdx);
+                          }
+                        }}
+                        onPointerUp={() => setDraggingStatusIdx(null)}
+                        onPointerCancel={() => setDraggingStatusIdx(null)}
+                        className="p-1 -ml-0.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-grab active:cursor-grabbing touch-none shrink-0"
+                      >
+                        <GripVertical className="w-4 h-4" />
+                      </button>
                       <span className="w-5 h-5 rounded-full bg-slate-200/80 text-[10px] font-black flex items-center justify-center text-slate-600 shrink-0">
                         {idx + 1}
                       </span>

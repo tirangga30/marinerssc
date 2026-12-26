@@ -29,6 +29,7 @@ export interface StatusJourneyItem {
 const DEFAULT_STATUS_JOURNEY: StatusJourneyItem[] = [
   { name: 'PENJARINGAN', completed: false },
   { name: 'LAWAN', completed: false },
+  { name: 'BOOKING', completed: false },
   { name: 'FIX', completed: false },
 ];
 

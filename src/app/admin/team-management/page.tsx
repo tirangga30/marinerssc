@@ -11,6 +11,7 @@ import {
   Cake, Send, Clock, Sun, Moon, MapPin, Plus
 } from 'lucide-react';
 import ColorWheelPicker from '@/components/admin/ColorWheelPicker';
+import BmkgRegionSelector from '@/components/admin/BmkgRegionSelector';
 
 export default function TeamManagementPage() {
   const router = useRouter();
@@ -69,11 +70,15 @@ export default function TeamManagementPage() {
   // Users State
   const [users, setUsers] = useState<any[]>([]);
 
-  // Venues State (Daftar Lapangan & Google Maps)
-  const [venues, setVenues] = useState<Array<{ id: string; name: string; mapsUrl: string | null }>>([]);
+  // Venues State (Daftar Lapangan, Google Maps & Lokasi BMKG)
+  const [venues, setVenues] = useState<
+    Array<{ id: string; name: string; mapsUrl: string | null; weatherAdm4?: string | null; weatherRegionName?: string | null }>
+  >([]);
   const [loadingVenues, setLoadingVenues] = useState(false);
   const [venueNameInput, setVenueNameInput] = useState('');
   const [venueMapsInput, setVenueMapsInput] = useState('');
+  const [venueWeatherAdm4, setVenueWeatherAdm4] = useState('');
+  const [venueWeatherRegionName, setVenueWeatherRegionName] = useState('');
   const [editingVenueId, setEditingVenueId] = useState<string | null>(null);
   const [savingVenue, setSavingVenue] = useState(false);
   const [loadingUsers, setLoadingUsers] = useState(false);
@@ -462,6 +467,8 @@ export default function TeamManagementPage() {
           ...(isEdit ? { id: editingVenueId } : {}),
           name: venueNameInput.trim(),
           mapsUrl: venueMapsInput.trim(),
+          weatherAdm4: venueWeatherAdm4.trim() || null,
+          weatherRegionName: venueWeatherRegionName.trim() || null,
         }),
       });
       const data = await res.json();
@@ -471,6 +478,8 @@ export default function TeamManagementPage() {
         if (Array.isArray(data.venues)) setVenues(data.venues);
         setVenueNameInput('');
         setVenueMapsInput('');
+        setVenueWeatherAdm4('');
+        setVenueWeatherRegionName('');
         setEditingVenueId(null);
         showToast('success', isEdit ? 'Data lapangan berhasil diperbarui!' : 'Lapangan baru berhasil ditambahkan!');
       }
@@ -494,6 +503,8 @@ export default function TeamManagementPage() {
           setEditingVenueId(null);
           setVenueNameInput('');
           setVenueMapsInput('');
+          setVenueWeatherAdm4('');
+          setVenueWeatherRegionName('');
         }
         showToast('success', 'Lapangan berhasil dihapus');
       }
@@ -1582,6 +1593,8 @@ export default function TeamManagementPage() {
                     setEditingVenueId(null);
                     setVenueNameInput('');
                     setVenueMapsInput('');
+                    setVenueWeatherAdm4('');
+                    setVenueWeatherRegionName('');
                   }}
                   className="text-[11px] font-bold text-slate-500 hover:text-slate-900 cursor-pointer"
                 >
@@ -1618,6 +1631,15 @@ export default function TeamManagementPage() {
                 />
               </div>
             </div>
+
+            <BmkgRegionSelector
+              adm4={venueWeatherAdm4}
+              regionName={venueWeatherRegionName}
+              onChange={(adm4, regionName) => {
+                setVenueWeatherAdm4(adm4);
+                setVenueWeatherRegionName(regionName);
+              }}
+            />
 
             <div className="flex justify-end">
               <button
@@ -1660,6 +1682,13 @@ export default function TeamManagementPage() {
                     ) : (
                       <span className="text-[11px] text-slate-400">Belum ada link Google Maps</span>
                     )}
+                    {v.weatherAdm4 ? (
+                      <p className="text-[10px] font-semibold text-sky-700 truncate">
+                        Cuaca BMKG: {v.weatherRegionName || v.weatherAdm4}
+                      </p>
+                    ) : (
+                      <p className="text-[10px] text-slate-400">Lokasi cuaca BMKG belum diatur</p>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
@@ -1669,6 +1698,8 @@ export default function TeamManagementPage() {
                         setEditingVenueId(v.id);
                         setVenueNameInput(v.name);
                         setVenueMapsInput(v.mapsUrl || '');
+                        setVenueWeatherAdm4(v.weatherAdm4 || '');
+                        setVenueWeatherRegionName(v.weatherRegionName || '');
                       }}
                       className="p-2 rounded-lg bg-slate-100 hover:bg-blue-600 text-slate-700 hover:text-white border border-slate-200 transition-colors cursor-pointer"
                       title="Edit Lapangan"
