@@ -743,9 +743,15 @@ export default function MatchTabs({
       {/* ═══════════════════════════════════════════════════ */}
       {showSummaryTab && activeTab === 'summary' && (
         <div className="space-y-4 animate-fadeIn">
-          {/* Status Perjalanan Pertandingan (sebelum kick-off, tanpa box, edge-to-edge) */}
+          {/* Status Perjalanan Pertandingan (sebelum kick-off, tanpa box, edge-to-edge, dengan judul STATUS) */}
           {showStatusJourneySection && (
-            <div className="-mx-3 sm:-mx-6 lg:mx-0 bg-transparent px-3 sm:px-6 lg:px-1 pt-4 pb-3 space-y-2.5">
+            <div className="-mx-3 sm:-mx-6 lg:mx-0 bg-transparent">
+              <div className="flex items-center justify-between bg-white border-b lg:border border-slate-200/80 px-4 sm:px-5 py-1.5 sm:py-2 lg:rounded-xl">
+                <h4 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-900">
+                  STATUS
+                </h4>
+              </div>
+              <div className="px-3 sm:px-6 lg:px-1 pt-4 pb-3 space-y-2.5">
               <div className="flex items-start justify-between w-full">
                 {journeyItems.map((step, idx) => {
                   const isCompleted = step.completed;
@@ -794,6 +800,7 @@ export default function MatchTabs({
                   {match.inviteNotes}
                 </p>
               )}
+              </div>
             </div>
           )}
 
@@ -1083,10 +1090,10 @@ export default function MatchTabs({
 
             return (
               <div className="-mx-3 sm:-mx-6 lg:mx-0 bg-transparent">
-                {/* Header Horizontal CUACA (sama seperti Starting/Substitution) */}
-                <div className="flex items-center justify-between bg-white border-y lg:border border-slate-200/80 px-4 sm:px-5 py-3 lg:rounded-xl">
-                  <h4 className="text-sm sm:text-base font-black uppercase text-slate-900">
-                    CUACA
+                {/* Header Horizontal PREDIKSI CUACA (ramping, sama seperti Starting/Substitution) */}
+                <div className="flex items-center justify-between bg-white border-y lg:border border-slate-200/80 px-4 sm:px-5 py-1.5 sm:py-2 lg:rounded-xl">
+                  <h4 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-900">
+                    PREDIKSI CUACA
                   </h4>
                 </div>
 
@@ -1168,13 +1175,13 @@ export default function MatchTabs({
             {/* Starting XI List */}
             <ScrollReveal className="h-full">
               <div className="-mx-3 sm:-mx-6 lg:mx-0 bg-transparent h-full">
-              <div className="flex items-center justify-between bg-white border-y lg:border border-slate-200/80 px-4 sm:px-5 py-3 lg:rounded-xl">
+              <div className="flex items-center justify-between bg-white border-y lg:border border-slate-200/80 px-4 sm:px-5 py-1.5 sm:py-2 lg:rounded-xl">
                 <div>
-                  <h4 className="text-sm sm:text-base font-black uppercase text-slate-900">
+                  <h4 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-900">
                     Starting
                   </h4>
                 </div>
-                <span className="text-xs font-bold text-slate-500">
+                <span className="text-[11px] sm:text-xs font-bold text-slate-500">
                   {starters.length} Pemain
                 </span>
               </div>
@@ -1290,13 +1297,13 @@ export default function MatchTabs({
             {bench.length > 0 && (
               <ScrollReveal className="h-full" delay={80}>
                 <div className="-mx-3 sm:-mx-6 lg:mx-0 bg-transparent h-full">
-                <div className="flex items-center justify-between bg-white border-y lg:border border-slate-200/80 px-4 sm:px-5 py-3 lg:rounded-xl">
+                <div className="flex items-center justify-between bg-white border-y lg:border border-slate-200/80 px-4 sm:px-5 py-1.5 sm:py-2 lg:rounded-xl">
                   <div>
-                    <h4 className="text-sm sm:text-base font-black uppercase text-slate-900">
+                    <h4 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-900">
                       Substitution
                     </h4>
                   </div>
-                  <span className="text-xs font-bold text-slate-500">
+                  <span className="text-[11px] sm:text-xs font-bold text-slate-500">
                     {bench.length} Pemain
                   </span>
                 </div>
@@ -1419,13 +1426,13 @@ export default function MatchTabs({
           {/* Squad List (Identik dengan Starting — Edge-to-Edge, Judul Pakai Latar, Daftar Pemain Tanpa Latar) */}
           <ScrollReveal>
             <div className="-mx-3 sm:-mx-6 lg:mx-0 bg-transparent">
-              <div className="flex items-center justify-between bg-white border-b lg:border border-slate-200/80 px-4 sm:px-5 py-3 lg:rounded-xl">
+              <div className="flex items-center justify-between bg-white border-b lg:border border-slate-200/80 px-4 sm:px-5 py-1.5 sm:py-2 lg:rounded-xl">
                 <div>
-                  <h4 className="text-sm sm:text-base font-black uppercase text-slate-900">
+                  <h4 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-900">
                     Squad List
                   </h4>
                 </div>
-                <span className="text-xs font-bold text-slate-500">
+                <span className="text-[11px] sm:text-xs font-bold text-slate-500">
                   {squadListItems.length} Pemain
                 </span>
               </div>
