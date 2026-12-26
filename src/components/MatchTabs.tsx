@@ -473,10 +473,14 @@ export default function MatchTabs({
     match.sendWhatsAppInvite === false &&
     parsedStatusJourney.enabled &&
     parsedStatusJourney.items.length > 0;
+  const showInfoNotesSection =
+    !hasKickedOff &&
+    Boolean(match.inviteNotes && String(match.inviteNotes).trim().length > 0);
   const hasWeatherSection = Boolean(weatherForecast);
   const showSummaryTab =
     (hasLineup && hasKickedOff) ||
     showStatusJourneySection ||
+    showInfoNotesSection ||
     hasWeatherSection;
   const showLineupTab = hasLineup;
   const showSquadTab = (!hasKickedOff && hasInvitedPlayers) || isNonInviteBenchAsSquad;
@@ -794,12 +798,22 @@ export default function MatchTabs({
                   );
                 })}
               </div>
+              </div>
+            </div>
+          )}
 
-              {match.sendWhatsAppInvite === false && match.inviteNotes && (
-                <p className="text-xs sm:text-sm text-slate-600 font-medium whitespace-pre-line leading-relaxed pt-1">
+          {/* Catatan Pertandingan terpisah di bawah STATUS dengan judul INFORMASI (hanya tampil sebelum kick-off) */}
+          {showInfoNotesSection && (
+            <div className="-mx-3 sm:-mx-6 lg:mx-0 bg-transparent">
+              <div className="flex items-center justify-between bg-white border-y lg:border border-slate-200/80 px-4 sm:px-5 py-1.5 sm:py-2 lg:rounded-xl">
+                <h4 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-900">
+                  INFORMASI
+                </h4>
+              </div>
+              <div className="px-4 sm:px-5 lg:px-1 py-3 border-b border-slate-100 bg-transparent">
+                <p className="text-xs sm:text-sm text-slate-600 font-medium whitespace-pre-line leading-relaxed">
                   {match.inviteNotes}
                 </p>
-              )}
               </div>
             </div>
           )}
@@ -1090,10 +1104,10 @@ export default function MatchTabs({
 
             return (
               <div className="-mx-3 sm:-mx-6 lg:mx-0 bg-transparent">
-                {/* Header Horizontal PREDIKSI CUACA (ramping, sama seperti Starting/Substitution) */}
+                {/* Header Horizontal PREDIKSI CUACA (sebelum kickoff) -> CUACA (saat/setelah kickoff) */}
                 <div className="flex items-center justify-between bg-white border-y lg:border border-slate-200/80 px-4 sm:px-5 py-1.5 sm:py-2 lg:rounded-xl">
                   <h4 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-900">
-                    PREDIKSI CUACA
+                    {hasKickedOff ? 'CUACA' : 'PREDIKSI CUACA'}
                   </h4>
                 </div>
 

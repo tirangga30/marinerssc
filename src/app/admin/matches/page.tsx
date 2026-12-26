@@ -18,7 +18,6 @@ import {
   Shield,
   Plane,
   RotateCcw,
-  GripVertical,
 } from 'lucide-react';
 import { formatDateForInput, formatWibDate, formatWibTime, WIB_TIMEZONE } from '@/lib/date';
 import { getClientAdminSeason, setClientAdminSeason } from '@/lib/adminSeason';
@@ -973,7 +972,7 @@ export default function AdminMatchesPage() {
                     </label>
                     <span className="text-[10px] text-slate-400 font-semibold block mt-0.5">
                       {formData.statusJourneyEnabled
-                        ? 'Tekan & geser ikon ⋮⋮ untuk ubah urutan, centang jika tercapai'
+                        ? 'Tekan & geser nomor urutan untuk tukar posisi, centang jika tercapai'
                         : 'Dinonaktifkan — tidak tampil di halaman pertandingan & invite'}
                     </span>
                   </div>
@@ -1001,7 +1000,7 @@ export default function AdminMatchesPage() {
 
                 {formData.statusJourneyEnabled && (
                 <>
-                {/* List status (tekan & geser untuk tukar posisi) */}
+                {/* List status (tekan & geser tanpa ikon titik 6, tampilan rapi seperti sebelumnya) */}
                 <div className="space-y-1.5">
                   {formData.statusJourney.map((step, idx) => (
                     <div
@@ -1009,7 +1008,7 @@ export default function AdminMatchesPage() {
                       ref={(el) => {
                         statusRowRefs.current[idx] = el;
                       }}
-                      className={`flex items-center gap-2 p-2 rounded-xl border transition-all ${
+                      className={`flex items-center gap-2 p-2 rounded-xl border transition-all overflow-hidden ${
                         draggingStatusIdx === idx
                           ? 'ring-2 ring-emerald-500 shadow-md scale-[1.01] bg-emerald-50 border-emerald-400 z-10'
                           : step.completed
@@ -1017,8 +1016,9 @@ export default function AdminMatchesPage() {
                             : 'bg-white border-slate-200 text-slate-800'
                       }`}
                     >
-                      <button
-                        type="button"
+                      <span
+                        role="button"
+                        tabIndex={0}
                         aria-label="Tekan dan geser untuk mengubah urutan"
                         title="Tekan & geser untuk mengubah urutan"
                         onPointerDown={(e) => {
@@ -1051,11 +1051,8 @@ export default function AdminMatchesPage() {
                         }}
                         onPointerUp={() => setDraggingStatusIdx(null)}
                         onPointerCancel={() => setDraggingStatusIdx(null)}
-                        className="p-1 -ml-0.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-grab active:cursor-grabbing touch-none shrink-0"
+                        className="w-5 h-5 rounded-full bg-slate-200/80 hover:bg-emerald-200 text-[10px] font-black flex items-center justify-center text-slate-600 shrink-0 cursor-grab active:cursor-grabbing touch-none select-none"
                       >
-                        <GripVertical className="w-4 h-4" />
-                      </button>
-                      <span className="w-5 h-5 rounded-full bg-slate-200/80 text-[10px] font-black flex items-center justify-center text-slate-600 shrink-0">
                         {idx + 1}
                       </span>
                       <input
@@ -1067,7 +1064,7 @@ export default function AdminMatchesPage() {
                           setFormData({ ...formData, statusJourney: updated });
                         }}
                         placeholder="NAMA STATUS..."
-                        className="flex-1 bg-transparent text-xs font-bold uppercase tracking-wider outline-none text-slate-900 placeholder:text-slate-400"
+                        className="flex-1 min-w-0 bg-transparent text-xs font-bold uppercase tracking-wider outline-none text-slate-900 placeholder:text-slate-400"
                       />
                       {/* Kotak ceklis di ujungnya */}
                       <label className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-slate-50 shrink-0 select-none">
