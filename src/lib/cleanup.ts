@@ -125,6 +125,16 @@ export async function cleanupUnusedUploads(): Promise<{
         if (typeof val === 'string' && val.trim()) referenced.add(val.trim());
       });
     }
+
+    // Preserve historical per-season player template photos
+    try {
+      const templateRows = await prisma.$queryRaw<Array<{ templatePhotoUrl: string }>>`
+        SELECT "templatePhotoUrl" FROM "SeasonTemplatePhoto"
+      `;
+      (templateRows || []).forEach((r) => {
+        if (r?.templatePhotoUrl) referenced.add(String(r.templatePhotoUrl).trim());
+      });
+    } catch {}
   } catch (error) {
     console.error('Error fetching referenced images from DB:', error);
   }

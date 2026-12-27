@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db';
 import { getAdminSession } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
 import { parsePlayerSeasonData } from '@/lib/seasonPlayer';
+import { getAllKnownTemplateUrls, getSeasonTemplateMap } from '@/lib/seasonTemplates';
 
 export async function GET(
   _req: Request,
@@ -101,7 +102,15 @@ export async function POST(
     // Validate that no two enrolled players share the same jersey number in this season
     const playersToEnroll = await prisma.player.findMany({
       where: { id: { in: playerIds } },
-      select: { id: true, name: true, number: true, slug: true, seasonData: true },
+      select: {
+        id: true,
+        name: true,
+        number: true,
+        slug: true,
+        photoUrl: true,
+        seasonData: true,
+        seasons: { select: { name: true } },
+      },
     });
 
     const seenNumbers = new Map<number, string>();
@@ -134,17 +143,46 @@ export async function POST(
     // preserving their previous seasons' match history intact.
     if (newlyAddedIds.size > 0) {
       const enrolledAtIso = new Date().toISOString();
+      const [knownTemplates, seasonTemplateMap] = await Promise.all([
+        getAllKnownTemplateUrls(),
+        getSeasonTemplateMap(),
+      ]);
       const newlyAddedPlayers = playersToEnroll.filter((p) => newlyAddedIds.has(p.id));
       await Promise.all(
         newlyAddedPlayers.map(async (p) => {
           const seasonMap = parsePlayerSeasonData(p.seasonData);
+          const globalPhoto = (p.photoUrl || '').trim();
+          const wasUsingTemplate = !globalPhoto || knownTemplates.has(globalPhoto);
+
+          // Ensure any previous season keeps its own template before pulling into the new season
+          if (wasUsingTemplate) {
+            for (const prevS of p.seasons || []) {
+              const prevName = prevS.name;
+              if (prevName === existingSeason.name) continue;
+              const prevEntry = seasonMap[prevName] || {};
+              if (!prevEntry.photoUrl || prevEntry.photoUrl === '/playertemplate.webp') {
+                const lockedTemplate = seasonTemplateMap[prevName] || (globalPhoto && globalPhoto !== '/playertemplate.webp' ? globalPhoto : '');
+                if (lockedTemplate) {
+                  seasonMap[prevName] = {
+                    ...prevEntry,
+                    photoUrl: lockedTemplate,
+                  };
+                }
+              }
+            }
+          }
+
           seasonMap[existingSeason.name] = {
             ...(seasonMap[existingSeason.name] || {}),
             enrolledAt: enrolledAtIso,
+            ...(wasUsingTemplate ? { photoUrl: '/playertemplate.webp' } : {}),
           };
           await prisma.player.update({
             where: { id: p.id },
-            data: { seasonData: JSON.stringify(seasonMap) },
+            data: {
+              seasonData: JSON.stringify(seasonMap),
+              ...(wasUsingTemplate ? { photoUrl: '/playertemplate.webp' } : {}),
+            },
           });
           if (p.slug) {
             revalidatePath(`/players/${p.slug}`);

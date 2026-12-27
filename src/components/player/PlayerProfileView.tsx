@@ -269,7 +269,10 @@ export default function PlayerProfileView({
   };
 
   // Resolusi data nomor punggung & foto pemain untuk musim yang sedang dipilih / aktif
-  const effectiveSeason = selectedSeason && selectedSeason !== 'SEMUA' ? selectedSeason : activeSeasonName;
+  const effectiveSeason =
+    selectedSeason && selectedSeason !== 'SEMUA'
+      ? selectedSeason
+      : (seasonList[0] || activeSeasonName);
   const resolvedPlayer = resolvePlayerForSeason(player, effectiveSeason);
 
   // Hitung statistik pemain dinamis untuk musim yang sedang dipilih

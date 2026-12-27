@@ -10,6 +10,7 @@ import {
   getMatchSeasonYear,
   getPlayerStatusMeta,
 } from '@/lib/seasonPlayer';
+import { getAllKnownTemplateUrls } from '@/lib/seasonTemplates';
 
 export async function GET(
   req: Request,
@@ -141,19 +142,24 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
 
     // 2. Photo validation
     let targetPhotoUrl = existingPlayer.photoUrl;
+    const knownTemplateUrls = await getAllKnownTemplateUrls();
     if (data.photoUrl !== undefined) {
       const rawPhotoUrl = (data.photoUrl || '').trim();
       const systemSetting = await (prisma as any).systemSetting.findUnique({ where: { id: 'default' } }).catch(() => null);
       const clubDefaultTemplate = (systemSetting?.playerDefaultPhoto || '').trim();
 
-      const isDefaultTemplate =
+      const isCurrentDefaultTemplate =
         !rawPhotoUrl ||
         rawPhotoUrl === '/playertemplate.webp' ||
         rawPhotoUrl === clubDefaultTemplate ||
         rawPhotoUrl.includes('playertemplate') ||
         rawPhotoUrl.includes('unsplash.com');
 
-      if (!isDefaultTemplate) {
+      const isHistoricalSeasonTemplate = Boolean(
+        rawPhotoUrl && !isCurrentDefaultTemplate && knownTemplateUrls.has(rawPhotoUrl)
+      );
+
+      if (!isCurrentDefaultTemplate && !isHistoricalSeasonTemplate) {
         const existingPhotoPlayer = await prisma.player.findFirst({
           where: {
             photoUrl: rawPhotoUrl,
@@ -167,7 +173,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
           );
         }
       }
-      targetPhotoUrl = isDefaultTemplate ? '/playertemplate.webp' : rawPhotoUrl;
+      targetPhotoUrl = isCurrentDefaultTemplate ? '/playertemplate.webp' : rawPhotoUrl;
     }
 
     if (data.bio !== undefined) updateData.bio = data.bio;
@@ -191,7 +197,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     const finalPos = updateData.position || existingPlayer.position;
     const finalName = updateData.name || existingPlayer.name;
 
-    if (targetPhotoUrl && targetPhotoUrl.startsWith('/uploads/players/')) {
+    if (targetPhotoUrl && targetPhotoUrl.startsWith('/uploads/players/') && !knownTemplateUrls.has(targetPhotoUrl)) {
       const renamedUrl = renamePlayerPhotoFile(targetPhotoUrl, finalPos, targetNumber, finalName, targetSeason || null);
       if (renamedUrl) {
         targetPhotoUrl = renamedUrl;

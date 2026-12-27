@@ -8,6 +8,7 @@ import { revalidatePath } from 'next/cache';
 import { ensureDbColumns } from '@/lib/dbMigrations';
 import { syncFaviconFiles } from '@/lib/favicon';
 import { getThemeColors, saveThemeColors, DEFAULT_LIGHT_BG, DEFAULT_DARK_BG } from '@/lib/themeColors';
+import { handleGlobalTemplateChange } from '@/lib/seasonTemplates';
 
 export const dynamic = 'force-dynamic';
 
@@ -125,7 +126,12 @@ export async function PUT(req: Request) {
     }
 
     if (playerDefaultPhoto !== undefined && typeof playerDefaultPhoto === 'string') {
-      updateData.playerDefaultPhoto = playerDefaultPhoto.trim() || '/playertemplate.webp';
+      const nextTemplatePhoto = playerDefaultPhoto.trim() || '/playertemplate.webp';
+      const prevTemplatePhoto = (currentSetting?.playerDefaultPhoto || '/playertemplate.webp').trim() || '/playertemplate.webp';
+      updateData.playerDefaultPhoto = nextTemplatePhoto;
+      if (nextTemplatePhoto !== prevTemplatePhoto) {
+        await handleGlobalTemplateChange(prevTemplatePhoto, nextTemplatePhoto);
+      }
     }
 
     if (isCommunityEnabled !== undefined) {

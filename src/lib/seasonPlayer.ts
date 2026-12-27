@@ -331,23 +331,16 @@ export function resolvePlayerForSeason<T extends { photoUrl?: string | null; num
   const seasonMap = parsePlayerSeasonData(player.seasonData);
   let override = seasonMap[cleanSeason];
 
-  // Seamless fallback for renamed seasons between 2026 and 2027
+  // Legacy fallback only when 2026 has no entry yet but old renamed 2027 data exists
+  // (never copy 2026 into 2027 so new season templates/photos remain strictly isolated)
   if (cleanSeason === '2026' && (!override || !override.photoUrl) && seasonMap['2027']?.photoUrl) {
     override = {
       ...(override || {}),
       photoUrl: seasonMap['2027'].photoUrl,
       number: typeof override?.number === 'number' ? override.number : seasonMap['2027'].number,
     };
-  } else if (cleanSeason === '2027' && (!override || !override.photoUrl) && seasonMap['2026']?.photoUrl) {
-    override = {
-      ...(override || {}),
-      photoUrl: seasonMap['2026'].photoUrl,
-      number: typeof override?.number === 'number' ? override.number : seasonMap['2026'].number,
-    };
   } else if (!override && cleanSeason === '2026' && seasonMap['2027']) {
     override = seasonMap['2027'];
-  } else if (!override && cleanSeason === '2027' && seasonMap['2026']) {
-    override = seasonMap['2026'];
   }
 
   if (!override) {

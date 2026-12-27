@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getAdminSession } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
+import { handleNewSeasonCreated } from '@/lib/seasonTemplates';
 
 export async function GET() {
   try {
@@ -84,12 +85,14 @@ export async function POST(req: Request) {
     });
 
     // If copyFromSeasonId provided, copy squad connections
+    let copiedPlayerIds: string[] = [];
     if (copyFromSeasonId) {
       const sourceSeason = await prisma.season.findUnique({
         where: { id: copyFromSeasonId },
         include: { players: { select: { id: true } } },
       });
       if (sourceSeason && sourceSeason.players.length > 0) {
+        copiedPlayerIds = sourceSeason.players.map((p) => p.id);
         await prisma.season.update({
           where: { id: season.id },
           data: {
@@ -101,8 +104,13 @@ export async function POST(req: Request) {
       }
     }
 
+    // Freeze old seasons' template photos & isolate new season template
+    await handleNewSeasonCreated(season.name, copiedPlayerIds);
+
     revalidatePath('/');
     revalidatePath('/matches');
+    revalidatePath('/players');
+    revalidatePath('/stats');
 
     return NextResponse.json(season);
   } catch (error: any) {
