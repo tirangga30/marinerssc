@@ -134,23 +134,23 @@ export default function Navbar() {
   // ADMIN NAVBAR VIEW
   if (isAdminRoute) {
     return (
-      <header className="sticky top-0 z-50 bg-white/95 border-b border-slate-200/80 shadow-xs backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16 sm:h-20">
+      <header className="sticky top-0 z-50 bg-white border-b border-slate-200 md:bg-white/95 md:backdrop-blur-md md:shadow-xs">
+        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-13 sm:h-16 md:h-20">
             
             {/* Logo Admin */}
-            <Link href="/admin/dashboard" className="flex items-center gap-2 sm:gap-3 group">
+            <Link href="/admin/dashboard" className="flex items-center gap-2 sm:gap-3 group min-w-0">
               <img
                 src={teamLogo || "/defaultteam.webp"}
                 alt={`${teamName || "TEAM"} Logo`}
-                className="h-8 sm:h-11 w-auto object-contain group-hover:scale-105 transition-transform duration-300 drop-shadow-sm"
+                className="h-7 sm:h-10 md:h-11 w-auto object-contain transition-transform duration-300"
               />
-              <div>
-                <span className="text-base sm:text-xl font-black uppercase tracking-wider blue-gradient-text block leading-none">
+              <div className="min-w-0">
+                <span className="text-sm sm:text-xl font-bold sm:font-black uppercase tracking-wide sm:tracking-wider text-slate-900 sm:text-blue-700 block leading-none truncate">
                   {(teamName || 'TEAM').toUpperCase()}
                 </span>
-                <span className="text-[9px] sm:text-[10px] tracking-widest uppercase text-blue-600 font-extrabold block mt-0.5">
-                  PANEL ADMIN KELOLA
+                <span className="text-[9px] sm:text-[10px] tracking-wider sm:tracking-widest uppercase text-slate-500 sm:text-blue-600 font-semibold sm:font-extrabold block mt-0.5">
+                  Admin Panel
                 </span>
               </div>
             </Link>
@@ -177,34 +177,49 @@ export default function Navbar() {
               })}
             </nav>
 
-            {/* Mobile Menu Button */}
-            <div className="md:hidden flex items-center">
+            {/* Mobile Quick Actions: Lihat Web + Menu */}
+            <div className="md:hidden flex items-center gap-1.5 shrink-0">
+              <Link
+                href="/"
+                target="_blank"
+                aria-label="Lihat Web"
+                className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-slate-600 bg-slate-100 active:bg-slate-200 inline-flex items-center gap-1"
+              >
+                <span>Web</span>
+                <ExternalLink className="w-3 h-3" />
+              </Link>
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="p-1 text-slate-600 hover:text-slate-900 transition-colors focus:outline-hidden cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-600 active:bg-slate-100 transition-colors focus:outline-hidden cursor-pointer"
                 aria-label="Menu"
               >
-                {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+                {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
             </div>
           </div>
         </div>
 
-        {/* Mobile Admin Nav */}
+        {/* Mobile Admin Dropdown (Ringkas & Bersih) */}
         {mobileMenuOpen && (
-          <div className="md:hidden bg-[#06152d] border-b border-blue-950/80 shadow-2xl animate-fadeIn overflow-hidden">
-            <div className="flex flex-col">
-              {adminNavLinks.map((link) => {
+          <div className="md:hidden bg-white border-b border-slate-200 shadow-lg animate-fadeIn overflow-hidden">
+            <div className="divide-y divide-slate-100">
+              {[
+                ...adminNavLinks,
+                { name: 'Kelola Video', href: '/admin/videos', icon: Flame },
+                { name: 'Main Poster', href: '/admin/main-poster', icon: Award },
+                { name: 'Catatan Pembayaran', href: '/admin/payments', icon: UserCheck },
+                { name: 'Team Management', href: '/admin/team-management', icon: Shield },
+              ].map((link) => {
                 const isActive = pathname === link.href;
                 return (
                   <Link
-                    key={link.name}
+                    key={link.href}
                     href={link.href}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`relative flex items-center px-6 py-3.5 text-sm sm:text-base transition-colors duration-150 select-none ${
+                    className={`flex items-center justify-between px-4 py-3 text-sm transition-colors select-none ${
                       isActive
-                        ? 'bg-[#002952] text-white font-bold'
-                        : 'bg-[#06152d] text-slate-300 hover:bg-[#002952]/60 hover:text-white font-medium'
+                        ? 'bg-blue-50/70 text-blue-700 font-bold'
+                        : 'text-slate-700 active:bg-slate-100 font-medium'
                     }`}
                   >
                     <span>{link.name}</span>

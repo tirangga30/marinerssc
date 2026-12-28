@@ -257,24 +257,24 @@ export default function AdminCompetitionsPage() {
       )}
 
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 glass-panel p-4 sm:p-6 rounded-2xl border border-sky-400/30">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 bg-white sm:bg-white/92 sm:backdrop-blur-md p-3.5 sm:p-6 rounded-xl sm:rounded-2xl border border-slate-200 sm:border-sky-400/30 sm:shadow-sm">
         <div className="space-y-1">
           <Link
             href="/admin/dashboard"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-blue-700 transition-colors mb-1"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold sm:font-bold text-slate-500 sm:text-slate-600 hover:text-blue-700 transition-colors mb-1"
           >
-            <ArrowLeft className="w-3.5 h-3.5" /> Kembali ke Dashboard
+            <ArrowLeft className="w-3.5 h-3.5" /> Dashboard
           </Link>
-          <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-xl blue-gradient-bg text-white flex items-center justify-center shadow-lg border border-white/20">
+          <div className="flex items-center gap-2.5">
+            <div className="hidden sm:flex w-9 h-9 rounded-xl blue-gradient-bg text-white items-center justify-center shadow-lg border border-white/20">
               <Trophy className="w-5 h-5 text-amber-300" />
             </div>
             <div>
-              <h1 className="text-xl sm:text-2xl font-black uppercase text-slate-900 tracking-tight">
+              <h1 className="text-lg sm:text-2xl font-bold sm:font-black sm:uppercase text-slate-900 tracking-tight">
                 Kelola Kompetisi
               </h1>
-              <p className="text-[11px] sm:text-xs text-slate-600">
-                Atur daftar turnamen, liga resmi, dan friendly match klub untuk setiap musim.
+              <p className="text-[11px] sm:text-xs text-slate-500 sm:text-slate-600">
+                Daftar turnamen, liga resmi, dan friendly match per musim.
               </p>
             </div>
           </div>

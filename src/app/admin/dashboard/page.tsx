@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { prisma } from '@/lib/db';
 import { getAdminSession } from '@/lib/auth';
-import { Users, Calendar, Newspaper, Activity, LogOut, ArrowRight, Shield, Sparkles, Trophy, Lock, Layers, Wallet, Youtube, Eye } from 'lucide-react';
+import { Users, Calendar, Newspaper, Activity, LogOut, ArrowRight, Shield, Sparkles, Trophy, Lock, Layers, Wallet, Youtube, Eye, ChevronRight } from 'lucide-react';
 import { ensureDbColumns } from '@/lib/dbMigrations';
 import { getVisitorStats } from '@/lib/analytics';
 import DashboardSeasonSelector from '@/components/admin/DashboardSeasonSelector';
@@ -165,10 +165,30 @@ export default async function AdminDashboardPage({
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-10 space-y-4 sm:space-y-8">
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3.5 sm:py-10 space-y-3.5 sm:space-y-8">
       
-      {/* Dashboard Top Banner */}
-      <div className="glass-panel p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-sky-400/30 flex flex-col sm:flex-row items-center justify-between gap-4 sm:gap-6 shadow-xl">
+      {/* ── MOBILE HEADER: Ringkas & Datar (Tanpa Banner Glow) ── */}
+      <div className="sm:hidden flex items-center justify-between gap-2 px-0.5">
+        <div className="min-w-0">
+          <h1 className="text-base font-bold text-slate-900 truncate">
+            Halo, {session.email.split('@')[0]}
+          </h1>
+          <p className="text-[11px] text-slate-500 font-medium truncate">
+            {(systemSetting?.teamName || 'TEAM').toUpperCase()} · Musim {activeSeasonName}
+          </p>
+        </div>
+        <form action="/api/auth/logout" method="POST" className="shrink-0">
+          <button
+            type="submit"
+            className="px-2.5 py-1.5 rounded-lg bg-white active:bg-rose-50 text-slate-600 active:text-rose-600 border border-slate-200 text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" /> Keluar
+          </button>
+        </form>
+      </div>
+
+      {/* ── DESKTOP TOP BANNER ── */}
+      <div className="hidden sm:flex glass-panel p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-sky-400/30 flex-col sm:flex-row items-center justify-between gap-4 sm:gap-6 shadow-xl">
         <div className="space-y-1 text-center sm:text-left">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/10 border border-sky-400/30 text-sky-400 text-[10px] sm:text-xs font-bold uppercase tracking-widest">
             <Shield className="w-3 h-3 text-sky-400" />
@@ -202,8 +222,56 @@ export default async function AdminDashboardPage({
       {/* ── PROMINENT SEASON SELECTOR ON DASHBOARD ── */}
       <DashboardSeasonSelector seasons={seasons} selectedSeason={activeSeasonName} />
 
-      {/* Stats Overview Grid for the Selected Season */}
-      <div className={`grid grid-cols-2 ${isCommunityEnabled ? 'md:grid-cols-3 lg:grid-cols-6' : 'md:grid-cols-5'} gap-2.5 sm:gap-4`}>
+      {/* ── MOBILE STATS STRIP (Bersih, Datar, Mudah Dipindai) ── */}
+      <div className="sm:hidden bg-white rounded-xl border border-slate-200 divide-y divide-slate-100 overflow-hidden">
+        <div className={`grid ${isCommunityEnabled ? 'grid-cols-5' : 'grid-cols-4'} divide-x divide-slate-100 text-center`}>
+          <div className="py-2.5 px-1">
+            <p className="text-base font-black font-mono text-slate-900 leading-none">{seasonPlayerCount}</p>
+            <p className="text-[10px] font-medium text-slate-500 mt-1 truncate">Skuad</p>
+          </div>
+          <div className="py-2.5 px-1">
+            <p className="text-base font-black font-mono text-slate-900 leading-none">{seasonMatchCount}</p>
+            <p className="text-[10px] font-medium text-slate-500 mt-1 truncate">Laga</p>
+          </div>
+          <div className="py-2.5 px-1">
+            <p className="text-base font-black font-mono text-blue-600 leading-none">{winRate}%</p>
+            <p className="text-[10px] font-medium text-slate-500 mt-1 truncate">Menang</p>
+          </div>
+          <div className="py-2.5 px-1">
+            <p className="text-base font-black font-mono text-slate-900 leading-none">{articleCount}</p>
+            <p className="text-[10px] font-medium text-slate-500 mt-1 truncate">Berita</p>
+          </div>
+          {isCommunityEnabled && (
+            <div className="py-2.5 px-1">
+              <p className="text-base font-black font-mono text-amber-600 leading-none">{memberCount}</p>
+              <p className="text-[10px] font-medium text-slate-500 mt-1 truncate">Member</p>
+            </div>
+          )}
+        </div>
+
+        {/* Pengunjung Web 1-Baris Ringkas */}
+        <div className="px-3 py-2 flex items-center justify-between gap-2 bg-slate-50/60">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 shrink-0">
+            Pengunjung
+          </span>
+          <div className="flex items-center gap-3 text-[11px] font-mono">
+            <span className="text-slate-600">
+              Hari <b className="text-emerald-700 font-black">{visitorStats.daily}</b>
+            </span>
+            <span className="text-slate-300">·</span>
+            <span className="text-slate-600">
+              7H <b className="text-blue-700 font-black">{visitorStats.weekly}</b>
+            </span>
+            <span className="text-slate-300">·</span>
+            <span className="text-slate-600">
+              30H <b className="text-slate-900 font-black">{visitorStats.monthly}</b>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* ── DESKTOP STATS OVERVIEW GRID ── */}
+      <div className={`hidden sm:grid grid-cols-2 ${isCommunityEnabled ? 'md:grid-cols-3 lg:grid-cols-6' : 'md:grid-cols-5'} gap-2.5 sm:gap-4`}>
         <div className="glass-panel p-3.5 sm:p-5 rounded-xl sm:rounded-2xl border border-blue-200 space-y-1 bg-white shadow-sm">
           <div className="flex items-center justify-between text-blue-700">
             <Users className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -284,8 +352,166 @@ export default async function AdminDashboardPage({
         </div>
       </div>
 
-      {/* Action Shortcut Modules */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+      {/* ── MOBILE MENU LIST (Sederhana, Interaktif, Terkelompok, Tanpa AI Slop) ── */}
+      <div className="sm:hidden space-y-3.5">
+        {/* Grup 1: Tim & Pertandingan */}
+        <div className="space-y-1.5">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 px-1">
+            Tim &amp; Pertandingan
+          </p>
+          <div className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100 overflow-hidden">
+            <Link
+              href="/admin/matches"
+              className="flex items-center gap-3 px-3.5 py-3 active:bg-slate-50 transition-colors"
+            >
+              <div className="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                <Calendar className="w-4 h-4" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-slate-900 leading-tight">Kelola Pertandingan</p>
+                <p className="text-[11px] text-slate-500 truncate mt-0.5">Jadwal, skor &amp; lineup 2D</p>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
+            </Link>
+
+            <Link
+              href="/admin/players"
+              className="flex items-center gap-3 px-3.5 py-3 active:bg-slate-50 transition-colors"
+            >
+              <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+                <Users className="w-4 h-4" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-slate-900 leading-tight">Kelola Skuad Utama</p>
+                <p className="text-[11px] text-slate-500 truncate mt-0.5">{seasonPlayerCount} di musim ini · {totalAllPlayers} total klub</p>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
+            </Link>
+
+            <Link
+              href="/admin/competitions"
+              className="flex items-center gap-3 px-3.5 py-3 active:bg-slate-50 transition-colors"
+            >
+              <div className="w-9 h-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                <Trophy className="w-4 h-4" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-slate-900 leading-tight">Kelola Kompetisi</p>
+                <p className="text-[11px] text-slate-500 truncate mt-0.5">Liga, turnamen &amp; friendly</p>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
+            </Link>
+
+            {isCommunityEnabled && (
+              <Link
+                href="/admin/members"
+                className="flex items-center gap-3 px-3.5 py-3 active:bg-slate-50 transition-colors"
+              >
+                <div className="w-9 h-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                  <Sparkles className="w-4 h-4" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-slate-900 leading-tight">Member &amp; Fun Match</p>
+                  <p className="text-[11px] text-slate-500 truncate mt-0.5">{memberCount} aktif · {funMatchCount} fun match</p>
+                </div>
+                <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
+              </Link>
+            )}
+          </div>
+        </div>
+
+        {/* Grup 2: Konten & Pembayaran */}
+        <div className="space-y-1.5">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 px-1">
+            Konten &amp; Pembayaran
+          </p>
+          <div className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100 overflow-hidden">
+            <Link
+              href="/admin/articles"
+              className="flex items-center gap-3 px-3.5 py-3 active:bg-slate-50 transition-colors"
+            >
+              <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+                <Newspaper className="w-4 h-4" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-slate-900 leading-tight">Berita &amp; Artikel</p>
+                <p className="text-[11px] text-slate-500 truncate mt-0.5">Tulis berita &amp; laporan laga</p>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
+            </Link>
+
+            <Link
+              href="/admin/videos"
+              className="flex items-center gap-3 px-3.5 py-3 active:bg-slate-50 transition-colors"
+            >
+              <div className="w-9 h-9 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                <Youtube className="w-4 h-4" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-slate-900 leading-tight">Kelola Video</p>
+                <p className="text-[11px] text-slate-500 truncate mt-0.5">Link YouTube highlight laga</p>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
+            </Link>
+
+            <Link
+              href="/admin/main-poster"
+              className="flex items-center gap-3 px-3.5 py-3 active:bg-slate-50 transition-colors"
+            >
+              <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+                <Layers className="w-4 h-4" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-slate-900 leading-tight">Main Poster</p>
+                <p className="text-[11px] text-slate-500 truncate mt-0.5">Slide poster beranda</p>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
+            </Link>
+
+            <Link
+              href="/admin/payments"
+              className="flex items-center gap-3 px-3.5 py-3 active:bg-slate-50 transition-colors"
+            >
+              <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                <Wallet className="w-4 h-4" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-slate-900 leading-tight">Catatan Pembayaran</p>
+                <p className="text-[11px] text-slate-500 truncate mt-0.5">Iuran lapang &amp; cicilan jersey</p>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
+            </Link>
+          </div>
+        </div>
+
+        {/* Grup 3: Pengaturan */}
+        <div className="space-y-1.5">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 px-1">
+            Pengaturan
+          </p>
+          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+            <Link
+              href="/admin/team-management"
+              className="flex items-center gap-3 px-3.5 py-3 active:bg-slate-50 transition-colors"
+            >
+              <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+                <Shield className="w-4 h-4" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-slate-900 leading-tight flex items-center gap-1.5">
+                  <span>Team Management</span>
+                  <Lock className="w-3 h-3 text-slate-400 shrink-0" />
+                </p>
+                <p className="text-[11px] text-slate-500 truncate mt-0.5">Identitas, tema, lapangan, WA &amp; PIN</p>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* ── DESKTOP ACTION SHORTCUT MODULES ── */}
+      <div className="hidden sm:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
         
         {/* Module 1: Kelola Kompetisi */}
         <Link

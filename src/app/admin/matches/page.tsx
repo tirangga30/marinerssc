@@ -483,39 +483,39 @@ export default function AdminMatchesPage() {
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-10 space-y-4 sm:space-y-8">
       {/* Top Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
           <Link
             href="/admin/dashboard"
-            className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-slate-600 hover:text-blue-700 transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-slate-600 hover:text-blue-700 transition-colors shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Dashboard Admin</span>
-            <span className="sm:hidden">Dashboard</span>
+            <span className="sm:hidden">Beranda</span>
           </Link>
         </div>
 
         <div className="flex items-center gap-2">
           {/* Active Season Badge (controlled from Dashboard) */}
-          <span className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-blue-700 text-xs font-bold uppercase font-mono flex items-center gap-1.5 shadow-xs">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            Musim {selectedSeason}
+          <span className="px-2.5 sm:px-3 py-1.5 rounded-lg sm:rounded-xl bg-white border border-slate-200 text-slate-700 sm:text-blue-700 text-[11px] sm:text-xs font-bold uppercase font-mono flex items-center gap-1.5 shadow-2xs sm:shadow-xs">
+            <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-500 sm:animate-pulse" />
+            <span className="hidden sm:inline">Musim </span>{selectedSeason}
           </span>
 
           <button
             onClick={openAddModal}
-            className="px-3 sm:px-4 py-2 rounded-xl white-blue-btn font-extrabold uppercase text-[11px] sm:text-xs flex items-center gap-1.5 shadow-lg cursor-pointer whitespace-nowrap"
+            className="px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg sm:rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold sm:font-extrabold uppercase text-[11px] sm:text-xs flex items-center gap-1.5 sm:shadow-md cursor-pointer whitespace-nowrap active:bg-blue-700 transition-colors"
           >
-            <Plus className="w-3.5 h-3.5 text-blue-600" /> Tambah Pertandingan
+            <Plus className="w-3.5 h-3.5 text-white" /> <span className="hidden sm:inline">Tambah Pertandingan</span><span className="sm:hidden">Tambah Laga</span>
           </button>
         </div>
       </div>
 
-      <div className="glass-panel p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 space-y-4 sm:space-y-6">
+      <div className="bg-white sm:bg-white/92 sm:backdrop-blur-md p-3.5 sm:p-6 rounded-xl sm:rounded-3xl border border-slate-200 sm:shadow-sm space-y-4 sm:space-y-6">
         <div className="flex items-center justify-between border-b border-slate-200 pb-3 sm:pb-4">
-          <h1 className="text-base sm:text-xl font-black uppercase text-blue-700 blue-gradient-text">
+          <h1 className="text-sm sm:text-xl font-bold sm:font-black uppercase text-slate-900 sm:text-blue-700">
             Manajemen Pertandingan ({filteredMatches.length} Laga)
           </h1>
-          <span className="px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-[10px] font-bold uppercase font-mono">
+          <span className="hidden sm:inline-flex px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-[10px] font-bold uppercase font-mono">
             Musim {selectedSeason}
           </span>
         </div>

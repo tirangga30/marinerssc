@@ -796,7 +796,7 @@ export default function AdminPaymentsPage() {
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <Link
           href="/admin/dashboard"
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-white/90 hover:text-white bg-slate-900/50 backdrop-blur-md px-3 py-1.5 rounded-xl border border-white/15 transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold sm:font-bold text-slate-700 sm:text-white/90 hover:text-blue-600 sm:hover:text-white bg-white sm:bg-slate-900/50 sm:backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-200 sm:border-white/15 transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" /> Kembali ke Dashboard
         </Link>

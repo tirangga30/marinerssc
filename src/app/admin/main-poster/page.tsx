@@ -351,36 +351,36 @@ export default function MainPosterAdminPage() {
       )}
 
       {/* Top Banner */}
-      <div className="bg-white p-5 sm:p-7 rounded-2xl sm:rounded-3xl border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
-        <div className="space-y-1 text-center sm:text-left">
-          <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-[10px] sm:text-xs font-bold uppercase tracking-widest">
+      <div className="bg-white p-4 sm:p-7 rounded-xl sm:rounded-3xl border border-slate-200 flex items-center justify-between gap-3 sm:gap-4 shadow-2xs sm:shadow-sm">
+        <div className="space-y-0.5 sm:space-y-1 text-left min-w-0">
+          <div className="hidden sm:inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold uppercase tracking-widest">
             <Layers className="w-3.5 h-3.5 text-blue-600" />
             Hero Banner Beranda Web
           </div>
-          <h1 className="text-xl sm:text-3xl font-black uppercase text-slate-900 tracking-tight flex items-center justify-center sm:justify-start gap-2">
-            <span>MAIN POSTER (SLIDE)</span>
-            <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono font-bold">
+          <h1 className="text-base sm:text-3xl font-bold sm:font-black uppercase text-slate-900 tracking-tight flex items-center flex-wrap gap-2">
+            <span>Main Poster</span>
+            <span className="text-[11px] sm:text-xs px-2 sm:px-2.5 py-0.5 rounded-md sm:rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono font-bold">
               {activePosters.length}/5 Aktif
             </span>
           </h1>
-          <p className="text-xs text-slate-600">
+          <p className="text-[11px] sm:text-xs text-slate-500 sm:text-slate-600 line-clamp-2 sm:line-clamp-none">
             Unggah hingga 5 poster beranda dengan fitur crop 16:9 presisi. Poster aktif otomatis berputar bergantian tiap {slideInterval} detik.
           </p>
         </div>
 
         <Link
           href="/admin/dashboard"
-          className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 border border-slate-200 text-xs font-bold uppercase flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
+          className="px-3 sm:px-3.5 py-2 rounded-lg sm:rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 border border-slate-200 text-[11px] sm:text-xs font-bold uppercase flex items-center gap-1.5 transition-all cursor-pointer shrink-0"
         >
-          <ArrowLeft className="w-3.5 h-3.5" /> Dashboard
+          <ArrowLeft className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Dashboard</span>
         </Link>
       </div>
 
       {/* ── PENGATURAN DURASI SLIDE (3 - 10 DETIK) ── */}
-      <div className="bg-white p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm space-y-3.5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+      <div className="bg-white p-3.5 sm:p-5 rounded-xl sm:rounded-3xl border border-slate-200 shadow-2xs sm:shadow-sm space-y-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl blue-gradient-bg flex items-center justify-center text-white shadow shrink-0">
+            <div className="w-8 h-8 rounded-lg sm:rounded-xl bg-blue-50 text-blue-600 sm:bg-gradient-to-br sm:from-blue-600 sm:to-blue-800 sm:text-white flex items-center justify-center sm:shadow shrink-0">
               <Timer className="w-4 h-4" />
             </div>
             <div>

@@ -510,35 +510,35 @@ Selamat bergabung bersama keluarga besar ${currentTeamName}! 🔥⚽`;
     <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6">
       
       {/* Top Banner */}
-      <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
-        <div className="space-y-1 text-center sm:text-left">
-          <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] sm:text-xs font-black uppercase tracking-widest">
+      <div className="bg-white p-4 sm:p-8 rounded-xl sm:rounded-3xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 shadow-2xs sm:shadow-sm">
+        <div className="space-y-0.5 sm:space-y-1 text-left">
+          <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-black uppercase tracking-widest">
             <Sparkles className="w-3.5 h-3.5 text-amber-600" />
             Panel Soccer Community & Member
           </div>
-          <h1 className="text-xl sm:text-3xl font-black uppercase text-slate-900 tracking-tight">
+          <h1 className="text-base sm:text-3xl font-bold sm:font-black uppercase text-slate-900 tracking-tight">
             Kelola Member & Fun Match
           </h1>
-          <p className="text-xs text-slate-600">
+          <p className="text-[11px] sm:text-xs text-slate-500 sm:text-slate-600">
             Database keanggotaan, verifikasi pembayaran, ID login member, dan jadwal fun match komunitas.
           </p>
         </div>
 
         {/* Global Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
           <button
             onClick={openAddModal}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-extrabold uppercase blue-gradient-bg text-white text-xs shadow-md"
+            className="flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg sm:rounded-xl font-bold sm:font-extrabold uppercase bg-blue-600 hover:bg-blue-700 sm:bg-gradient-to-br sm:from-blue-600 sm:to-blue-800 text-white text-[11px] sm:text-xs sm:shadow-md cursor-pointer transition-colors"
           >
-            <UserPlus className="w-4 h-4 text-white" />
-            + Tambah Member Manual
+            <UserPlus className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white shrink-0" />
+            <span className="truncate">+ Member</span>
           </button>
           <button
             onClick={() => setFunMatchModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-extrabold uppercase bg-amber-500 hover:bg-amber-600 text-white text-xs shadow-md"
+            className="flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg sm:rounded-xl font-bold sm:font-extrabold uppercase bg-amber-500 hover:bg-amber-600 text-white text-[11px] sm:text-xs sm:shadow-md cursor-pointer"
           >
-            <Calendar className="w-4 h-4" />
-            + Jadwal Fun Match
+            <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span className="truncate">+ Fun Match</span>
           </button>
         </div>
       </div>

@@ -167,9 +167,86 @@ export default function DashboardSeasonSelector({ seasons, selectedSeason }: Pro
     }
   };
 
+  const activeSeasonObj = seasons.find((s) => s.name === selectedSeason) || seasons[0] || null;
+
   return (
     <>
-      <div className="glass-panel p-4 sm:p-6 rounded-2xl border border-sky-400/40 shadow-xl space-y-4 bg-sky-950/20 relative overflow-hidden">
+      {/* ── MOBILE: Simple Interactive Season Bar (Tanpa Box Glow / AI Slop) ── */}
+      <div className="sm:hidden bg-white rounded-xl border border-slate-200 p-3 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+            Musim Aktif
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              const nextYear = (seasons[0]?.year || new Date().getFullYear()) + 1;
+              setForm({
+                name: String(nextYear),
+                year: nextYear,
+                isCurrent: false,
+                copyFromSeasonId: seasons[0]?.id || '',
+              });
+              setShowAddModal(true);
+            }}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 active:bg-slate-200 text-slate-800 text-[11px] font-semibold cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" /> Musim Baru
+          </button>
+        </div>
+
+        {/* Interactive Horizontal Season Pills */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          {seasons.map((s) => {
+            const isSelected = s.name === selectedSeason;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => handleSelectSeason(s.name)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  isSelected
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-slate-100 text-slate-700 active:bg-slate-200'
+                }`}
+              >
+                <span>{s.name}</span>
+                {s.isCurrent && (
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      isSelected ? 'bg-amber-300' : 'bg-emerald-500'
+                    }`}
+                    title="Aktif Utama"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Selected Season Summary + Edit */}
+        {activeSeasonObj && (
+          <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px] text-slate-500">
+            <div className="flex items-center gap-2.5 truncate">
+              <span><b className="text-slate-800 font-mono">{activeSeasonObj._count?.players ?? 0}</b> Skuad</span>
+              <span>·</span>
+              <span><b className="text-slate-800 font-mono">{activeSeasonObj._count?.matches ?? 0}</b> Laga</span>
+              <span>·</span>
+              <span><b className="text-slate-800 font-mono">{activeSeasonObj._count?.competitions ?? 0}</b> Komp.</span>
+            </div>
+            <button
+              type="button"
+              onClick={(e) => handleOpenEdit(activeSeasonObj, e)}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold text-blue-600 active:bg-blue-50 shrink-0 cursor-pointer"
+            >
+              <Pencil className="w-3 h-3" /> Edit
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* ── DESKTOP: Full Season Cards Panel ── */}
+      <div className="hidden sm:block glass-panel p-4 sm:p-6 rounded-2xl border border-sky-400/40 shadow-xl space-y-4 bg-sky-950/20 relative overflow-hidden">
         {/* Background soft glow */}
         <div className="absolute top-0 right-0 w-80 h-80 bg-sky-500/10 rounded-full blur-3xl pointer-events-none" />
 

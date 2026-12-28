@@ -785,54 +785,54 @@ export default function TeamManagementPage() {
       )}
 
       {/* Top Banner */}
-      <div className="bg-white p-5 sm:p-7 rounded-2xl sm:rounded-3xl border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm relative overflow-hidden">
-        <div className="space-y-1 text-center sm:text-left">
-          <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] sm:text-xs font-bold uppercase tracking-widest">
+      <div className="bg-white p-4 sm:p-7 rounded-xl sm:rounded-3xl border border-slate-200 flex items-center justify-between gap-3 sm:gap-4 shadow-2xs sm:shadow-sm relative overflow-hidden">
+        <div className="space-y-0.5 sm:space-y-1 text-left min-w-0">
+          <div className="hidden sm:inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold uppercase tracking-widest">
             <Unlock className="w-3.5 h-3.5 text-amber-600" />
             Portal Team Management · Akses Terbuka
           </div>
-          <h1 className="text-xl sm:text-3xl font-black uppercase text-slate-900 tracking-tight flex items-center justify-center sm:justify-start gap-2">
-            <span>TEAM MANAGEMENT</span>
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+          <h1 className="text-base sm:text-3xl font-bold sm:font-black uppercase text-slate-900 tracking-tight flex items-center gap-2">
+            <span className="truncate">Team Management</span>
+            <span className="hidden sm:inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
           </h1>
-          <p className="text-xs text-slate-600">
+          <p className="text-[11px] sm:text-xs text-slate-500 sm:text-slate-600 line-clamp-1 sm:line-clamp-none">
             Kelola logo klub, nama tim, wallpaper login &amp; panel admin, pengguna admin, serta keamanan PIN.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap justify-center">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={handleLockPortal}
-            className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold uppercase flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
+            className="px-3 sm:px-3.5 py-2 rounded-lg sm:rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] sm:text-xs font-bold uppercase flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs sm:shadow-xs whitespace-nowrap"
           >
-            <Lock className="w-3.5 h-3.5" /> Kunci Portal
+            <Lock className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Kunci Portal</span><span className="sm:hidden">Kunci</span>
           </button>
         </div>
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex items-center gap-1.5 sm:gap-2 p-1.5 bg-white rounded-2xl overflow-x-auto border border-slate-200 shadow-sm max-w-full">
+      <div className="flex items-center gap-1 sm:gap-2 p-1 sm:p-1.5 bg-white rounded-xl sm:rounded-2xl overflow-x-auto border border-slate-200 shadow-2xs sm:shadow-sm max-w-full">
         <button
           onClick={() => setActiveTab('identity')}
-          className={`flex-1 min-w-[120px] py-2 sm:py-2.5 px-3 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
+          className={`flex-1 min-w-[110px] sm:min-w-[120px] py-2 sm:py-2.5 px-2.5 sm:px-3 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
             activeTab === 'identity'
-              ? 'blue-gradient-bg text-white shadow-md'
+              ? 'bg-blue-600 sm:bg-gradient-to-br sm:from-blue-600 sm:to-blue-800 text-white sm:shadow-md'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
           }`}
         >
-          <Shield className="w-3.5 h-3.5 text-blue-600" />
+          <Shield className={`w-3.5 h-3.5 ${activeTab === 'identity' ? 'text-white' : 'text-slate-500'}`} />
           <span>Identitas Tim</span>
         </button>
 
         <button
           onClick={() => setActiveTab('wallpapers')}
-          className={`flex-1 min-w-[120px] py-2 sm:py-2.5 px-3 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
+          className={`flex-1 min-w-[110px] sm:min-w-[120px] py-2 sm:py-2.5 px-2.5 sm:px-3 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
             activeTab === 'wallpapers'
-              ? 'blue-gradient-bg text-white shadow-md'
+              ? 'bg-blue-600 sm:bg-gradient-to-br sm:from-blue-600 sm:to-blue-800 text-white sm:shadow-md'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
           }`}
         >
-          <ImageIcon className="w-3.5 h-3.5 text-blue-600" />
+          <ImageIcon className={`w-3.5 h-3.5 ${activeTab === 'wallpapers' ? 'text-white' : 'text-slate-500'}`} />
           <span>Wallpaper &amp; Tema</span>
         </button>
 
@@ -841,21 +841,21 @@ export default function TeamManagementPage() {
             setActiveTab('venues');
             loadVenues();
           }}
-          className={`flex-1 min-w-[120px] py-2 sm:py-2.5 px-3 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
+          className={`flex-1 min-w-[110px] sm:min-w-[120px] py-2 sm:py-2.5 px-2.5 sm:px-3 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
             activeTab === 'venues'
-              ? 'blue-gradient-bg text-white shadow-md'
+              ? 'bg-blue-600 sm:bg-gradient-to-br sm:from-blue-600 sm:to-blue-800 text-white sm:shadow-md'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
           }`}
         >
-          <MapPin className="w-3.5 h-3.5 text-blue-600" />
+          <MapPin className={`w-3.5 h-3.5 ${activeTab === 'venues' ? 'text-white' : 'text-slate-500'}`} />
           <span>Lapangan ({venues.length})</span>
         </button>
 
         <button
           onClick={() => setActiveTab('whatsapp')}
-          className={`flex-1 min-w-[120px] py-2 sm:py-2.5 px-3 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
+          className={`flex-1 min-w-[110px] sm:min-w-[120px] py-2 sm:py-2.5 px-2.5 sm:px-3 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
             activeTab === 'whatsapp'
-              ? 'bg-emerald-600 text-white shadow-md'
+              ? 'bg-emerald-600 text-white sm:shadow-md'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
           }`}
         >
@@ -864,7 +864,7 @@ export default function TeamManagementPage() {
           {whatsappMode === 'scan' && (
             <span
               className={`w-2 h-2 rounded-full ${
-                whatsappStatus === 'connected' ? 'bg-emerald-300 animate-pulse' : 'bg-amber-300'
+                whatsappStatus === 'connected' ? 'bg-emerald-300' : 'bg-amber-300'
               }`}
               title={whatsappStatus === 'connected' ? 'Terhubung' : 'Belum Terhubung'}
             />
@@ -873,21 +873,21 @@ export default function TeamManagementPage() {
 
         <button
           onClick={() => setActiveTab('users')}
-          className={`flex-1 min-w-[120px] py-2 sm:py-2.5 px-3 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
+          className={`flex-1 min-w-[110px] sm:min-w-[120px] py-2 sm:py-2.5 px-2.5 sm:px-3 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
             activeTab === 'users'
-              ? 'blue-gradient-bg text-white shadow-md'
+              ? 'bg-blue-600 sm:bg-gradient-to-br sm:from-blue-600 sm:to-blue-800 text-white sm:shadow-md'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
           }`}
         >
-          <Users className="w-3.5 h-3.5 text-blue-600" />
+          <Users className={`w-3.5 h-3.5 ${activeTab === 'users' ? 'text-white' : 'text-slate-500'}`} />
           <span>Kelola Pengguna ({users.length})</span>
         </button>
 
         <button
           onClick={() => setActiveTab('security')}
-          className={`flex-1 min-w-[120px] py-2 sm:py-2.5 px-3 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
+          className={`flex-1 min-w-[110px] sm:min-w-[120px] py-2 sm:py-2.5 px-2.5 sm:px-3 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
             activeTab === 'security'
-              ? 'bg-amber-500 text-white font-black shadow-md'
+              ? 'bg-amber-500 text-white font-black sm:shadow-md'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
           }`}
         >

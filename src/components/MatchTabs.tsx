@@ -312,12 +312,6 @@ export default function MatchTabs({
     }
   }
 
-  // Jika ada pergantian kiper (sub_in yang menggantikan kiper utama)
-  const gkSubEvent = (match.events || []).find(
-    (e: any) => e.type === 'sub' && (e.playerId === detectedGkPlayerId || e.player?.id === detectedGkPlayerId)
-  );
-  const subInGkPlayerId = gkSubEvent ? ((gkSubEvent as any).assistPlayerId || gkSubEvent.assistPlayer?.id) : null;
-
   const sortLineupsByPosition = (list: LineupItem[]) => {
     return [...list].sort((a, b) => {
       const isAGk = a.id === detectedGkLineupId || a.player?.id === detectedGkPlayerId;
@@ -1231,7 +1225,7 @@ export default function MatchTabs({
                         {/* Player Name — Tight Left */}
                         <span className="flex-1 text-xs sm:text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors truncate flex items-center gap-1.5">
                           <span>{item.player.name}</span>
-                          {(item.id === detectedGkLineupId || item.player.id === detectedGkPlayerId || item.player.id === subInGkPlayerId) && (
+                          {(item.id === detectedGkLineupId || item.player.id === detectedGkPlayerId) && (
                             <img
                               src="/gk_gloves.png"
                               alt="Kiper"
@@ -1350,10 +1344,7 @@ export default function MatchTabs({
                           <span>{item.player.name}</span>
                           {((item.player?.position || '').trim().toUpperCase() === 'GK' ||
                             (item.player?.position || '').trim().toUpperCase() === 'GOALKEEPER' ||
-                            (item.pitchPosition || '').trim().toUpperCase() === 'GK' ||
-                            item.id === detectedGkLineupId ||
-                            item.player.id === detectedGkPlayerId ||
-                            item.player.id === subInGkPlayerId) && (
+                            (item.pitchPosition || '').trim().toUpperCase() === 'GK') && (
                             <img
                               src="/gk_gloves.png"
                               alt="Kiper"

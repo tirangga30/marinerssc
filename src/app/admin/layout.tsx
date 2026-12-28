@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import AdminMobileBottomNav from '@/components/admin/AdminMobileBottomNav';
 
 /**
  * Admin Layout
@@ -59,23 +60,28 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
 
+  const isLineupBuilder = /^\/admin\/matches\/[^/]+\/lineup/.test(pathname || '');
+
   return (
-    <div className="relative min-h-screen bg-slate-900 text-slate-900">
-      {/* Stadium/Custom wallpaper for Admin Panel */}
+    <div className="relative min-h-screen bg-slate-50 sm:bg-slate-900 text-slate-900">
+      {/* Stadium/Custom wallpaper for Desktop Admin Panel (mobile stays clean & calm for high contrast) */}
       <div
-        className="fixed inset-0 bg-cover bg-center bg-no-repeat pointer-events-none transition-all duration-700"
+        className="hidden sm:block fixed inset-0 bg-cover bg-center bg-no-repeat pointer-events-none transition-all duration-700"
         style={{ backgroundImage: `url('${adminWallpaper || '/stadium.webp'}')`, zIndex: 0 }}
         aria-hidden="true"
       />
-      {/* Translucent overlay for legibility while keeping the stadium image clearly visible */}
+      {/* Translucent overlay for legibility on desktop */}
       <div
-        className="fixed inset-0 bg-slate-950/40 backdrop-blur-[1px] pointer-events-none"
+        className="hidden sm:block fixed inset-0 bg-slate-950/40 backdrop-blur-[1px] pointer-events-none"
         style={{ zIndex: 1 }}
         aria-hidden="true"
       />
       <div className="relative flex flex-col min-h-screen" style={{ zIndex: 10 }}>
-        <div className="flex-1 flex flex-col min-h-screen">{children}</div>
+        <div className={`flex-1 flex flex-col min-h-screen ${isLineupBuilder ? '' : 'pb-16 md:pb-0'}`}>
+          {children}
+        </div>
       </div>
+      <AdminMobileBottomNav />
     </div>
   );
 }
