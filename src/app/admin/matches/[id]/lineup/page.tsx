@@ -277,6 +277,18 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
       if (res.ok && data.clock) {
         setManualClock(data.clock);
         setManualClockTick(Date.now());
+        if (Array.isArray(data.events)) {
+          setEventsList(
+            data.events.map((e: any) => ({
+              playerId: e.playerId,
+              assistPlayerId: e.assistPlayerId || undefined,
+              type: e.type,
+              minute: e.minute,
+              description: e.description || '',
+              createdAt: e.createdAt,
+            }))
+          );
+        }
         if (data.clock.mode === 'manual') {
           const snap = computeManualClockSnapshot(data.clock);
           setMatchDetails((prev) => ({
@@ -783,20 +795,80 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
     });
   };
 
-  const stepManualScore = (side: 'home' | 'away', delta: number) => {
-    setMatchDetails((prev) => {
-      const currentHome =
-        prev.homeScore === '' || prev.homeScore === null ? 0 : Math.max(0, parseInt(prev.homeScore, 10) || 0);
-      const currentAway =
-        prev.awayScore === '' || prev.awayScore === null ? 0 : Math.max(0, parseInt(prev.awayScore, 10) || 0);
-      const nextHome = side === 'home' ? Math.max(0, currentHome + delta) : currentHome;
-      const nextAway = side === 'away' ? Math.max(0, currentAway + delta) : currentAway;
-      return {
-        ...prev,
-        homeScore: String(nextHome),
-        awayScore: String(nextAway),
-      };
+  const manualScoreSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const persistManualLiveChanges = async (overrides: {
+    events?: MatchEventInput[];
+    homeScore?: string;
+    awayScore?: string;
+    status?: string;
+  } = {}) => {
+    if (manualScoreSaveTimerRef.current) {
+      clearTimeout(manualScoreSaveTimerRef.current);
+      manualScoreSaveTimerRef.current = null;
+    }
+    const lineupsPayload: MatchLineupInput[] = [];
+    starters.forEach((s) => {
+      lineupsPayload.push({
+        playerId: s.playerId,
+        isStarter: true,
+        pitchPosition: s.pitchPosition,
+        positionName: s.positionName,
+        x: s.x,
+        y: s.y,
+      });
     });
+    benchPlayerIds.forEach((pId) => {
+      lineupsPayload.push({ playerId: pId, isStarter: false, pitchPosition: 'SUB', positionName: 'Cadangan' });
+    });
+
+    const nextEvents = overrides.events ?? eventsList;
+    const nextHome = overrides.homeScore !== undefined ? overrides.homeScore : matchDetails.homeScore;
+    const nextAway = overrides.awayScore !== undefined ? overrides.awayScore : matchDetails.awayScore;
+    const nextStatus = overrides.status ?? getEffectiveStatus();
+
+    try {
+      await fetch(`/api/matches/${matchId}/lineup`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          lineups: lineupsPayload,
+          events: nextEvents,
+          status: nextStatus,
+          formation: matchDetails.formation,
+          homeScore: nextHome,
+          awayScore: nextAway,
+          duration: matchDetails.duration,
+          isLiveEnabled: true,
+          matchMode: 'manual',
+          nonSquadReasons,
+        }),
+      });
+    } catch (err) {
+      console.warn('Auto-sync manual live update failed:', err);
+    }
+  };
+
+  const stepManualScore = (side: 'home' | 'away', delta: number) => {
+    const currentHome =
+      matchDetails.homeScore === '' || matchDetails.homeScore === null ? 0 : Math.max(0, parseInt(matchDetails.homeScore, 10) || 0);
+    const currentAway =
+      matchDetails.awayScore === '' || matchDetails.awayScore === null ? 0 : Math.max(0, parseInt(matchDetails.awayScore, 10) || 0);
+    const nextHome = String(side === 'home' ? Math.max(0, currentHome + delta) : currentHome);
+    const nextAway = String(side === 'away' ? Math.max(0, currentAway + delta) : currentAway);
+
+    setMatchDetails((prev) => ({
+      ...prev,
+      homeScore: nextHome,
+      awayScore: nextAway,
+    }));
+
+    if (manualScoreSaveTimerRef.current) {
+      clearTimeout(manualScoreSaveTimerRef.current);
+    }
+    manualScoreSaveTimerRef.current = setTimeout(() => {
+      persistManualLiveChanges({ homeScore: nextHome, awayScore: nextAway });
+    }, 350);
   };
 
   const getPlayerById = (id?: string) => {
@@ -1022,8 +1094,8 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
     const keepDescription =
       matchMode !== 'manual' && finalType !== 'sub' && finalType !== 'gk_sub' && !isNoPlayerEvent(finalType);
 
-    setEventsList((prev) => [
-      ...prev,
+    const nextEvents: MatchEventInput[] = [
+      ...eventsList,
       {
         playerId: targetPlayerId,
         assistPlayerId: keepAssist ? (targetAssistPlayerId || undefined) : undefined,
@@ -1032,9 +1104,14 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
         description: keepDescription ? newEvent.description : '',
         createdAt: new Date(),
       },
-    ]);
+    ];
+    setEventsList(nextEvents);
     const defaultNextMin = matchMode === 'manual' || matchDetails.isLiveEnabled ? String(getCurrentMatchMinute()) : '1';
     setNewEvent({ playerId: '', assistPlayerId: '', type: 'goal', minute: defaultNextMin, description: '' });
+
+    if (matchMode === 'manual') {
+      persistManualLiveChanges({ events: nextEvents });
+    }
   };
 
   const handleDeleteEvent = (indexToDelete: number) => {
@@ -1042,23 +1119,33 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
     const updatedEvents = eventsList.filter((_, i) => i !== indexToDelete);
     setEventsList(updatedEvents);
 
+    let nextStatusForSync = matchDetails.status;
     if (evToDelete?.type === 'fulltime') {
       const hasRemainingFT = updatedEvents.some((e) => e.type === 'fulltime');
       if (!hasRemainingFT) {
-        const start = matchData?.matchDate ? new Date(matchData.matchDate).getTime() : 0;
-        const now = new Date().getTime();
-        const durationMs = (matchDetails.duration || 60) * 60 * 1000;
-        const end = start + durationMs;
-
-        if (matchDetails.isLiveEnabled !== false) {
-          setMatchDetails((prev) => ({ ...prev, status: now >= start ? 'live' : 'scheduled' }));
+        if (matchMode === 'manual') {
+          nextStatusForSync = 'live';
+          setMatchDetails((prev) => ({ ...prev, status: 'live' }));
         } else {
-          setMatchDetails((prev) => ({
-            ...prev,
-            status: (now >= start && now <= end) ? 'live' : (now > end ? 'finished' : 'scheduled'),
-          }));
+          const start = matchData?.matchDate ? new Date(matchData.matchDate).getTime() : 0;
+          const now = new Date().getTime();
+          const durationMs = (matchDetails.duration || 60) * 60 * 1000;
+          const end = start + durationMs;
+
+          if (matchDetails.isLiveEnabled !== false) {
+            setMatchDetails((prev) => ({ ...prev, status: now >= start ? 'live' : 'scheduled' }));
+          } else {
+            setMatchDetails((prev) => ({
+              ...prev,
+              status: (now >= start && now <= end) ? 'live' : (now > end ? 'finished' : 'scheduled'),
+            }));
+          }
         }
       }
+    }
+
+    if (matchMode === 'manual') {
+      persistManualLiveChanges({ events: updatedEvents, status: nextStatusForSync });
     }
   };
 
@@ -2446,17 +2533,19 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
 
                   const rows: DisplayRow[] = [];
 
-                  if (!eventsList.some((e) => e.type === 'kickoff_1')) {
-                    rows.push({ kind: 'default', key: 'def-ko1', minute: 1, sortOrder: 0, type: 'kickoff_1', label: 'Kick Off' });
-                  }
-                  if (!eventsList.some((e) => e.type === 'halftime')) {
-                    rows.push({ kind: 'default', key: 'def-ht', minute: htMin, sortOrder: 2, type: 'halftime', label: 'Half Time' });
-                  }
-                  if (!eventsList.some((e) => e.type === 'kickoff_2')) {
-                    rows.push({ kind: 'default', key: 'def-ko2', minute: htMin + 1, sortOrder: 0, type: 'kickoff_2', label: 'Kick Off Babak 2' });
-                  }
-                  if (!eventsList.some((e) => e.type === 'fulltime')) {
-                    rows.push({ kind: 'default', key: 'def-ft', minute: dur, sortOrder: 3, type: 'fulltime', label: 'Full Time' });
+                  if (matchMode !== 'manual') {
+                    if (!eventsList.some((e) => e.type === 'kickoff_1')) {
+                      rows.push({ kind: 'default', key: 'def-ko1', minute: 1, sortOrder: 0, type: 'kickoff_1', label: 'Kick Off' });
+                    }
+                    if (!eventsList.some((e) => e.type === 'halftime')) {
+                      rows.push({ kind: 'default', key: 'def-ht', minute: htMin, sortOrder: 2, type: 'halftime', label: 'Half Time' });
+                    }
+                    if (!eventsList.some((e) => e.type === 'kickoff_2')) {
+                      rows.push({ kind: 'default', key: 'def-ko2', minute: htMin + 1, sortOrder: 0, type: 'kickoff_2', label: 'Kick Off Babak 2' });
+                    }
+                    if (!eventsList.some((e) => e.type === 'fulltime')) {
+                      rows.push({ kind: 'default', key: 'def-ft', minute: dur, sortOrder: 3, type: 'fulltime', label: 'Full Time' });
+                    }
                   }
 
                   eventsList.forEach((ev, idx) => {
@@ -2472,6 +2561,16 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
                   });
 
                   rows.sort((a, b) => (a.minute - b.minute) || (a.sortOrder - b.sortOrder));
+
+                  if (rows.length === 0) {
+                    return (
+                      <div className="px-4 py-8 text-center">
+                        <p className="text-[11px] font-semibold text-slate-400">
+                          Belum ada event. Klik <span className="font-bold text-emerald-600">Play Waktu</span> di atas untuk memulai Kick Off.
+                        </p>
+                      </div>
+                    );
+                  }
 
                   return rows.map((row) => {
                     if (row.kind === 'default') {
@@ -2499,7 +2598,10 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
                     const ev = row.ev;
                     const playerObj = getPlayerById(ev.playerId);
                     const assistObj = ev.assistPlayerId ? getPlayerById(ev.assistPlayerId) : null;
-                    const evType = EVENT_TYPES.find((et) => et.value === ev.type);
+                    const evType =
+                      ev.type === 'kickoff_1'
+                        ? { value: 'kickoff_1', label: 'Kick Off', color: '#06b6d4' }
+                        : EVENT_TYPES.find((et) => et.value === ev.type);
                     const subWarnings = ev.type === 'sub' ? (subAnomaliesMap.get(ev) || []) : [];
 
                     return (

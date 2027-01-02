@@ -484,6 +484,7 @@ export default function MatchTabs({
   const hasWeatherSection = Boolean(weatherForecast);
   const showSummaryTab =
     (hasLineup && hasKickedOff) ||
+    (isManualMode && hasKickedOff) ||
     showStatusJourneySection ||
     showInfoNotesSection ||
     hasWeatherSection;
@@ -585,7 +586,7 @@ export default function MatchTabs({
 
   // Filter raw events if in Non-Live mode and match is not finished yet
   let currentRawEvents = [...(match.events || [])];
-  if (!isLiveMode && match.status !== 'finished') {
+  if (!isLiveMode && !isManualMode && match.status !== 'finished') {
     currentRawEvents = currentRawEvents.filter((e) => e.minute <= Math.max(1, elapsedMin));
   }
 
@@ -628,8 +629,16 @@ export default function MatchTabs({
     }
   }
 
-  // Sort timeline events ascending by minute
-  displayTimelineEvents.sort((a, b) => a.minute - b.minute);
+  // Sort timeline events ascending by minute (with proper phase tie-break ordering)
+  const getTimelineSortOrder = (type: string) => {
+    if (type === 'kickoff_1' || type === 'kickoff_2') return 0;
+    if (type === 'halftime') return 2;
+    if (type === 'fulltime') return 3;
+    return 1;
+  };
+  displayTimelineEvents.sort(
+    (a, b) => (a.minute - b.minute) || (getTimelineSortOrder(a.type) - getTimelineSortOrder(b.type))
+  );
 
   return (
     <div className="space-y-0">
