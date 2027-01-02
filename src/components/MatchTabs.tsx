@@ -339,9 +339,14 @@ export default function MatchTabs({
   );
   const hasLineup = starters.length > 0;
 
-  const confirmedAttendances = localAttendances.filter(
-    (a) => a.status === 'CONFIRMED' && Boolean(a.player)
-  );
+  const seenConfirmedIds = new Set<string>();
+  const confirmedAttendances = localAttendances.filter((a) => {
+    if (a.status !== 'CONFIRMED' || !a.player) return false;
+    const pid = a.player.id || a.playerId;
+    if (pid && seenConfirmedIds.has(pid)) return false;
+    if (pid) seenConfirmedIds.add(pid);
+    return true;
+  });
   const invitedAttendances = localAttendances.filter(
     (a) => a.status === 'INVITED' && Boolean(a.player)
   );
@@ -430,19 +435,23 @@ export default function MatchTabs({
   // Harus ada setidaknya 1 pemain dengan status INVITED, CONFIRMED, atau DECLINED, atau memiliki invitedAt
   const searchParams = useSearchParams();
   const isInvite = Boolean(searchParams?.get('p') || searchParams?.get('player'));
-  const hasInvitedPlayers = localAttendances.some(
-    (a) =>
-      a.status === 'CONFIRMED' ||
-      a.status === 'DECLINED' ||
-      a.status === 'INVITED' ||
-      Boolean(a.invitedAt)
-  );
+  const isNonInviteMode = match.sendWhatsAppInvite === false;
+  const hasInvitedPlayers =
+    !isNonInviteMode &&
+    localAttendances.some(
+      (a) =>
+        a.status === 'CONFIRMED' ||
+        a.status === 'DECLINED' ||
+        a.status === 'INVITED' ||
+        Boolean(a.invitedAt)
+    );
 
   const hasKickedOff = isStarted;
-  // Jika pertandingan non-invite WA & admin baru memasukkan pemain ke cadangan saja (belum masuk starting/lapangan),
-  // tampilkan sebagai Squad List sampai susunan starting diisi.
+  // Di mode non-invite WA: Squad List hanya muncul jika line up belum dibuat (starters === 0)
+  // dan ada pemain di cadangan/substitution (bench > 0). Jika line up sudah dibuat, Squad List hilang;
+  // jika semua pemain dikembalikan ke substitution, Squad List muncul kembali.
   const isNonInviteBenchAsSquad =
-    match.sendWhatsAppInvite === false && starters.length === 0 && bench.length > 0;
+    isNonInviteMode && starters.length === 0 && bench.length > 0;
 
   const squadListItems: Array<{ id: string; player: Player; playerType?: string }> =
     isNonInviteBenchAsSquad
@@ -453,13 +462,15 @@ export default function MatchTabs({
             player: b.player,
             playerType: b.player?.isGuest ? 'LOAN' : 'SQUAD',
           }))
-      : sortedConfirmedAttendances
+      : !isNonInviteMode
+      ? sortedConfirmedAttendances
           .filter((a) => Boolean(a.player))
           .map((a) => ({
             id: a.id,
             player: a.player!,
             playerType: a.playerType,
-          }));
+          }))
+      : [];
 
   const parsedStatusJourney = parseStatusJourneyState(match.statusJourney);
   const showStatusJourneySection =
