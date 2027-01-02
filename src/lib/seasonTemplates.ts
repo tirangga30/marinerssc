@@ -327,29 +327,62 @@ export async function handleNewSeasonCreated(
     // 2. Register template entry for the new season
     await saveSeasonTemplate(cleanNewSeason, currentTemplate, true);
 
-    // 3. For players copied into the new season who were using a template,
-    // explicitly mark their new season entry with `/playertemplate.webp`
+    // 3. Snapshot older seasons' custom photos & numbers for ALL copied players,
+    // and explicitly mark template users in the new season with `/playertemplate.webp`
     if (copiedPlayerIds.length > 0) {
       const copiedPlayers = await prisma.player.findMany({
         where: { id: { in: copiedPlayerIds } },
-        select: { id: true, photoUrl: true, seasonData: true },
+        select: {
+          id: true,
+          number: true,
+          photoUrl: true,
+          seasonData: true,
+          seasons: { select: { name: true } },
+        },
       });
 
       for (const p of copiedPlayers) {
         const globalPhoto = (p.photoUrl || '').trim();
         const isUsingTemplate = !globalPhoto || knownTemplates.has(globalPhoto);
-        if (!isUsingTemplate) continue;
-
         const seasonMap = parsePlayerSeasonData(p.seasonData);
-        seasonMap[cleanNewSeason] = {
-          ...(seasonMap[cleanNewSeason] || {}),
-          photoUrl: '/playertemplate.webp',
-        };
+        let changed = false;
+
+        // Lock every older season's photoUrl & number so future edits in the new season never touch older seasons
+        for (const s of p.seasons || []) {
+          if (!s.name || s.name === cleanNewSeason) continue;
+          const prevEntry = seasonMap[s.name] || {};
+          const nextPrev: any = { ...prevEntry };
+          let prevChanged = false;
+
+          if (!nextPrev.photoUrl && globalPhoto) {
+            nextPrev.photoUrl = isUsingTemplate ? currentTemplate : globalPhoto;
+            prevChanged = true;
+          }
+          if (typeof nextPrev.number !== 'number' && typeof p.number === 'number') {
+            nextPrev.number = p.number;
+            prevChanged = true;
+          }
+          if (prevChanged) {
+            seasonMap[s.name] = nextPrev;
+            changed = true;
+          }
+        }
+
+        if (isUsingTemplate) {
+          seasonMap[cleanNewSeason] = {
+            ...(seasonMap[cleanNewSeason] || {}),
+            photoUrl: '/playertemplate.webp',
+          };
+          changed = true;
+        }
+
+        if (!changed) continue;
+
         await prisma.player
           .update({
             where: { id: p.id },
             data: {
-              photoUrl: '/playertemplate.webp',
+              ...(isUsingTemplate ? { photoUrl: '/playertemplate.webp' } : {}),
               seasonData: JSON.stringify(seasonMap),
             },
           })

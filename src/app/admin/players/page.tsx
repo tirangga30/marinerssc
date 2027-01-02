@@ -553,6 +553,9 @@ export default function AdminPlayersPage() {
     body.append('position', formData.position);
     body.append('number', formData.number);
     body.append('playerName', formData.name);
+    if (!formData.isGuest && selectedSeason) {
+      body.append('seasonName', selectedSeason);
+    }
 
     try {
       const res = await fetch('/api/upload', {

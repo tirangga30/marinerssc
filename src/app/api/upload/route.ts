@@ -149,6 +149,7 @@ export async function POST(req: Request) {
       const number = formData.get('number') as string | null;
       const playerName = formData.get('playerName') as string | null;
       const customName = formData.get('customName') as string | null;
+      const seasonName = formData.get('seasonName') as string | null;
 
       const pos = getPosShort(position);
       const num = number ? String(number).replace(/[^0-9]/g, '').slice(0, 3) || '0' : '0';
@@ -157,8 +158,11 @@ export async function POST(req: Request) {
         : customName
           ? sanitizeFilename(customName)
           : `Player_${Date.now()}`;
+      const seasonPart = seasonName ? `_${sanitizeFilename(seasonName)}` : '';
 
-      fileName = `${pos}_${num}_${name}${finalExt}`;
+      // Always include season & unique timestamp so uploading a new season's photo
+      // NEVER overwrites a previous season's asset on Cloudinary or local disk.
+      fileName = `${pos}_${num}_${name}${seasonPart}_${Date.now()}${finalExt}`;
       publicUrl = `/uploads/players/${fileName}`;
       cloudPath = `players/${fileName}`;
     } else if (targetFolder === 'members') {

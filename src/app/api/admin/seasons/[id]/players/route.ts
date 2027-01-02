@@ -154,21 +154,37 @@ export async function POST(
           const globalPhoto = (p.photoUrl || '').trim();
           const wasUsingTemplate = !globalPhoto || knownTemplates.has(globalPhoto);
 
-          // Ensure any previous season keeps its own template before pulling into the new season
-          if (wasUsingTemplate) {
-            for (const prevS of p.seasons || []) {
-              const prevName = prevS.name;
-              if (prevName === existingSeason.name) continue;
-              const prevEntry = seasonMap[prevName] || {};
-              if (!prevEntry.photoUrl || prevEntry.photoUrl === '/playertemplate.webp') {
-                const lockedTemplate = seasonTemplateMap[prevName] || (globalPhoto && globalPhoto !== '/playertemplate.webp' ? globalPhoto : '');
+          // Snapshot EVERY previous season's photoUrl & number before pulling into the new season
+          // so editing the player in the new season can NEVER affect older seasons!
+          for (const prevS of p.seasons || []) {
+            const prevName = prevS.name;
+            if (prevName === existingSeason.name) continue;
+            const prevEntry = seasonMap[prevName] || {};
+            const nextPrev: any = { ...prevEntry };
+            let prevModified = false;
+
+            if (wasUsingTemplate) {
+              if (!nextPrev.photoUrl || nextPrev.photoUrl === '/playertemplate.webp') {
+                const lockedTemplate =
+                  seasonTemplateMap[prevName] ||
+                  (globalPhoto && globalPhoto !== '/playertemplate.webp' ? globalPhoto : '');
                 if (lockedTemplate) {
-                  seasonMap[prevName] = {
-                    ...prevEntry,
-                    photoUrl: lockedTemplate,
-                  };
+                  nextPrev.photoUrl = lockedTemplate;
+                  prevModified = true;
                 }
               }
+            } else if (!nextPrev.photoUrl && globalPhoto) {
+              nextPrev.photoUrl = globalPhoto;
+              prevModified = true;
+            }
+
+            if (typeof nextPrev.number !== 'number' && typeof p.number === 'number') {
+              nextPrev.number = p.number;
+              prevModified = true;
+            }
+
+            if (prevModified) {
+              seasonMap[prevName] = nextPrev;
             }
           }
 

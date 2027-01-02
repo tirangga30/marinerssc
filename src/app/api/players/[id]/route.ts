@@ -148,16 +148,20 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       const systemSetting = await (prisma as any).systemSetting.findUnique({ where: { id: 'default' } }).catch(() => null);
       const clubDefaultTemplate = (systemSetting?.playerDefaultPhoto || '').trim();
 
-      const isCurrentDefaultTemplate =
-        !rawPhotoUrl ||
-        rawPhotoUrl === '/playertemplate.webp' ||
-        rawPhotoUrl === clubDefaultTemplate ||
-        rawPhotoUrl.includes('playertemplate') ||
-        rawPhotoUrl.includes('unsplash.com');
-
       const isHistoricalSeasonTemplate = Boolean(
-        rawPhotoUrl && !isCurrentDefaultTemplate && knownTemplateUrls.has(rawPhotoUrl)
+        rawPhotoUrl &&
+          rawPhotoUrl !== '/playertemplate.webp' &&
+          rawPhotoUrl !== clubDefaultTemplate &&
+          knownTemplateUrls.has(rawPhotoUrl)
       );
+
+      const isCurrentDefaultTemplate =
+        !isHistoricalSeasonTemplate &&
+        (!rawPhotoUrl ||
+          rawPhotoUrl === '/playertemplate.webp' ||
+          rawPhotoUrl === clubDefaultTemplate ||
+          rawPhotoUrl.includes('playertemplate') ||
+          rawPhotoUrl.includes('unsplash.com'));
 
       if (!isCurrentDefaultTemplate && !isHistoricalSeasonTemplate) {
         const existingPhotoPlayer = await prisma.player.findFirst({
@@ -193,23 +197,36 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     if (data.yellowCards !== undefined) updateData.yellowCards = parseInt(data.yellowCards || 0);
     if (data.redCards !== undefined) updateData.redCards = parseInt(data.redCards || 0);
 
-    // 3. Rename photo on disk if needed
-    const finalPos = updateData.position || existingPlayer.position;
-    const finalName = updateData.name || existingPlayer.name;
-
-    if (targetPhotoUrl && targetPhotoUrl.startsWith('/uploads/players/') && !knownTemplateUrls.has(targetPhotoUrl)) {
-      const renamedUrl = renamePlayerPhotoFile(targetPhotoUrl, finalPos, targetNumber, finalName, targetSeason || null);
-      if (renamedUrl) {
-        targetPhotoUrl = renamedUrl;
-      }
-    }
-
-    // 4. Handle season-specific data isolation
+    // 3. Handle season-specific data isolation & safe photo rename
     let seasonToConnect = targetSeason
       ? await prisma.season.findFirst({
           where: { OR: [{ name: targetSeason }, { id: targetSeason }] },
         })
       : null;
+
+    const targetSeasonKey = seasonToConnect?.name || targetSeason;
+
+    const finalPos = updateData.position || existingPlayer.position;
+    const finalName = updateData.name || existingPlayer.name;
+    const existingSeasonMapPre = parsePlayerSeasonData(existingPlayer.seasonData);
+    const isPhotoUsedByOtherSeason = Boolean(
+      targetPhotoUrl &&
+        Object.entries(existingSeasonMapPre).some(
+          ([k, v]) => k !== '_meta' && k !== targetSeasonKey && v?.photoUrl === targetPhotoUrl
+        )
+    );
+
+    if (
+      targetPhotoUrl &&
+      targetPhotoUrl.startsWith('/uploads/players/') &&
+      !knownTemplateUrls.has(targetPhotoUrl) &&
+      !isPhotoUsedByOtherSeason
+    ) {
+      const renamedUrl = renamePlayerPhotoFile(targetPhotoUrl, finalPos, targetNumber, finalName, targetSeasonKey || null);
+      if (renamedUrl) {
+        targetPhotoUrl = renamedUrl;
+      }
+    }
 
     const isLoanPlayer = data.isGuest !== undefined ? Boolean(data.isGuest) : existingPlayer.isGuest;
 
@@ -241,27 +258,43 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     const prevMeta = getPlayerStatusMeta(existingPlayer);
     const statusTransitionNowIso = new Date().toISOString();
 
-    if (targetSeason) {
+    if (targetSeasonKey) {
       const seasonMap = parsePlayerSeasonData(existingPlayer.seasonData);
 
-      // Snapshot other existing seasons if they don't have an override yet
-      // This guarantees editing in 2027 will NEVER mutate 2026 data!
+      // Snapshot EVERY other season per-field (photoUrl & number) if missing,
+      // even when the other season already has an entry (e.g. { enrolledAt: "..." }).
+      // This guarantees editing in 2027 will NEVER mutate 2026 (or earlier) data!
+      const otherSeasonKeys = new Set<string>();
       existingPlayer.seasons.forEach((s) => {
-        const sKey = s.name;
-        if (sKey !== targetSeason && !seasonMap[sKey]) {
+        if (s.name && s.name !== targetSeasonKey) {
+          otherSeasonKeys.add(s.name);
+        }
+      });
+      Object.keys(seasonMap).forEach((k) => {
+        if (k !== '_meta' && k !== targetSeasonKey) {
+          otherSeasonKeys.add(k);
+        }
+      });
+
+      otherSeasonKeys.forEach((sKey) => {
+        const prevEntry = seasonMap[sKey] || {};
+        const needsPhoto = !prevEntry.photoUrl;
+        const needsNumber = typeof prevEntry.number !== 'number';
+        if (needsPhoto || needsNumber) {
           seasonMap[sKey] = {
-            photoUrl: existingPlayer.photoUrl,
-            number: existingPlayer.number,
+            ...prevEntry,
+            ...(needsPhoto ? { photoUrl: existingPlayer.photoUrl } : {}),
+            ...(needsNumber ? { number: existingPlayer.number } : {}),
           };
         }
       });
 
       // Set target season overrides (preserve enrolledAt and any other existing keys)
       const wasAlreadyInTargetSeason = existingPlayer.seasons.some(
-        (s) => s.name === targetSeason || s.id === targetSeason
+        (s) => s.name === targetSeasonKey || s.id === targetSeason
       );
-      const prevSeasonOverride = seasonMap[targetSeason] || {};
-      seasonMap[targetSeason] = {
+      const prevSeasonOverride = seasonMap[targetSeasonKey] || {};
+      seasonMap[targetSeasonKey] = {
         ...prevSeasonOverride,
         photoUrl: targetPhotoUrl,
         number: targetNumber,
@@ -288,14 +321,15 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       updateData.seasonData = JSON.stringify(seasonMap);
 
       // Also update baseline if target season is marked as current or is the only season
-      const targetSeasonObj = existingPlayer.seasons.find((s) => s.name === targetSeason || s.id === targetSeason);
+      const targetSeasonObj =
+        seasonToConnect || existingPlayer.seasons.find((s) => s.name === targetSeasonKey || s.id === targetSeason);
       if (!targetSeasonObj || targetSeasonObj.isCurrent || existingPlayer.seasons.length <= 1) {
         updateData.photoUrl = targetPhotoUrl;
         updateData.number = targetNumber;
       }
     } else {
-      updateData.photoUrl = targetPhotoUrl;
-      updateData.number = targetNumber;
+      if (data.photoUrl !== undefined) updateData.photoUrl = targetPhotoUrl;
+      if (data.number !== undefined) updateData.number = targetNumber;
 
       if (statusChanged) {
         const seasonMap = parsePlayerSeasonData(existingPlayer.seasonData);
