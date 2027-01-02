@@ -771,6 +771,22 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
     });
   };
 
+  const stepManualScore = (side: 'home' | 'away', delta: number) => {
+    setMatchDetails((prev) => {
+      const currentHome =
+        prev.homeScore === '' || prev.homeScore === null ? 0 : Math.max(0, parseInt(prev.homeScore, 10) || 0);
+      const currentAway =
+        prev.awayScore === '' || prev.awayScore === null ? 0 : Math.max(0, parseInt(prev.awayScore, 10) || 0);
+      const nextHome = side === 'home' ? Math.max(0, currentHome + delta) : currentHome;
+      const nextAway = side === 'away' ? Math.max(0, currentAway + delta) : currentAway;
+      return {
+        ...prev,
+        homeScore: String(nextHome),
+        awayScore: String(nextAway),
+      };
+    });
+  };
+
   const getPlayerById = (id?: string) => {
     if (!id || id === 'unknown' || id === 'unknown-player') {
       return { id: 'unknown-player', name: 'Tidak Diketahui', number: 0, position: '-' } as any;
@@ -1357,34 +1373,86 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
             </div>
 
             {/* Score Inputs */}
-            <div className="flex items-center gap-1.5 sm:gap-3 bg-slate-100 px-2 sm:px-4 py-1.5 sm:py-3 rounded-xl border border-slate-200 shadow-inner shrink-0 relative group">
-              {matchMode !== 'manual' && matchData?.matchDate && new Date() < new Date(matchData.matchDate) && (
-                <div className="absolute -top-10 left-1/2 -translate-x-1/2 whitespace-nowrap bg-amber-500 text-slate-950 text-[10px] font-bold px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10 shadow-xl">
-                  Skor belum bisa diisi (Laga Belum Dimulai)
+            {matchMode === 'manual' ? (
+              <div className="flex items-center gap-3 sm:gap-5 bg-slate-100 px-3.5 sm:px-6 py-2.5 sm:py-3.5 rounded-2xl border border-slate-200 shadow-inner shrink-0">
+                {/* Home Score Stepper */}
+                <div className="flex flex-col items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => stepManualScore('home', 1)}
+                    aria-label="Tambah skor kandang"
+                    className="w-14 sm:w-18 h-9 sm:h-10 rounded-xl bg-white hover:bg-blue-50 active:scale-95 border border-slate-200 text-slate-700 hover:text-blue-600 flex items-center justify-center transition-all cursor-pointer shadow-2xs"
+                  >
+                    <ChevronUp className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.5]" />
+                  </button>
+                  <span className="min-w-[3.5rem] sm:min-w-[4.5rem] py-0.5 text-slate-900 text-4xl sm:text-5xl font-black font-mono text-center leading-none select-none">
+                    {matchDetails.homeScore === '' ? '0' : matchDetails.homeScore}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => stepManualScore('home', -1)}
+                    aria-label="Kurangi skor kandang"
+                    className="w-14 sm:w-18 h-9 sm:h-10 rounded-xl bg-white hover:bg-rose-50 active:scale-95 border border-slate-200 text-slate-700 hover:text-rose-600 flex items-center justify-center transition-all cursor-pointer shadow-2xs"
+                  >
+                    <ChevronDown className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.5]" />
+                  </button>
                 </div>
-              )}
-              <input
-                type="number"
-                min="0"
-                placeholder="-"
-                value={matchDetails.homeScore}
-                onChange={(e) => handleScoreChange('home', e.target.value)}
-                disabled={matchMode !== 'manual' && matchData?.matchDate && new Date() < new Date(matchData.matchDate)}
-                className="w-9 sm:w-14 bg-transparent text-slate-900 text-xl sm:text-4xl font-black font-mono text-center outline-none focus:text-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                title={matchMode !== 'manual' && matchData?.matchDate && new Date() < new Date(matchData.matchDate) ? "Skor baru bisa diisi setelah jam laga terlewati" : "Skor Kandang"}
-              />
-              <span className="text-slate-400 font-bold text-lg sm:text-2xl">-</span>
-              <input
-                type="number"
-                min="0"
-                placeholder="-"
-                value={matchDetails.awayScore}
-                onChange={(e) => handleScoreChange('away', e.target.value)}
-                disabled={matchMode !== 'manual' && matchData?.matchDate && new Date() < new Date(matchData.matchDate)}
-                className="w-9 sm:w-14 bg-transparent text-slate-900 text-xl sm:text-4xl font-black font-mono text-center outline-none focus:text-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                title={matchMode !== 'manual' && matchData?.matchDate && new Date() < new Date(matchData.matchDate) ? "Skor baru bisa diisi setelah jam laga terlewati" : "Skor Tamu"}
-              />
-            </div>
+
+                <span className="text-slate-400 font-black text-3xl sm:text-4xl leading-none select-none">:</span>
+
+                {/* Away Score Stepper */}
+                <div className="flex flex-col items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => stepManualScore('away', 1)}
+                    aria-label="Tambah skor tamu"
+                    className="w-14 sm:w-18 h-9 sm:h-10 rounded-xl bg-white hover:bg-blue-50 active:scale-95 border border-slate-200 text-slate-700 hover:text-blue-600 flex items-center justify-center transition-all cursor-pointer shadow-2xs"
+                  >
+                    <ChevronUp className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.5]" />
+                  </button>
+                  <span className="min-w-[3.5rem] sm:min-w-[4.5rem] py-0.5 text-slate-900 text-4xl sm:text-5xl font-black font-mono text-center leading-none select-none">
+                    {matchDetails.awayScore === '' ? '0' : matchDetails.awayScore}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => stepManualScore('away', -1)}
+                    aria-label="Kurangi skor tamu"
+                    className="w-14 sm:w-18 h-9 sm:h-10 rounded-xl bg-white hover:bg-rose-50 active:scale-95 border border-slate-200 text-slate-700 hover:text-rose-600 flex items-center justify-center transition-all cursor-pointer shadow-2xs"
+                  >
+                    <ChevronDown className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.5]" />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5 sm:gap-3 bg-slate-100 px-2 sm:px-4 py-1.5 sm:py-3 rounded-xl border border-slate-200 shadow-inner shrink-0 relative group">
+                {matchData?.matchDate && new Date() < new Date(matchData.matchDate) && (
+                  <div className="absolute -top-10 left-1/2 -translate-x-1/2 whitespace-nowrap bg-amber-500 text-slate-950 text-[10px] font-bold px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10 shadow-xl">
+                    Skor belum bisa diisi (Laga Belum Dimulai)
+                  </div>
+                )}
+                <input
+                  type="number"
+                  min="0"
+                  placeholder="-"
+                  value={matchDetails.homeScore}
+                  onChange={(e) => handleScoreChange('home', e.target.value)}
+                  disabled={matchData?.matchDate && new Date() < new Date(matchData.matchDate)}
+                  className="w-9 sm:w-14 bg-transparent text-slate-900 text-xl sm:text-4xl font-black font-mono text-center outline-none focus:text-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  title={matchData?.matchDate && new Date() < new Date(matchData.matchDate) ? "Skor baru bisa diisi setelah jam laga terlewati" : "Skor Kandang"}
+                />
+                <span className="text-slate-400 font-bold text-lg sm:text-2xl">-</span>
+                <input
+                  type="number"
+                  min="0"
+                  placeholder="-"
+                  value={matchDetails.awayScore}
+                  onChange={(e) => handleScoreChange('away', e.target.value)}
+                  disabled={matchData?.matchDate && new Date() < new Date(matchData.matchDate)}
+                  className="w-9 sm:w-14 bg-transparent text-slate-900 text-xl sm:text-4xl font-black font-mono text-center outline-none focus:text-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  title={matchData?.matchDate && new Date() < new Date(matchData.matchDate) ? "Skor baru bisa diisi setelah jam laga terlewati" : "Skor Tamu"}
+                />
+              </div>
+            )}
 
             {/* Away Team */}
             <div className="flex-1 flex flex-col sm:flex-row items-center justify-start gap-1.5 sm:gap-4 text-center sm:text-left min-w-0">
