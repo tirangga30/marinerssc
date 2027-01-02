@@ -4,7 +4,6 @@ import React, { useState } from 'react';
 import { Shield, Sparkles, Calendar, Ruler, Weight } from 'lucide-react';
 import { resolvePlayerForSeason, isMatchOnOrAfterEnrollment } from '@/lib/seasonPlayer';
 import PlayerMatchHistory from './PlayerMatchHistory';
-import PlayerPerformanceExpModal from './PlayerPerformanceExpModal';
 import { calculatePlayerPerformance } from '@/lib/performancePoints';
 import ScrollReveal from '@/components/ScrollReveal';
 
@@ -266,9 +265,8 @@ export default function PlayerProfileView({
   // Hitung statistik pemain dinamis untuk musim yang sedang dipilih
   const currentStats = computePlayerStats(player, activeMatches, selectedSeason);
 
-  // Hitung performa pemain & poin disiplin EXP untuk musim yang dipilih
+  // Hitung performa pemain & status kedisiplinan untuk musim yang dipilih
   const performanceResult = calculatePlayerPerformance(player, activeMatches, selectedSeason);
-  const isAllSeason = !selectedSeason || selectedSeason.toUpperCase() === 'SEMUA' || selectedSeason.toLowerCase() === 'all';
   const playerSquadStatus = (performanceResult.status || player.status || 'Active').toUpperCase();
   const isSquadInactive = playerSquadStatus === 'INACTIVE' || performanceResult.isIndiscipline;
 
@@ -363,17 +361,6 @@ export default function PlayerProfileView({
 
           {/* Gradasi Hitam Latar Font (Hanya di Bawah) */}
           <div className="absolute inset-x-0 bottom-0 h-[48%] bg-gradient-to-t from-[#060b14]/95 via-[#060b14]/55 to-transparent pointer-events-none z-10" />
-
-          {/* Top-Left: EXP Performance Badge */}
-          {!isAllSeason && (
-            <div className="absolute top-3 left-3 z-30">
-              <PlayerPerformanceExpModal
-                playerName={player.name}
-                seasonName={selectedSeason}
-                performance={performanceResult}
-              />
-            </div>
-          )}
 
           {/* Top-Right: Status Pemain (Khusus Non-Aktif) & Member Tag */}
           <div className="absolute top-3 right-3 z-30 flex flex-col items-end gap-1.5">
@@ -540,17 +527,6 @@ export default function PlayerProfileView({
 
             {/* Gradasi Hitam Pekat di Bawah */}
             <div className="absolute inset-x-0 bottom-0 h-[45%] bg-gradient-to-t from-slate-950/95 via-slate-950/60 to-transparent pointer-events-none z-15" />
-
-            {/* Top-Left: EXP Performance Badge */}
-            {!isAllSeason && (
-              <div className="absolute top-3.5 left-3.5 sm:top-4 sm:left-4 z-20">
-                <PlayerPerformanceExpModal
-                  playerName={player.name}
-                  seasonName={selectedSeason}
-                  performance={performanceResult}
-                />
-              </div>
-            )}
 
             {/* Top-Right: Status Pemain (Khusus Non-Aktif) & Member Tag */}
             <div className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-20 flex flex-col items-end gap-1.5">
