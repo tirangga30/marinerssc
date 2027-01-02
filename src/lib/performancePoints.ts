@@ -156,9 +156,7 @@ export function calculatePlayerPerformance(
         return (
           s === targetSeason ||
           s.includes(targetSeason) ||
-          yr === targetSeason ||
-          (targetSeason === '2026' && (s === '2027' || yr === '2027')) ||
-          (targetSeason === '2027' && (s === '2026' || yr === '2026'))
+          yr === targetSeason
         );
       });
 

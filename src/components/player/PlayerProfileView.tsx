@@ -100,18 +100,6 @@ export function computePlayerStats(
     };
   }
 
-  // Jika pemain hanya punya 1 musim dan event log kosong tapi baseline player ada, gunakan baseline
-  const playerSeasonCount = Array.isArray(player.seasons) ? player.seasons.length : 0;
-  if (playerSeasonCount <= 1 && appearances === 0 && (player.appearances || 0) > 0) {
-    return {
-      appearances: player.appearances || 0,
-      goals: player.goals || 0,
-      assists: player.assists || 0,
-      yellowCards: player.yellowCards || 0,
-      redCards: player.redCards || 0,
-    };
-  }
-
   return {
     appearances,
     goals,

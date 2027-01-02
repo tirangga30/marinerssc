@@ -455,7 +455,12 @@ export default function HomeClientView({ mainSquadData, communityData, heroPoste
             return true;
           });
 
-          if ((player.lineups && player.lineups.length > 0) || (player.events && player.events.length > 0)) {
+          const isAllSeasonMode = !selectedSeason || selectedSeason === 'SEMUA' || selectedSeason === 'all';
+          if (
+            !isAllSeasonMode ||
+            (player.lineups && player.lineups.length > 0) ||
+            (player.events && player.events.length > 0)
+          ) {
             appearances = seasonLineups.length;
             goals = seasonGoalEvents.length;
             assists = seasonDirectAssistEvents.length + seasonAssistedCountEvents.length;
