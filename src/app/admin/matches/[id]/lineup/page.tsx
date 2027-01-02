@@ -193,9 +193,15 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
     playerId: '', assistPlayerId: '', type: 'goal', minute: '1', description: '',
   });
 
+  const getManualEventMinute = (nowMs: number = Date.now()) => {
+    if (!manualClock) return 1;
+    const snap = computeManualClockSnapshot(manualClock, nowMs);
+    return Math.max(1, Math.ceil(snap.totalSeconds / 60));
+  };
+
   const getCurrentMatchMinute = () => {
-    if (matchMode === 'manual' && manualClock) {
-      return Math.max(0, computeManualClockSnapshot(manualClock).minute);
+    if (matchMode === 'manual') {
+      return getManualEventMinute();
     }
     const ftEvent = eventsList.find((e) => e.type === 'fulltime');
     if (ftEvent) {
@@ -240,6 +246,12 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
     const t = setInterval(() => setManualClockTick(Date.now()), 1000);
     return () => clearInterval(t);
   }, [matchMode]);
+
+  useEffect(() => {
+    if (matchMode === 'manual' && ['halftime', 'kickoff_2', 'fulltime'].includes(newEvent.type)) {
+      setNewEvent((prev) => ({ ...prev, type: 'goal' }));
+    }
+  }, [matchMode, newEvent.type]);
 
   const manualSnap = React.useMemo(() => {
     if (!manualClock || matchMode !== 'manual') return null;
@@ -846,7 +858,7 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
       playerId: newEvent.playerId,
       assistPlayerId: newEvent.assistPlayerId,
       type: 'sub',
-      minute: parseInt(newEvent.minute) || 0,
+      minute: matchMode === 'manual' ? getManualEventMinute(manualClockTick) : (parseInt(newEvent.minute) || 0),
       description: '',
     };
     const resNormal = analyzeSubEvents([...eventsList, candidate]);
@@ -886,6 +898,7 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
 
     let targetPlayerId = newEvent.playerId;
     let targetAssistPlayerId = newEvent.assistPlayerId;
+    const resolvedMinute = matchMode === 'manual' ? getManualEventMinute() : (parseInt(newEvent.minute) || 0);
 
     if (newEvent.type === 'sub') {
       if (targetPlayerId === targetAssistPlayerId) {
@@ -896,7 +909,7 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
         playerId: targetPlayerId,
         assistPlayerId: targetAssistPlayerId,
         type: 'sub',
-        minute: parseInt(newEvent.minute) || 0,
+        minute: resolvedMinute,
         description: '',
       };
       const checkNormal = analyzeSubEvents([...eventsList, candidate]);
@@ -1006,7 +1019,8 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
     }
 
     const keepAssist = finalType === 'goal' || finalType === 'sub' || finalType === 'gk_sub';
-    const keepDescription = finalType !== 'sub' && finalType !== 'gk_sub' && !isNoPlayerEvent(finalType);
+    const keepDescription =
+      matchMode !== 'manual' && finalType !== 'sub' && finalType !== 'gk_sub' && !isNoPlayerEvent(finalType);
 
     setEventsList((prev) => [
       ...prev,
@@ -1014,12 +1028,12 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
         playerId: targetPlayerId,
         assistPlayerId: keepAssist ? (targetAssistPlayerId || undefined) : undefined,
         type: finalType,
-        minute: parseInt(newEvent.minute) || 0,
+        minute: resolvedMinute,
         description: keepDescription ? newEvent.description : '',
         createdAt: new Date(),
       },
     ]);
-    const defaultNextMin = matchDetails.isLiveEnabled ? String(getCurrentMatchMinute()) : '1';
+    const defaultNextMin = matchMode === 'manual' || matchDetails.isLiveEnabled ? String(getCurrentMatchMinute()) : '1';
     setNewEvent({ playerId: '', assistPlayerId: '', type: 'goal', minute: defaultNextMin, description: '' });
   };
 
@@ -2237,7 +2251,10 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
                 <div>
                   <label className="text-[9px] font-bold text-slate-700 uppercase block mb-1.5">Tipe Event</label>
                   <div className="grid grid-cols-3 gap-1.5">
-                    {EVENT_TYPES.map((et) => (
+                    {(matchMode === 'manual'
+                      ? EVENT_TYPES.filter((et) => !['halftime', 'kickoff_2', 'fulltime'].includes(et.value))
+                      : EVENT_TYPES
+                    ).map((et) => (
                       <button
                         key={et.value}
                         type="button"
@@ -2359,27 +2376,29 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
                   </div>
                 )}
 
-                <div className="grid grid-cols-3 gap-2">
-                  <div className={isNoPlayerEvent(newEvent.type) || newEvent.type === 'sub' || newEvent.type === 'gk_sub' ? 'col-span-3' : ''}>
-                    <label className="text-[9px] font-bold text-slate-700 uppercase block mb-1">Menit</label>
-                    <input
-                      type="number" min="1" max="999" value={newEvent.minute}
-                      onChange={(e) => setNewEvent({ ...newEvent, minute: e.target.value })}
-                      className="w-full p-2 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:border-blue-500 outline-none text-center font-mono font-bold"
-                    />
-                  </div>
-                  {newEvent.type !== 'sub' && newEvent.type !== 'gk_sub' && !isNoPlayerEvent(newEvent.type) && (
-                    <div className="col-span-2">
-                      <label className="text-[9px] font-bold text-slate-700 uppercase block mb-1">Deskripsi</label>
+                {matchMode !== 'manual' && (
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className={isNoPlayerEvent(newEvent.type) || newEvent.type === 'sub' || newEvent.type === 'gk_sub' ? 'col-span-3' : ''}>
+                      <label className="text-[9px] font-bold text-slate-700 uppercase block mb-1">Menit</label>
                       <input
-                        type="text" placeholder="Tendangan roket..."
-                        value={newEvent.description}
-                        onChange={(e) => setNewEvent({ ...newEvent, description: e.target.value })}
-                        className="w-full p-2 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:border-blue-500 outline-none"
+                        type="number" min="1" max="999" value={newEvent.minute}
+                        onChange={(e) => setNewEvent({ ...newEvent, minute: e.target.value })}
+                        className="w-full p-2 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:border-blue-500 outline-none text-center font-mono font-bold"
                       />
                     </div>
-                  )}
-                </div>
+                    {newEvent.type !== 'sub' && newEvent.type !== 'gk_sub' && !isNoPlayerEvent(newEvent.type) && (
+                      <div className="col-span-2">
+                        <label className="text-[9px] font-bold text-slate-700 uppercase block mb-1">Deskripsi</label>
+                        <input
+                          type="text" placeholder="Tendangan roket..."
+                          value={newEvent.description}
+                          onChange={(e) => setNewEvent({ ...newEvent, description: e.target.value })}
+                          className="w-full p-2 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:border-blue-500 outline-none"
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <button
                   type="button"
@@ -2387,7 +2406,10 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
                   disabled={matchMode !== 'manual' && matchData?.matchDate && new Date() < new Date(matchData.matchDate)}
                   className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold uppercase text-xs flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <Plus className="w-4 h-4" /> Tambahkan Event
+                  <Plus className="w-4 h-4" />
+                  {matchMode === 'manual'
+                    ? `Tambahkan Event (${getManualEventMinute(manualClockTick)}')`
+                    : 'Tambahkan Event'}
                 </button>
               </div>
             </div>
