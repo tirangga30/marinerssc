@@ -1141,18 +1141,26 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
     }
   }, [isCommunityEnabled, rosterTab]);
 
-  const hasAttendanceSystem = matchAttendances.some(
-    (a) =>
-      a.status === 'CONFIRMED' ||
-      a.status === 'INVITED' ||
-      Boolean(a.invitedAt) ||
-      Boolean(a.declinedAt)
-  );
+  const isInviteMode = matchData?.sendWhatsAppInvite !== false;
+  const hasAttendanceSystem =
+    isInviteMode &&
+    matchAttendances.some(
+      (a) =>
+        a.status === 'CONFIRMED' ||
+        a.status === 'INVITED' ||
+        Boolean(a.invitedAt) ||
+        Boolean(a.declinedAt)
+    );
   const confirmedPlayerIds = new Set(
     matchAttendances
       .filter((a) => a.status === 'CONFIRMED' && Boolean(a.playerId))
       .map((a) => a.playerId!)
   );
+
+  const isInactiveOrInjuredPlayer = (p: Player) => {
+    const st = (p.status || '').trim().toLowerCase();
+    return st === 'inactive' || st === 'injured' || st === 'cedera';
+  };
 
   const hasAnySeasonRoster = players.some(
     (p) => !p.isGuest && Array.isArray(p.seasons) && p.seasons.length > 0
@@ -1181,6 +1189,7 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
   const mainSquadAvailable = sortRosterList(
     availablePlayers.filter((p) => {
       if (!isEligibleMainSquadPlayer(p)) return false;
+      if (isInactiveOrInjuredPlayer(p)) return false;
       if (hasAttendanceSystem && !isMatchFinished) {
         return confirmedPlayerIds.has(p.id);
       }
@@ -1190,6 +1199,7 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
   const guestPlayersAvailable = sortRosterList(
     availablePlayers.filter((p) => {
       if (!p.isGuest) return false;
+      if (isInactiveOrInjuredPlayer(p)) return false;
       if (hasAttendanceSystem && !isMatchFinished) {
         return confirmedPlayerIds.has(p.id);
       }
@@ -1999,7 +2009,7 @@ export default function MatchLineupBuilderPage({ params }: { params: Promise<{ i
                       {guestPlayersAvailable.length === 0 ? (
                         <div className="text-center py-5 space-y-2">
                           <p className="text-[10px] text-slate-500">
-                            {hasAttendanceSystem
+                            {hasAttendanceSystem && !isMatchFinished
                               ? 'Belum ada pemain loan yang masuk daftar ikut (konfirmasi hadir).'
                               : 'Belum ada pemain loan.'}
                           </p>
