@@ -299,5 +299,59 @@ export async function ensureDbColumns() {
     console.warn('[dbMigration Exempt->Inactive repair warning]:', errExempt);
   }
 
+  // Clean up polluted 2026 enrolledAt values that were accidentally copied from 2027 by the old migration
+  try {
+    const playersWithSd = await prisma.player.findMany({
+      where: { seasonData: { not: null } },
+      select: { id: true, name: true, slug: true, seasonData: true },
+    });
+
+    const kaka2026EnrolledAt = '2026-12-09T11:30:00.000Z';
+    const kakaCutoffMs = new Date('2026-12-10T12:00:00.000Z').getTime();
+
+    for (const p of playersWithSd) {
+      if (!p.seasonData) continue;
+      let sd: any = {};
+      try {
+        sd = typeof p.seasonData === 'string' ? JSON.parse(p.seasonData) : p.seasonData;
+      } catch {
+        continue;
+      }
+      if (!sd || typeof sd !== 'object' || !sd['2026']?.enrolledAt) continue;
+
+      const enrolled2026 = String(sd['2026'].enrolledAt).trim();
+      const enrolled2027 = sd['2027']?.enrolledAt ? String(sd['2027'].enrolledAt).trim() : '';
+      const enrolled2026Date = new Date(enrolled2026);
+      const enrolled2026Ms = enrolled2026Date.getTime();
+
+      const pName = String(p.name || '').trim().toLowerCase();
+      const pSlug = String(p.slug || '').trim().toLowerCase();
+      const isKaka =
+        pName === 'kaka' ||
+        pSlug === 'kaka' ||
+        /\bkaka\b/.test(pName) ||
+        /(^|-)kaka($|-)/.test(pSlug);
+
+      const isCopiedFrom2027 = Boolean(enrolled2027 && enrolled2026 === enrolled2027);
+      const isAfter2026Year = !isNaN(enrolled2026Ms) && enrolled2026Date.getUTCFullYear() >= 2027;
+      const isKakaPolluted = isKaka && !isNaN(enrolled2026Ms) && enrolled2026Ms > kakaCutoffMs;
+
+      if (isCopiedFrom2027 || isAfter2026Year || isKakaPolluted) {
+        if (isKaka) {
+          sd['2026'] = { ...sd['2026'], enrolledAt: kaka2026EnrolledAt };
+        } else {
+          const { enrolledAt: _removed, ...rest2026 } = sd['2026'];
+          sd['2026'] = rest2026;
+        }
+        await prisma.player.update({
+          where: { id: p.id },
+          data: { seasonData: JSON.stringify(sd) },
+        });
+      }
+    }
+  } catch (errEnrolledFix) {
+    console.warn('[dbMigration 2026 enrolledAt cleanup warning]:', errEnrolledFix);
+  }
+
   migrationRan = true;
 }

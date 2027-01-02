@@ -108,24 +108,37 @@ export function isMatchOnOrAfterEnrollment(
   const matchDateMs = matchDateObj.getTime();
   const matchWibDate = toWibDateKey(match.matchDate);
 
+  const seasonMap = parsePlayerSeasonData(player.seasonData);
   const seasonOverride = getMatchSeasonOverride(player, match);
   let effectiveEnrolledAt = seasonOverride?.enrolledAt ? String(seasonOverride.enrolledAt).trim() : '';
+  const matchSeasonYear = getMatchSeasonYear(match);
+
+  const pName = String(player.name || '').trim().toLowerCase();
+  const pSlug = String(player.slug || '').trim().toLowerCase();
+  const isKaka =
+    pName === 'kaka' ||
+    pSlug === 'kaka' ||
+    /\bkaka\b/.test(pName) ||
+    /(^|-)kaka($|-)/.test(pSlug);
+
+  // Guard against polluted 2026 enrolledAt copied from 2027 by the old 2027->2026 migration
+  if (effectiveEnrolledAt && matchSeasonYear === 2026) {
+    const enrolled2027 = seasonMap['2027']?.enrolledAt ? String(seasonMap['2027'].enrolledAt).trim() : '';
+    const enrolledDateObj = new Date(effectiveEnrolledAt);
+    const enrolledMs = enrolledDateObj.getTime();
+    const isCopiedFrom2027 = Boolean(enrolled2027 && effectiveEnrolledAt === enrolled2027);
+    const isAfter2026Year = !isNaN(enrolledMs) && enrolledDateObj.getUTCFullYear() >= 2027;
+    const isKakaPolluted =
+      isKaka && !isNaN(enrolledMs) && enrolledMs > new Date('2026-12-10T12:00:00.000Z').getTime();
+
+    if (isCopiedFrom2027 || isAfter2026Year || isKakaPolluted) {
+      effectiveEnrolledAt = '';
+    }
+  }
 
   // Legacy fallback for Kaka who was pulled into Season 2026 on 2026-12-09 before per-season enrolledAt tracking existed
-  if (!effectiveEnrolledAt) {
-    const matchSeasonYear = getMatchSeasonYear(match);
-    if (matchSeasonYear === 2026) {
-      const pName = String(player.name || '').trim().toLowerCase();
-      const pSlug = String(player.slug || '').trim().toLowerCase();
-      const isKaka =
-        pName === 'kaka' ||
-        pSlug === 'kaka' ||
-        /\bkaka\b/.test(pName) ||
-        /(^|-)kaka($|-)/.test(pSlug);
-      if (isKaka) {
-        effectiveEnrolledAt = '2026-12-09T11:30:00.000Z';
-      }
-    }
+  if (!effectiveEnrolledAt && matchSeasonYear === 2026 && isKaka) {
+    effectiveEnrolledAt = '2026-12-09T11:30:00.000Z';
   }
 
   if (effectiveEnrolledAt) {
